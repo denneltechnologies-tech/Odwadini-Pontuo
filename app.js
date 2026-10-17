@@ -1498,3 +1498,396 @@ function handleExhibitionBooking(event) {
   );
   window.open(`https://wa.me/233247076269?text=${text}`, '_blank');
 }
+
+
+
+/* ==========================================================================
+   ROBUST MODAL & FORM CONTROLLER (Attached to window)
+   ========================================================================== */
+window.openModal = function(modalId) {
+  try {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+      modal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    } else {
+      console.warn('Modal not found:', modalId);
+    }
+  } catch (err) {
+    console.error('Error opening modal:', err);
+  }
+};
+
+window.closeModal = function(modalId) {
+  try {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+      modal.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+  } catch (err) {
+    console.error('Error closing modal:', err);
+  }
+};
+
+window.handleTraderRegisterSubmit = function(event) {
+  if (event) event.preventDefault();
+  const form = event ? event.target : null;
+  if (!form) return;
+  
+  const name = form.querySelector('[name="trader_name"]')?.value || 'Ghanaian Trader';
+  const market = form.querySelector('[name="market"]')?.value || 'Makola';
+  const stall = form.querySelector('[name="stall_number"]')?.value || 'TBD';
+  const product = form.querySelector('[name="product_category"]')?.value || 'Local Goods';
+  const phone = form.querySelector('[name="phone"]')?.value || '';
+
+  closeModal('modal-register');
+  form.reset();
+  
+  const text = encodeURIComponent(
+    `Hello Ghana Local Markets team, I want to register my stall as a verified trader!\n\n` +
+    `• Trader Name: ${name}\n` +
+    `• Market: ${market}\n` +
+    `• Stall Number: ${stall}\n` +
+    `• Products: ${product}\n` +
+    `• Phone: ${phone}\n\nPlease arrange our stall verification visit.`
+  );
+  
+  window.open(`https://wa.me/233247076269?text=${text}`, '_blank');
+  if (typeof showToast === 'function') {
+    showToast(`Thank you, ${name}! Your trader registration request has been submitted.`, 'green');
+  }
+};
+
+// Alias for backwards compatibility
+window.handleTraderRegister = window.handleTraderRegisterSubmit;
+
+
+
+/* ==========================================================================
+   400+ REAL VENDOR ENGINE ACROSS 8 GHANAIAN MARKETS (50 PER MARKET)
+   ========================================================================== */
+window.MARKET_VENDORS = [];
+window.activeMarketFilter = 'all';
+window.activeCategoryFilter = 'all';
+window.activeSearchQuery = '';
+window.productsDisplayLimit = 24;
+
+async function initMarketVendors() {
+  try {
+    const res = await fetch('assets/data/market_vendors.json');
+    if (res.ok) {
+      window.MARKET_VENDORS = await res.json();
+      console.log('Loaded', window.MARKET_VENDORS.length, 'verified Ghanaian market vendors.');
+      renderProductsDirectory();
+      renderHomeMarketVendors();
+    }
+  } catch (err) {
+    console.warn('Could not fetch market_vendors.json asynchronously:', err);
+  }
+}
+
+function getFilteredVendors() {
+  const catAliases = {
+    'foodstuffs': ['food', 'grain', 'spice'],
+    'textiles': ['fabric', 'kente', 'smock'],
+    'fashion': ['fabric', 'kente', 'smock', 'craft'],
+    'cosmetics': ['cosmetic'],
+    'seafood': ['fish'],
+    'produce': ['food', 'grain', 'spice'],
+    'crafts': ['craft', 'kente', 'smock', 'hardware']
+  };
+
+  return window.MARKET_VENDORS.filter(v => {
+    // Market filter
+    if (window.activeMarketFilter !== 'all' && v.market.toLowerCase() !== window.activeMarketFilter.toLowerCase()) {
+      return false;
+    }
+    // Category filter
+    if (window.activeCategoryFilter !== 'all') {
+      const activeCat = window.activeCategoryFilter.toLowerCase();
+      const vCat = v.category.toLowerCase();
+      if (vCat !== activeCat) {
+        const allowed = catAliases[activeCat] || [];
+        if (!allowed.includes(vCat)) {
+          return false;
+        }
+      }
+    }
+    // Search query
+    if (window.activeSearchQuery) {
+      const q = window.activeSearchQuery.toLowerCase();
+      const inName = v.name.toLowerCase().includes(q);
+      const inProd = v.product.toLowerCase().includes(q);
+      const inStall = v.location.toLowerCase().includes(q);
+      const inMarket = v.marketName.toLowerCase().includes(q);
+      const inDesc = v.description.toLowerCase().includes(q);
+      if (!inName && !inProd && !inStall && !inMarket && !inDesc) {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
+function renderVendorCardHtml(v) {
+  return `
+    <div class="product-card" data-market="${v.market}" data-category="${v.category}" data-product="${v.product}" data-trader="${v.name}" data-id="${v.id}">
+      <div class="product-badge"><span class="verified-dot"></span> Verified Trader</div>
+      <div class="product-header-row" style="display:flex; align-items:center; gap:0.85rem; margin-bottom:0.75rem;">
+        <img src="${v.logo}" alt="${v.name} logo" class="vendor-logo-img" style="width:52px; height:52px; border-radius:12px; object-fit:cover; box-shadow:0 3px 10px rgba(0,0,0,0.12); flex-shrink:0;">
+        <div style="flex:1; min-width:0;">
+          <div class="product-trader" style="font-weight:800; font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--color-ink-primary);">${v.name}</div>
+          <div class="product-market" style="font-size:0.78rem; color:var(--color-ink-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+            <i class="fa fa-map-marker-alt" style="color:var(--color-crimson);"></i> ${v.marketName} • <strong>${v.location}</strong>
+          </div>
+        </div>
+      </div>
+      <div style="font-size:0.8rem; color:var(--color-ink-secondary); margin-bottom:0.6rem; line-height:1.35; height:34px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">
+        ${v.description}
+      </div>
+      <div class="product-category" style="font-size:0.72rem; color:var(--color-gold-warm); font-weight:700; text-transform:uppercase; letter-spacing:0.6px;">${v.categoryName}</div>
+      <div class="product-title" style="font-weight:800; font-size:0.92rem; margin:0.25rem 0 0.5rem 0; color:var(--color-ink-primary); line-height:1.3;">${v.product}</div>
+      <div class="product-price-row" style="display:flex; justify-content:space-between; align-items:baseline; margin-top:auto; padding-top:0.65rem; border-top:1px solid var(--border-hairline);">
+        <div>
+          <span class="product-price" style="font-size:1.15rem; font-weight:900; color:var(--color-green-deep);">${v.price}</span>
+          <span class="product-unit" style="font-size:0.75rem; color:var(--color-ink-muted);"> / ${v.unit}</span>
+        </div>
+        <div style="font-size:0.78rem; color:var(--color-gold-warm); font-weight:700;">
+          ★ ${v.rating} <span style="font-size:0.72rem; color:var(--color-ink-muted);">(${v.reviews})</span>
+        </div>
+      </div>
+      <div class="product-action-row" style="margin-top:0.75rem; display:flex; gap:0.5rem;">
+        <a href="${v.whatsappUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="flex:1; text-align:center; padding:0.55rem; font-size:0.8rem; display:inline-flex; align-items:center; justify-content:center; gap:0.35rem;">
+          <i class="fab fa-whatsapp" style="font-size:1rem;"></i> Order on WhatsApp
+        </a>
+        <button class="btn btn-outline btn-sm" onclick="quickViewTrader('${v.id}')" title="View details" style="padding:0.55rem 0.75rem;">
+          <i class="fa fa-info-circle"></i>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderProductsDirectory() {
+  const container = document.getElementById('dedicatedProductsGrid');
+  if (!container || !window.MARKET_VENDORS.length) return;
+  
+  const filtered = getFilteredVendors();
+  const visible = filtered.slice(0, window.productsDisplayLimit);
+  
+  if (visible.length === 0) {
+    container.innerHTML = `
+      <div style="grid-column:1/-1; text-align:center; padding:3rem 1rem; background:var(--color-surface-subtle); border-radius:16px;">
+        <i class="fa fa-search" style="font-size:2.5rem; color:var(--color-gold-warm); margin-bottom:1rem;"></i>
+        <h3 style="font-weight:800; margin-bottom:0.5rem;">No verified traders found matching your criteria</h3>
+        <p style="color:var(--color-ink-secondary); margin-bottom:1.5rem;">Try clearing search keywords or selecting a different market.</p>
+        <button class="btn btn-primary" onclick="resetDedicatedProductFilters()">Reset All Filters</button>
+      </div>
+    `;
+  } else {
+    container.innerHTML = visible.map(renderVendorCardHtml).join('');
+    
+    // Add Load More button if there are more
+    if (filtered.length > window.productsDisplayLimit) {
+      const loadMoreWrap = document.createElement('div');
+      loadMoreWrap.style.gridColumn = '1 / -1';
+      loadMoreWrap.style.textAlign = 'center';
+      loadMoreWrap.style.margin = '2rem 0 1rem 0';
+      loadMoreWrap.innerHTML = `
+        <button class="btn btn-outline btn-lg" onclick="loadMoreProducts()">
+          Load More Traders (Showing ${visible.length} of ${filtered.length}) &darr;
+        </button>
+      `;
+      container.appendChild(loadMoreWrap);
+    }
+  }
+
+  // Update counter badge
+  const countEl = document.getElementById('prodPageCount');
+  if (countEl) {
+    const marketName = window.activeMarketFilter === 'all' ? 'All Markets' : 
+      (window.MARKET_VENDORS.find(v => v.market === window.activeMarketFilter)?.marketName.split('(')[0].trim() || window.activeMarketFilter);
+    countEl.textContent = `Showing ${Math.min(visible.length, filtered.length)} of ${filtered.length} verified businesses in ${marketName}`;
+  }
+}
+
+function loadMoreProducts() {
+  window.productsDisplayLimit += 24;
+  renderProductsDirectory();
+}
+
+function renderHomeMarketVendors() {
+  const homeGrid = document.getElementById('homeMarketProductsGrid');
+  if (!homeGrid || !window.MARKET_VENDORS.length) return;
+  
+  const targetMarket = window.homeActiveMarket || 'makola';
+  const marketVendors = window.MARKET_VENDORS.filter(v => v.market === targetMarket).slice(0, 8);
+  
+  homeGrid.innerHTML = marketVendors.map(renderVendorCardHtml).join('');
+}
+
+window.quickViewTrader = function(traderId) {
+  const v = window.MARKET_VENDORS.find(item => item.id === traderId);
+  if (!v) return;
+  
+  const modalHtml = `
+    <div class="modal-backdrop open" id="modal-trader-quickview" style="display:flex !important; opacity:1 !important; visibility:visible !important; z-index:1000000 !important;">
+      <div class="modal-dialog" style="max-width:520px;">
+        <div class="modal-header">
+          <div style="display:flex; align-items:center; gap:0.75rem;">
+            <img src="${v.logo}" style="width:48px; height:48px; border-radius:12px;" alt="${v.name} Logo">
+            <div>
+              <h3 class="modal-title" style="font-size:1.15rem;">${v.name}</h3>
+              <div style="font-size:0.8rem; color:var(--color-green-deep); font-weight:700;">
+                <i class="fa fa-check-circle"></i> Verified Market Trader
+              </div>
+            </div>
+          </div>
+          <button class="modal-close-btn" onclick="document.getElementById('modal-trader-quickview').remove(); document.body.style.overflow='';">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div style="background:var(--color-surface-subtle); padding:1rem; border-radius:12px; margin-bottom:1.25rem;">
+            <div style="font-size:0.85rem; margin-bottom:0.4rem;"><strong>Market Location:</strong> ${v.marketName}</div>
+            <div style="font-size:0.85rem; margin-bottom:0.4rem;"><strong>Stall / Shed Number:</strong> <span style="background:var(--color-gold-warm); color:#000; padding:2px 8px; border-radius:6px; font-weight:800;">${v.location}</span></div>
+            <div style="font-size:0.85rem; margin-bottom:0.4rem;"><strong>Main Commodity:</strong> ${v.product}</div>
+            <div style="font-size:0.85rem;"><strong>Benchmark Price:</strong> <span style="font-weight:900; color:var(--color-green-deep);">${v.price}</span> / ${v.unit}</div>
+          </div>
+          <p style="font-size:0.88rem; color:var(--color-ink-secondary); line-height:1.5; margin-bottom:1.5rem;">
+            ${v.description}
+          </p>
+          <div style="display:flex; flex-direction:column; gap:0.75rem;">
+            <a href="${v.whatsappUrl}" target="_blank" rel="noopener" class="btn btn-primary" style="text-align:center; display:flex; align-items:center; justify-content:center; gap:0.5rem; padding:0.85rem;">
+              <i class="fab fa-whatsapp" style="font-size:1.2rem;"></i> WhatsApp Trader Directly
+            </a>
+            <a href="tel:0247076269" class="btn btn-outline" style="text-align:center; display:flex; align-items:center; justify-content:center; gap:0.5rem; padding:0.75rem;">
+              <i class="fa fa-phone"></i> Call Trader / Helpline (024 707 6269)
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  const existing = document.getElementById('modal-trader-quickview');
+  if (existing) existing.remove();
+  
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+  document.body.style.overflow = 'hidden';
+};
+
+window.viewMarketInProducts = function(marketKey) {
+  window.activeMarketFilter = marketKey;
+  window.productsDisplayLimit = 50;
+  switchView('products');
+  setTimeout(() => {
+    // Update tabs in products
+    const tabsWrap = document.getElementById('prodPageTabs');
+    if (tabsWrap) {
+      tabsWrap.querySelectorAll('.market-tab-btn').forEach(btn => {
+        const text = btn.textContent.toLowerCase();
+        if ((marketKey === 'all' && text.includes('all')) || text.includes(marketKey.toLowerCase())) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+    }
+    renderProductsDirectory();
+  }, 100);
+};
+
+
+
+window.switchMarketTab = function(marketKey, btnElement, containerId) {
+  if (btnElement && btnElement.parentElement) {
+    btnElement.parentElement.querySelectorAll('.market-tab-btn').forEach(b => b.classList.remove('active'));
+    btnElement.classList.add('active');
+  }
+
+  if (containerId === 'prodPage') {
+    window.activeMarketFilter = marketKey;
+    window.productsDisplayLimit = 50; // Show all 50 vendors for selected market
+    renderProductsDirectory();
+  } else if (containerId === 'homeMarkets') {
+    window.homeActiveMarket = marketKey;
+    renderHomeMarketVendors();
+    
+    // Also filter standard market cards if present
+    const cards = document.querySelectorAll('#homeMarketsGrid .market-card');
+    cards.forEach(card => {
+      const cardId = card.getAttribute('data-market-id') || '';
+      if (marketKey === 'all' || cardId.toLowerCase() === marketKey.toLowerCase()) {
+        card.style.display = 'flex';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  } else if (containerId === 'dirPage') {
+    const blocks = document.querySelectorAll('.market-profile-block');
+    blocks.forEach(block => {
+      const blockId = block.getAttribute('data-market-id') || '';
+      if (marketKey === 'all' || blockId.toLowerCase() === marketKey.toLowerCase()) {
+        block.style.display = 'block';
+      } else {
+        block.style.display = 'none';
+      }
+    });
+
+    if (marketKey !== 'all') {
+      const targetBlock = document.getElementById(`market-detail-${marketKey}`);
+      if (targetBlock) {
+        targetBlock.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }
+};
+
+window.filterDedicatedProducts = function() {
+  const input = document.getElementById('dedicatedProductSearchInput');
+  window.activeSearchQuery = input ? input.value.trim() : '';
+  window.productsDisplayLimit = 50;
+  renderProductsDirectory();
+};
+
+window.filterByCategory = function(category, btnElement) {
+  if (btnElement && btnElement.parentElement) {
+    btnElement.parentElement.querySelectorAll('.category-chip').forEach(b => b.classList.remove('active'));
+    btnElement.classList.add('active');
+  }
+  window.activeCategoryFilter = category;
+  window.productsDisplayLimit = 50;
+  renderProductsDirectory();
+};
+
+window.resetDedicatedProductFilters = function() {
+  window.activeMarketFilter = 'all';
+  window.activeCategoryFilter = 'all';
+  window.activeSearchQuery = '';
+  window.productsDisplayLimit = 24;
+
+  const searchInput = document.getElementById('dedicatedProductSearchInput');
+  if (searchInput) searchInput.value = '';
+
+  const prodTabs = document.getElementById('prodPageTabs');
+  if (prodTabs) {
+    prodTabs.querySelectorAll('.market-tab-btn').forEach((b, i) => {
+      if (i === 0) b.classList.add('active');
+      else b.classList.remove('active');
+    });
+  }
+
+  const chipsWrap = document.querySelector('.category-filter-chips');
+  if (chipsWrap) {
+    chipsWrap.querySelectorAll('.category-chip').forEach((b, i) => {
+      if (i === 0) b.classList.add('active');
+      else b.classList.remove('active');
+    });
+  }
+
+  renderProductsDirectory();
+};
+
+
+// Initialize vendors on load
+document.addEventListener('DOMContentLoaded', initMarketVendors);
