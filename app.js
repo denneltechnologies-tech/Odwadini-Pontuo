@@ -1581,6 +1581,7 @@ async function initMarketVendors() {
       console.log('Loaded', window.MARKET_VENDORS.length, 'verified Ghanaian market vendors.');
       renderProductsDirectory();
       renderHomeMarketVendors();
+      renderAllMarketPlaces();
     }
   } catch (err) {
     console.warn('Could not fetch market_vendors.json asynchronously:', err);
@@ -1631,42 +1632,7 @@ function getFilteredVendors() {
 }
 
 function renderVendorCardHtml(v) {
-  return `
-    <div class="product-card" data-market="${v.market}" data-category="${v.category}" data-product="${v.product}" data-trader="${v.name}" data-id="${v.id}">
-      <div class="product-badge"><span class="verified-dot"></span> Verified Trader</div>
-      <div class="product-header-row" style="display:flex; align-items:center; gap:0.85rem; margin-bottom:0.75rem;">
-        <img src="${v.logo}" alt="${v.name} logo" class="vendor-logo-img" style="width:52px; height:52px; border-radius:12px; object-fit:cover; box-shadow:0 3px 10px rgba(0,0,0,0.12); flex-shrink:0;">
-        <div style="flex:1; min-width:0;">
-          <div class="product-trader" style="font-weight:800; font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--color-ink-primary);">${v.name}</div>
-          <div class="product-market" style="font-size:0.78rem; color:var(--color-ink-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-            <i class="fa fa-map-marker-alt" style="color:var(--color-crimson);"></i> ${v.marketName} • <strong>${v.location}</strong>
-          </div>
-        </div>
-      </div>
-      <div style="font-size:0.8rem; color:var(--color-ink-secondary); margin-bottom:0.6rem; line-height:1.35; height:34px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">
-        ${v.description}
-      </div>
-      <div class="product-category" style="font-size:0.72rem; color:var(--color-gold-warm); font-weight:700; text-transform:uppercase; letter-spacing:0.6px;">${v.categoryName}</div>
-      <div class="product-title" style="font-weight:800; font-size:0.92rem; margin:0.25rem 0 0.5rem 0; color:var(--color-ink-primary); line-height:1.3;">${v.product}</div>
-      <div class="product-price-row" style="display:flex; justify-content:space-between; align-items:baseline; margin-top:auto; padding-top:0.65rem; border-top:1px solid var(--border-hairline);">
-        <div>
-          <span class="product-price" style="font-size:1.15rem; font-weight:900; color:var(--color-green-deep);">${v.price}</span>
-          <span class="product-unit" style="font-size:0.75rem; color:var(--color-ink-muted);"> / ${v.unit}</span>
-        </div>
-        <div style="font-size:0.78rem; color:var(--color-gold-warm); font-weight:700;">
-          ★ ${v.rating} <span style="font-size:0.72rem; color:var(--color-ink-muted);">(${v.reviews})</span>
-        </div>
-      </div>
-      <div class="product-action-row" style="margin-top:0.75rem; display:flex; gap:0.5rem;">
-        <a href="${v.whatsappUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="flex:1; text-align:center; padding:0.55rem; font-size:0.8rem; display:inline-flex; align-items:center; justify-content:center; gap:0.35rem;">
-          <i class="fab fa-whatsapp" style="font-size:1rem;"></i> Order on WhatsApp
-        </a>
-        <button class="btn btn-outline btn-sm" onclick="quickViewTrader('${v.id}')" title="View details" style="padding:0.55rem 0.75rem;">
-          <i class="fa fa-info-circle"></i>
-        </button>
-      </div>
-    </div>
-  `;
+  return renderBusinessCard(v);
 }
 
 function renderProductsDirectory() {
@@ -1891,3 +1857,288 @@ window.resetDedicatedProductFilters = function() {
 
 // Initialize vendors on load
 document.addEventListener('DOMContentLoaded', initMarketVendors);
+
+
+
+/* ==========================================================================
+   MARKETPLACE DIRECTORIES & BUSINESS PROFILE MODAL ENGINE
+   ========================================================================== */
+window.marketplaceFilters = {
+  makola: { query: '', category: 'all' },
+  kejetia: { query: '', category: 'all' },
+  kaneshie: { query: '', category: 'all' },
+  takoradi: { query: '', category: 'all' },
+  tamale: { query: '', category: 'all' },
+  agbogbloshie: { query: '', category: 'all' },
+  techiman: { query: '', category: 'all' },
+  kotokuraba: { query: '', category: 'all' }
+};
+
+function renderBusinessCard(v) {
+  return `
+    <div class="product-card" data-market="${v.market}" data-category="${v.category}" data-product="${v.product}" data-trader="${v.name}" data-id="${v.id}">
+      <div class="product-card-img-wrap">
+        <img src="${v.image || 'assets/images/products/wax_prints.jpg'}" alt="${v.product}" loading="lazy">
+        <span class="product-category-tag" style="position:absolute; top:12px; left:12px; background:rgba(0,0,0,0.7); color:#fff; padding:4px 10px; border-radius:8px; font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; backdrop-filter:blur(4px); z-index:2;">
+          ${v.categoryName}
+        </span>
+        <span style="position:absolute; bottom:12px; right:12px; background:rgba(41,176,84,0.92); color:#fff; padding:4px 10px; border-radius:8px; font-size:0.7rem; font-weight:700; display:flex; align-items:center; gap:4px; z-index:2;">
+          <span style="width:6px; height:6px; background:#fff; border-radius:50%; display:inline-block;"></span> Verified
+        </span>
+      </div>
+      <div class="product-card-body">
+        <div style="display:flex; align-items:center; gap:0.65rem; margin-bottom:0.75rem;">
+          <img src="${v.logo}" alt="${v.name} logo" style="width:38px; height:38px; border-radius:10px; flex-shrink:0; border:1px solid var(--border-hairline);">
+          <div style="min-width:0; flex:1;">
+            <h4 style="font-weight:800; font-size:0.95rem; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--color-ink-primary);">${v.name}</h4>
+            <div style="font-size:0.78rem; color:var(--color-ink-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              <i class="fa fa-map-marker-alt" style="color:var(--color-crimson);"></i> ${v.location}
+            </div>
+          </div>
+        </div>
+
+        <div style="font-size:0.8rem; color:var(--color-ink-secondary); line-height:1.4; margin-bottom:0.75rem; height:34px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">
+          ${v.description}
+        </div>
+
+        <div style="background:var(--color-surface-subtle); padding:0.6rem 0.85rem; border-radius:10px; margin-bottom:0.85rem;">
+          <div style="font-size:0.72rem; text-transform:uppercase; color:var(--color-gold-warm); font-weight:800;">Star Product / Commodity</div>
+          <div style="font-weight:800; font-size:0.9rem; color:var(--color-ink-primary); line-height:1.2; margin:2px 0;">${v.product}</div>
+          <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:4px;">
+            <span style="font-weight:900; font-size:1.1rem; color:var(--color-green-deep);">${v.price}</span>
+            <span style="font-size:0.75rem; color:var(--color-ink-muted);">/ ${v.unit}</span>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; color:var(--color-ink-muted); margin-bottom:0.85rem;">
+          <span style="color:var(--color-gold-warm); font-weight:700;">★ ${v.rating} (${v.reviews} reviews)</span>
+          <span>${v.established || 'Est. 2004'}</span>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:0.5rem; margin-top:auto;">
+          <button class="btn btn-outline btn-sm" onclick="openBusinessDirectoryModal('${v.id}')" style="width:100%; font-size:0.82rem; padding:0.6rem; display:flex; align-items:center; justify-content:center; gap:0.4rem;">
+            <i class="fa fa-store"></i> View Business Profile &amp; Products
+          </button>
+          <a href="${v.whatsappUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="width:100%; text-align:center; padding:0.6rem; font-size:0.82rem; display:flex; align-items:center; justify-content:center; gap:0.4rem;">
+            <i class="fab fa-whatsapp" style="font-size:1rem;"></i> Order on WhatsApp
+          </a>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAllMarketPlaces() {
+  if (!window.MARKET_VENDORS || !window.MARKET_VENDORS.length) return;
+
+  const marketKeys = ['makola', 'kejetia', 'kaneshie', 'takoradi', 'tamale', 'agbogbloshie', 'techiman', 'kotokuraba'];
+
+  marketKeys.forEach(mKey => {
+    const grid = document.getElementById(`marketGrid-${mKey}`);
+    if (!grid) return;
+
+    const state = window.marketplaceFilters[mKey] || { query: '', category: 'all' };
+    const marketVendors = window.MARKET_VENDORS.filter(v => v.market.toLowerCase() === mKey.toLowerCase());
+
+    const filtered = marketVendors.filter(v => {
+      // Category filter
+      if (state.category !== 'all' && v.category.toLowerCase() !== state.category.toLowerCase()) {
+        return false;
+      }
+      // Query filter
+      if (state.query) {
+        const q = state.query.toLowerCase();
+        const inName = v.name.toLowerCase().includes(q);
+        const inProd = v.product.toLowerCase().includes(q);
+        const inStall = v.location.toLowerCase().includes(q);
+        const inDesc = v.description.toLowerCase().includes(q);
+        if (!inName && !inProd && !inStall && !inDesc) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `
+        <div style="grid-column:1/-1; text-align:center; padding:3rem 1.5rem; background:var(--color-surface-subtle); border-radius:16px;">
+          <i class="fa fa-search" style="font-size:2.5rem; color:var(--color-gold-warm); margin-bottom:1rem;"></i>
+          <h4 style="font-weight:800; margin-bottom:0.5rem;">No matching businesses in this section</h4>
+          <p style="color:var(--color-ink-secondary); margin-bottom:1rem; font-size:0.9rem;">Try clearing your search terms or picking another category.</p>
+          <button class="btn btn-primary btn-sm" onclick="resetMarketplaceFilter('${mKey}')">Reset Search for this Market</button>
+        </div>
+      `;
+    } else {
+      grid.innerHTML = filtered.map(renderBusinessCard).join('');
+    }
+
+    // Update count display
+    const countEl = document.getElementById(`marketCount-${mKey}`);
+    if (countEl) {
+      countEl.textContent = `Showing ${filtered.length} of ${marketVendors.length} Verified Businesses in this Market`;
+    }
+  });
+}
+
+window.handleMarketplaceSearch = function(marketKey, query) {
+  if (!window.marketplaceFilters[marketKey]) {
+    window.marketplaceFilters[marketKey] = { query: '', category: 'all' };
+  }
+  window.marketplaceFilters[marketKey].query = (query || '').trim();
+  renderAllMarketPlaces();
+};
+
+window.filterMarketplaceCategory = function(marketKey, category, btnEl) {
+  if (btnEl && btnEl.parentElement) {
+    btnEl.parentElement.querySelectorAll('.category-chip').forEach(b => b.classList.remove('active'));
+    btnEl.classList.add('active');
+  }
+  if (!window.marketplaceFilters[marketKey]) {
+    window.marketplaceFilters[marketKey] = { query: '', category: 'all' };
+  }
+  window.marketplaceFilters[marketKey].category = category;
+  renderAllMarketPlaces();
+};
+
+window.resetMarketplaceFilter = function(marketKey) {
+  if (window.marketplaceFilters[marketKey]) {
+    window.marketplaceFilters[marketKey].query = '';
+    window.marketplaceFilters[marketKey].category = 'all';
+  }
+  const section = document.getElementById(`market-detail-${marketKey.charAt(0).toUpperCase() + marketKey.slice(1)}`);
+  if (section) {
+    const input = section.querySelector('.marketplace-search-input');
+    if (input) input.value = '';
+    const chips = section.querySelectorAll('.category-chip');
+    chips.forEach((c, i) => {
+      if (i === 0) c.classList.add('active');
+      else c.classList.remove('active');
+    });
+  }
+  renderAllMarketPlaces();
+};
+
+/* ==========================================================================
+   FULL BUSINESS DIRECTORY PROFILE MODAL
+   ========================================================================== */
+window.openBusinessDirectoryModal = function(businessId) {
+  const v = window.MARKET_VENDORS.find(item => item.id === businessId);
+  if (!v) return;
+
+  const catalogHtml = (v.catalog || []).map(item => `
+    <div class="catalog-item-card">
+      <img src="${item.image}" alt="${item.name}" class="catalog-item-img">
+      <div class="catalog-item-body">
+        <span style="font-size:0.7rem; color:var(--color-green-deep); font-weight:800; text-transform:uppercase; margin-bottom:0.25rem; display:block;">
+          ✓ ${item.status}
+        </span>
+        <h5 style="font-size:0.88rem; font-weight:800; margin:0 0 0.4rem 0; color:var(--color-ink-primary); line-height:1.25;">
+          ${item.name}
+        </h5>
+        <div style="margin-top:auto; padding-top:0.5rem; display:flex; justify-content:space-between; align-items:baseline; border-top:1px solid var(--border-hairline);">
+          <span style="font-weight:900; font-size:1rem; color:var(--color-green-deep);">${item.price}</span>
+          <span style="font-size:0.72rem; color:var(--color-ink-muted);">/ ${item.unit}</span>
+        </div>
+        <a href="${item.orderUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="margin-top:0.6rem; font-size:0.75rem; padding:0.45rem; text-align:center; display:flex; align-items:center; justify-content:center; gap:0.3rem;">
+          <i class="fab fa-whatsapp"></i> Order This Item
+        </a>
+      </div>
+    </div>
+  `).join('');
+
+  const modalHtml = `
+    <div class="modal-backdrop open" id="modal-business-profile" style="display:flex !important; opacity:1 !important; visibility:visible !important; z-index:1000000 !important;">
+      <div class="modal-dialog business-directory-modal-dialog">
+        <div class="modal-header">
+          <div style="display:flex; align-items:center; gap:0.85rem;">
+            <img src="${v.logo}" alt="${v.name} logo" style="width:56px; height:56px; border-radius:14px; border:1px solid var(--border-hairline); flex-shrink:0;">
+            <div>
+              <div class="business-header-badge">
+                <i class="fa fa-certificate"></i> Verified Directory Business
+              </div>
+              <h3 class="modal-title" style="font-size:1.25rem; margin-top:0.25rem;">${v.name}</h3>
+              <div style="font-size:0.82rem; color:var(--color-ink-muted);">
+                <i class="fa fa-map-marker-alt" style="color:var(--color-crimson);"></i> ${v.marketName} • <strong>${v.location}</strong>
+              </div>
+            </div>
+          </div>
+          <button class="modal-close-btn" onclick="document.getElementById('modal-business-profile').remove(); document.body.style.overflow='';">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Primary Actions -->
+          <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1.5rem;">
+            <a href="${v.whatsappUrl}" target="_blank" rel="noopener" class="btn btn-primary" style="flex:1; min-width:200px; display:flex; align-items:center; justify-content:center; gap:0.5rem; padding:0.8rem 1rem;">
+              <i class="fab fa-whatsapp" style="font-size:1.2rem;"></i> WhatsApp Business (${v.phone})
+            </a>
+            <a href="tel:0247076269" class="btn btn-outline" style="flex:1; min-width:180px; display:flex; align-items:center; justify-content:center; gap:0.5rem; padding:0.8rem 1rem;">
+              <i class="fa fa-phone"></i> Call Stall Helpline
+            </a>
+          </div>
+
+          <!-- Business Overview -->
+          <div style="margin-bottom:1.5rem;">
+            <h4 style="font-size:0.92rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--color-gold-warm); font-weight:800; margin-bottom:0.4rem;">Business Overview</h4>
+            <p style="font-size:0.92rem; line-height:1.6; color:var(--color-ink-secondary); margin:0;">
+              ${v.description} Serving retail shoppers, corporate clients, catering businesses, and wholesale resellers across Ghana. All products verified for authenticity and direct market pricing.
+            </p>
+          </div>
+
+          <!-- Operating Specifications Grid -->
+          <div class="business-spec-grid">
+            <div class="business-spec-item">
+              <span class="business-spec-label">Operating Hours</span>
+              <span class="business-spec-val">${v.hours}</span>
+            </div>
+            <div class="business-spec-item">
+              <span class="business-spec-label">Managing Trader</span>
+              <span class="business-spec-val">${v.contactPerson}</span>
+            </div>
+            <div class="business-spec-item">
+              <span class="business-spec-label">Established</span>
+              <span class="business-spec-val">${v.established} (Verified Member)</span>
+            </div>
+            <div class="business-spec-item">
+              <span class="business-spec-label">Payment Methods</span>
+              <span class="business-spec-val">${(v.paymentMethods || []).join(', ')}</span>
+            </div>
+            <div class="business-spec-item" style="grid-column:1/-1;">
+              <span class="business-spec-label">Delivery &amp; Logistics</span>
+              <span class="business-spec-val">${v.deliveryOptions}</span>
+            </div>
+          </div>
+
+          <!-- Products They Sell Section -->
+          <div>
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.75rem;">
+              <div>
+                <h4 style="font-size:1.05rem; font-weight:800; margin:0; color:var(--color-ink-primary);">Products &amp; Commodities Sold</h4>
+                <p style="font-size:0.8rem; color:var(--color-ink-muted); margin:2px 0 0 0;">Browse items available in stock at this stall or order directly on WhatsApp</p>
+              </div>
+              <span style="font-size:0.8rem; font-weight:800; color:var(--color-green-deep);">${(v.catalog || []).length} Items Listed</span>
+            </div>
+
+            <div class="business-products-catalog">
+              ${catalogHtml}
+            </div>
+          </div>
+
+          <!-- Guarantee Badge -->
+          <div style="margin-top:1.75rem; padding:1rem; border-radius:12px; background:rgba(41,176,84,0.08); border:1px solid rgba(41,176,84,0.2); display:flex; align-items:center; gap:0.85rem;">
+            <i class="fa fa-shield-alt" style="font-size:1.8rem; color:var(--color-green-deep);"></i>
+            <div style="font-size:0.82rem; color:var(--color-ink-primary); line-height:1.4;">
+              <strong>ODWADINI Trader Guarantee:</strong> This stall is registered with Ghana Local Markets in partnership with the local Market Queen Mothers. In-person pickups available at the physical stall number.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const existing = document.getElementById('modal-business-profile');
+  if (existing) existing.remove();
+
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+  document.body.style.overflow = 'hidden';
+};
+

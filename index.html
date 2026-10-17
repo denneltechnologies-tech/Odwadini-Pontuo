@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css?v=2026.25">
+  <link rel="stylesheet" href="styles.css?v=2026.35">
 
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32.png">
@@ -2040,1038 +2040,533 @@
       <div class="container">
         <div class="markets-detailed-list" id="marketsDetailedList">
 
-          <div class="market-profile-block" id="market-detail-Makola" data-market-id="Makola" style="margin-bottom:4rem; border:1px solid var(--border-medium); border-radius:24px; padding:2.5rem; background:var(--color-canvas-pure); box-shadow:var(--shadow-card);">
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;">
+          <!-- Makola Market (Accra Central) Detailed Profile Block -->
+          <div class="market-profile-block" id="market-detail-Makola" data-market-id="Makola" style="margin-bottom:4rem; padding:2rem; background:var(--color-surface-subtle); border-radius:24px; border:1px solid var(--border-hairline);">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;" class="market-hero-row">
               <div>
-                <span style="font-size:0.78rem; font-weight:700; color:var(--color-brand-green); text-transform:uppercase; letter-spacing:0.1em; display:block; margin-bottom:0.5rem;">📍 Greater Accra • Accra Central</span>
-                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">Makola Market</h2>
-                <p style="font-size:1.05rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">Ghana's premier commercial heartbeat established in 1924. Famous for vibrant kente, Dutch wax fabrics, cosmetics, wholesale groceries, jewelry, and fashion.</p>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-surface-subtle); border-radius:14px; margin-bottom:1.5rem;">
+                <span style="font-size:0.78rem; font-weight:700; color:var(--color-brand-green); text-transform:uppercase; letter-spacing:0.08em; display:block; margin-bottom:0.5rem;">Flagship Marketplace Directory</span>
+                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">Makola Market (Accra Central)</h2>
+                <p style="font-size:1.02rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">
+                  Browse and connect with verified businesses, stalls, and cooperatives operating directly inside Makola Market (Accra Central). Check real products, benchmark prices, and WhatsApp traders directly.
+                </p>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-canvas-pure); border-radius:14px; margin-bottom:1.5rem; border:1px solid var(--border-hairline);">
                   <div>
                     <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Market Leadership</span>
-                    <strong style="color:var(--color-gold-deep); font-size:1rem;">👑 Naa Manye Korkor</strong>
+                    <strong style="color:var(--color-gold-deep); font-size:0.95rem;">👑 Naa Manye Korkor</strong>
                     <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Makola Market Queen Mother</span>
                   </div>
                   <div>
-                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Capacity &amp; Stalls</span>
-                    <strong style="color:var(--color-brand-green); font-size:1rem;">🏪 15,000+ Stalls</strong>
-                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Active Trading Network</span>
+                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Capacity &amp; Network</span>
+                    <strong style="color:var(--color-brand-green); font-size:0.95rem;">15,000+ Stalls</strong>
+                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">50 Online Verified Stalls</span>
                   </div>
                 </div>
                 <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
                   <button class="btn btn-primary btn-sm" onclick="openModal('modal-register')">Register Stall in Makola Market</button>
-                  <a href="https://wa.me/233247076269?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20locating%20a%20trader%20in%20Makola%20Market." target="_blank" class="btn btn-outline btn-sm">Contact Market Desk</a>
+                  <a href="https://wa.me/233247076269?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20locating%20a%20business%20in%20Makola%20Market." target="_blank" class="btn btn-outline btn-sm">Market Information Desk</a>
                 </div>
               </div>
               <div style="border-radius:18px; overflow:hidden; height:320px; box-shadow:var(--shadow-elevated);">
-                <img src="assets/images/market-women.jpg" alt="Makola Market" style="width:100%; height:100%; object-fit:cover;">
+                <img src="assets/images/market-women.jpg" alt="Makola Market (Accra Central)" style="width:100%; height:100%; object-fit:cover;">
               </div>
             </div>
 
-            <!-- Seeded Businesses inside this market -->
-            <div>
-              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; padding-bottom:0.8rem; border-bottom:1px solid var(--border-hairline);">
-                <h3 style="font-family:var(--font-serif); font-size:1.4rem;">Verified Businesses &amp; Stalls in Makola Market</h3>
-                <span style="font-size:0.85rem; color:var(--color-brand-green); font-weight:700;">5 Verified Merchants</span>
-              </div>
-              <div class="products-grid">
-                
-          <div class="product-card" data-market="Makola" data-category="textiles" data-product="authentic gtp nustyle & vlisco dutch wax (6 yards)" data-trader="naa amerley">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/this-year-2.jpg" alt="Authentic GTP NuStyle & Vlisco Dutch Wax (6 Yards)" loading="lazy">
-              <span class="product-category-tag">Makola Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Verified Textile Queen</span>
-              <h3 class="product-name">Authentic GTP NuStyle & Vlisco Dutch Wax (6 Yards)</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 180</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">N</div>
-                <div>
-                  <h4 class="trader-name">Naa Amerley — Naa Amerley Wax Prints & Dutch Hollandais</h4>
-                  <p class="trader-stall-loc">📍 Stall C45, Textile Lane, Makola</p>
+            <!-- Marketplace Filter & Search Bar for this Market -->
+            <div class="marketplace-toolbar">
+              <div style="display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+                <div style="flex:1; min-width:280px; position:relative;">
+                  <i class="fa fa-search" style="position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:var(--color-ink-muted);"></i>
+                  <input type="text" 
+                         class="marketplace-search-input" 
+                         placeholder="Search Makola Market (Accra Central) by business name, stall #, or product (e.g. GTP, Kente, Shea, Stall C42)..." 
+                         oninput="handleMarketplaceSearch('makola', this.value)">
+                </div>
+                <div style="font-size:0.88rem; font-weight:800; color:var(--color-green-deep);" id="marketCount-makola">
+                  Showing 50 Verified Businesses in Makola Market (Accra Central)
                 </div>
               </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Naa%20Amerley,%20I%20saw%20your%20listing%20for%20Authentic%20GTP%20NuStyle%20&%20Vlisco%20Dutch%20Wax%20(6%20Yards)%20at%20Stall%20C45,%20Textile%20Lane,%20Makola%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
+
+              <!-- Category filter chips inside this market -->
+              <div class="marketplace-filter-chips" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button class="category-chip active" onclick="filterMarketplaceCategory('makola', 'all', this)">All Businesses (50)</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('makola', 'fabric', this)">Fabrics &amp; Prints</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('makola', 'cosmetic', this)">Cosmetics &amp; Shea</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('makola', 'food', this)">Food &amp; Spices</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('makola', 'grain', this)">Grains &amp; Flour</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('makola', 'craft', this)">Crafts &amp; Beads</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('makola', 'fish', this)">Fish &amp; Seafood</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('makola', 'hardware', this)">Hardware &amp; Tools</button>
               </div>
+            </div>
+
+            <!-- Dynamic Market Business Directory Grid -->
+            <div class="marketplace-grid" id="marketGrid-makola">
+              <!-- Rendered dynamically by app.js with 50 businesses -->
             </div>
           </div>
 
-          <div class="product-card" data-market="Makola" data-category="cosmetics" data-product="pure unrefined northern shea butter (1kg)" data-trader="auntie korkor">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/this-year-1.jpg" alt="Pure Unrefined Northern Shea Butter (1kg)" loading="lazy">
-              <span class="product-category-tag">Makola Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Verified Organic</span>
-              <h3 class="product-name">Pure Unrefined Northern Shea Butter (1kg)</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 40</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">A</div>
-                <div>
-                  <h4 class="trader-name">Auntie Korkor — Auntie Korkor Raw Shea & Black Soap</h4>
-                  <p class="trader-stall-loc">📍 Stall B12, Salaga Gate, Makola</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Auntie%20Korkor,%20I%20saw%20your%20listing%20for%20Pure%20Unrefined%20Northern%20Shea%20Butter%20(1kg)%20at%20Stall%20B12,%20Salaga%20Gate,%20Makola%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
 
-          <div class="product-card" data-market="Makola" data-category="crafts" data-product="handcrafted krobo recycled glass beads & waist beads set" data-trader="abigail mensah">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/this-year-3.jpg" alt="Handcrafted Krobo Recycled Glass Beads & Waist Beads Set" loading="lazy">
-              <span class="product-category-tag">Makola Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Artisanal Certified</span>
-              <h3 class="product-name">Handcrafted Krobo Recycled Glass Beads & Waist Beads Set</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 75</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">A</div>
-                <div>
-                  <h4 class="trader-name">Abigail Mensah — Sister Abigail Beads & Bridal Adornments</h4>
-                  <p class="trader-stall-loc">📍 Stall D08, Bead Row, Makola</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Abigail%20Mensah,%20I%20saw%20your%20listing%20for%20Handcrafted%20Krobo%20Recycled%20Glass%20Beads%20&%20Waist%20Beads%20Set%20at%20Stall%20D08,%20Bead%20Row,%20Makola%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div class="product-card" data-market="Makola" data-category="foodstuffs" data-product="dried aromatic prekese, uda & local spices bundle" data-trader="uncle ebo">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/last-year-4.jpg" alt="Dried Aromatic Prekese, Uda & Local Spices Bundle" loading="lazy">
-              <span class="product-category-tag">Makola Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Wholesale Depot</span>
-              <h3 class="product-name">Dried Aromatic Prekese, Uda & Local Spices Bundle</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 35</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">U</div>
-                <div>
-                  <h4 class="trader-name">Uncle Ebo — Uncle Ebo Prekese & Indigenous Spices Depot</h4>
-                  <p class="trader-stall-loc">📍 Stall A22, Spice Alley, Makola</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Uncle%20Ebo,%20I%20saw%20your%20listing%20for%20Dried%20Aromatic%20Prekese,%20Uda%20&%20Local%20Spices%20Bundle%20at%20Stall%20A22,%20Spice%20Alley,%20Makola%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div class="product-card" data-market="Makola" data-category="fashion" data-product="grade 1 first-selection vintage denim jeans" data-trader="kofi boakye">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/last-year-2.jpg" alt="Grade 1 First-Selection Vintage Denim Jeans" loading="lazy">
-              <span class="product-category-tag">Makola Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ First Selection</span>
-              <h3 class="product-name">Grade 1 First-Selection Vintage Denim Jeans</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 65</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">K</div>
-                <div>
-                  <h4 class="trader-name">Kofi Boakye — Kofi Boakye Kantamanto Denim Hub</h4>
-                  <p class="trader-stall-loc">📍 Rail Line Stand 18, Kantamanto Wing, Makola</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Kofi%20Boakye,%20I%20saw%20your%20listing%20for%20Grade%201%20First-Selection%20Vintage%20Denim%20Jeans%20at%20Rail%20Line%20Stand%2018,%20Kantamanto%20Wing,%20Makola%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
-              </div>
-            </div>
-          </div>
-          <div class="market-profile-block" id="market-detail-Kejetia" data-market-id="Kejetia" style="margin-bottom:4rem; border:1px solid var(--border-medium); border-radius:24px; padding:2.5rem; background:var(--color-canvas-pure); box-shadow:var(--shadow-card);">
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;">
+          <!-- Kejetia Market (Kumasi) Detailed Profile Block -->
+          <div class="market-profile-block" id="market-detail-Kejetia" data-market-id="Kejetia" style="margin-bottom:4rem; padding:2rem; background:var(--color-surface-subtle); border-radius:24px; border:1px solid var(--border-hairline);">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;" class="market-hero-row">
               <div>
-                <span style="font-size:0.78rem; font-weight:700; color:var(--color-brand-green); text-transform:uppercase; letter-spacing:0.1em; display:block; margin-bottom:0.5rem;">📍 Ashanti Region • Kumasi</span>
-                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">Kejetia Market</h2>
-                <p style="font-size:1.05rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">The largest open-air market complex in West Africa and commercial pulse of the Ashanti Kingdom. Premier hub for authentic Bonwire Kente, royal leather footwear, beads, gold jewelry, and agricultural wholesale.</p>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-surface-subtle); border-radius:14px; margin-bottom:1.5rem;">
+                <span style="font-size:0.78rem; font-weight:700; color:var(--color-brand-green); text-transform:uppercase; letter-spacing:0.08em; display:block; margin-bottom:0.5rem;">Flagship Marketplace Directory</span>
+                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">Kejetia Market (Kumasi)</h2>
+                <p style="font-size:1.02rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">
+                  Browse and connect with verified businesses, stalls, and cooperatives operating directly inside Kejetia Market (Kumasi). Check real products, benchmark prices, and WhatsApp traders directly.
+                </p>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-canvas-pure); border-radius:14px; margin-bottom:1.5rem; border:1px solid var(--border-hairline);">
                   <div>
                     <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Market Leadership</span>
-                    <strong style="color:var(--color-gold-deep); font-size:1rem;">👑 Nana Akosua</strong>
+                    <strong style="color:var(--color-gold-deep); font-size:0.95rem;">👑 Nana Yaa Asantewaa II</strong>
                     <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Kejetia Market Queen Mother</span>
                   </div>
                   <div>
-                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Capacity &amp; Stalls</span>
-                    <strong style="color:var(--color-brand-green); font-size:1rem;">🏪 40,000+ Stalls</strong>
-                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Active Trading Network</span>
+                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Capacity &amp; Network</span>
+                    <strong style="color:var(--color-brand-green); font-size:0.95rem;">8,000+ Lockable Stores</strong>
+                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">50 Online Verified Stalls</span>
                   </div>
                 </div>
                 <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
                   <button class="btn btn-primary btn-sm" onclick="openModal('modal-register')">Register Stall in Kejetia Market</button>
-                  <a href="https://wa.me/233247076269?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20locating%20a%20trader%20in%20Kejetia%20Market." target="_blank" class="btn btn-outline btn-sm">Contact Market Desk</a>
+                  <a href="https://wa.me/233247076269?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20locating%20a%20business%20in%20Kejetia%20Market." target="_blank" class="btn btn-outline btn-sm">Market Information Desk</a>
                 </div>
               </div>
               <div style="border-radius:18px; overflow:hidden; height:320px; box-shadow:var(--shadow-elevated);">
-                <img src="assets/images/market-community.jpg" alt="Kejetia Market" style="width:100%; height:100%; object-fit:cover;">
+                <img src="assets/images/products/kente_cloth.jpg" alt="Kejetia Market (Kumasi)" style="width:100%; height:100%; object-fit:cover;">
               </div>
             </div>
 
-            <!-- Seeded Businesses inside this market -->
-            <div>
-              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; padding-bottom:0.8rem; border-bottom:1px solid var(--border-hairline);">
-                <h3 style="font-family:var(--font-serif); font-size:1.4rem;">Verified Businesses &amp; Stalls in Kejetia Market</h3>
-                <span style="font-size:0.85rem; color:var(--color-brand-green); font-weight:700;">4 Verified Merchants</span>
-              </div>
-              <div class="products-grid">
-                
-          <div class="product-card" data-market="Kejetia" data-category="textiles" data-product="handwoven bonwire double-weave kente 3-piece cloth" data-trader="nana akosua">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/this-year-2.jpg" alt="Handwoven Bonwire Double-Weave Kente 3-Piece Cloth" loading="lazy">
-              <span class="product-category-tag">Kejetia Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Royal Bonwire Weave</span>
-              <h3 class="product-name">Handwoven Bonwire Double-Weave Kente 3-Piece Cloth</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 850</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">N</div>
-                <div>
-                  <h4 class="trader-name">Nana Akosua — Nana Akosua Kente Heritage</h4>
-                  <p class="trader-stall-loc">📍 Block 3, Upper Tier, Stall 118, Kejetia</p>
+            <!-- Marketplace Filter & Search Bar for this Market -->
+            <div class="marketplace-toolbar">
+              <div style="display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+                <div style="flex:1; min-width:280px; position:relative;">
+                  <i class="fa fa-search" style="position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:var(--color-ink-muted);"></i>
+                  <input type="text" 
+                         class="marketplace-search-input" 
+                         placeholder="Search Kejetia Market (Kumasi) by business name, stall #, or product (e.g. GTP, Kente, Shea, Stall C42)..." 
+                         oninput="handleMarketplaceSearch('kejetia', this.value)">
+                </div>
+                <div style="font-size:0.88rem; font-weight:800; color:var(--color-green-deep);" id="marketCount-kejetia">
+                  Showing 50 Verified Businesses in Kejetia Market (Kumasi)
                 </div>
               </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Nana%20Akosua,%20I%20saw%20your%20listing%20for%20Handwoven%20Bonwire%20Double-Weave%20Kente%203-Piece%20Cloth%20at%20Block%203,%20Upper%20Tier,%20Stall%20118,%20Kejetia%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
+
+              <!-- Category filter chips inside this market -->
+              <div class="marketplace-filter-chips" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button class="category-chip active" onclick="filterMarketplaceCategory('kejetia', 'all', this)">All Businesses (50)</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kejetia', 'fabric', this)">Fabrics &amp; Prints</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kejetia', 'cosmetic', this)">Cosmetics &amp; Shea</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kejetia', 'food', this)">Food &amp; Spices</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kejetia', 'grain', this)">Grains &amp; Flour</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kejetia', 'craft', this)">Crafts &amp; Beads</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kejetia', 'fish', this)">Fish &amp; Seafood</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kejetia', 'hardware', this)">Hardware &amp; Tools</button>
               </div>
+            </div>
+
+            <!-- Dynamic Market Business Directory Grid -->
+            <div class="marketplace-grid" id="marketGrid-kejetia">
+              <!-- Rendered dynamically by app.js with 50 businesses -->
             </div>
           </div>
 
-          <div class="product-card" data-market="Kejetia" data-category="footwear" data-product="handcrafted ashanti beaded leather ahenema slippers" data-trader="osei tutu">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/this-year-4.jpg" alt="Handcrafted Ashanti Beaded Leather Ahenema Slippers" loading="lazy">
-              <span class="product-category-tag">Kejetia Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Master Leather Artisan</span>
-              <h3 class="product-name">Handcrafted Ashanti Beaded Leather Ahenema Slippers</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 220</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">O</div>
-                <div>
-                  <h4 class="trader-name">Osei Tutu — Osei Tutu Royal Ahenema Leatherworks</h4>
-                  <p class="trader-stall-loc">📍 Zone 2, Section D, Stall 44, Kejetia</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Osei%20Tutu,%20I%20saw%20your%20listing%20for%20Handcrafted%20Ashanti%20Beaded%20Leather%20Ahenema%20Slippers%20at%20Zone%202,%20Section%20D,%20Stall%2044,%20Kejetia%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
 
-          <div class="product-card" data-market="Kejetia" data-category="foodstuffs" data-product="sifted ashanti white gari & kokonte (1 olonka)" data-trader="yaa asantewaa">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/last-year-7.jpg" alt="Sifted Ashanti White Gari & Kokonte (1 Olonka)" loading="lazy">
-              <span class="product-category-tag">Kejetia Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Agro Certified</span>
-              <h3 class="product-name">Sifted Ashanti White Gari & Kokonte (1 Olonka)</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 60</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">Y</div>
-                <div>
-                  <h4 class="trader-name">Yaa Asantewaa — Maame Yaa Asantewaa Crispy Gari</h4>
-                  <p class="trader-stall-loc">📍 Shed 5, Agricultural Wing, Stall 82, Kejetia</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Yaa%20Asantewaa,%20I%20saw%20your%20listing%20for%20Sifted%20Ashanti%20White%20Gari%20&%20Kokonte%20(1%20Olonka)%20at%20Shed%205,%20Agricultural%20Wing,%20Stall%2082,%20Kejetia%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div class="product-card" data-market="Kejetia" data-category="crafts" data-product="ashanti lost-wax brass beads & gold-plated pendants" data-trader="kwabena poku">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/this-year-3.jpg" alt="Ashanti Lost-Wax Brass Beads & Gold-Plated Pendants" loading="lazy">
-              <span class="product-category-tag">Kejetia Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Heritage Goldsmith</span>
-              <h3 class="product-name">Ashanti Lost-Wax Brass Beads & Gold-Plated Pendants</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 130</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">K</div>
-                <div>
-                  <h4 class="trader-name">Kwabena Poku — Kwabena Poku Ashanti Brass & Gold Castings</h4>
-                  <p class="trader-stall-loc">📍 Zone 1, Jewelry Row, Stall 15, Kejetia</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Kwabena%20Poku,%20I%20saw%20your%20listing%20for%20Ashanti%20Lost-Wax%20Brass%20Beads%20&%20Gold-Plated%20Pendants%20at%20Zone%201,%20Jewelry%20Row,%20Stall%2015,%20Kejetia%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
-              </div>
-            </div>
-          </div>
-          <div class="market-profile-block" id="market-detail-Kaneshie" data-market-id="Kaneshie" style="margin-bottom:4rem; border:1px solid var(--border-medium); border-radius:24px; padding:2.5rem; background:var(--color-canvas-pure); box-shadow:var(--shadow-card);">
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;">
+          <!-- Kaneshie Market Complex (Accra West) Detailed Profile Block -->
+          <div class="market-profile-block" id="market-detail-Kaneshie" data-market-id="Kaneshie" style="margin-bottom:4rem; padding:2rem; background:var(--color-surface-subtle); border-radius:24px; border:1px solid var(--border-hairline);">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;" class="market-hero-row">
               <div>
-                <span style="font-size:0.78rem; font-weight:700; color:var(--color-brand-green); text-transform:uppercase; letter-spacing:0.1em; display:block; margin-bottom:0.5rem;">📍 Greater Accra • Accra West</span>
-                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">Kaneshie Market Complex</h2>
-                <p style="font-size:1.05rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">Iconic multi-storey market complex serving Western Accra. The ultimate depot for premium grains, Voltarian white and yellow gari, local spices, kitchenware, and traditional remedies.</p>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-surface-subtle); border-radius:14px; margin-bottom:1.5rem;">
+                <span style="font-size:0.78rem; font-weight:700; color:var(--color-brand-green); text-transform:uppercase; letter-spacing:0.08em; display:block; margin-bottom:0.5rem;">Flagship Marketplace Directory</span>
+                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">Kaneshie Market Complex (Accra West)</h2>
+                <p style="font-size:1.02rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">
+                  Browse and connect with verified businesses, stalls, and cooperatives operating directly inside Kaneshie Market Complex (Accra West). Check real products, benchmark prices, and WhatsApp traders directly.
+                </p>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-canvas-pure); border-radius:14px; margin-bottom:1.5rem; border:1px solid var(--border-hairline);">
                   <div>
                     <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Market Leadership</span>
-                    <strong style="color:var(--color-gold-deep); font-size:1rem;">👑 Mama Mercy & Union Execs</strong>
-                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Market Union Executives</span>
+                    <strong style="color:var(--color-gold-deep); font-size:0.95rem;">👑 Naa Amerley Kaneshie</strong>
+                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Kaneshie Market Queen Mother</span>
                   </div>
                   <div>
-                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Capacity &amp; Stalls</span>
-                    <strong style="color:var(--color-brand-green); font-size:1rem;">🏪 4,500+ Stalls</strong>
-                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Active Trading Network</span>
+                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Capacity &amp; Network</span>
+                    <strong style="color:var(--color-brand-green); font-size:0.95rem;">6,500+ Stalls</strong>
+                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">50 Online Verified Stalls</span>
                   </div>
                 </div>
                 <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
-                  <button class="btn btn-primary btn-sm" onclick="openModal('modal-register')">Register Stall in Kaneshie Market Complex</button>
-                  <a href="https://wa.me/233247076269?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20locating%20a%20trader%20in%20Kaneshie%20Market." target="_blank" class="btn btn-outline btn-sm">Contact Market Desk</a>
+                  <button class="btn btn-primary btn-sm" onclick="openModal('modal-register')">Register Stall in Kaneshie Market</button>
+                  <a href="https://wa.me/233247076269?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20locating%20a%20business%20in%20Kaneshie%20Market." target="_blank" class="btn btn-outline btn-sm">Market Information Desk</a>
                 </div>
               </div>
               <div style="border-radius:18px; overflow:hidden; height:320px; box-shadow:var(--shadow-elevated);">
-                <img src="assets/images/hero-feature.jpg" alt="Kaneshie Market Complex" style="width:100%; height:100%; object-fit:cover;">
+                <img src="assets/images/products/white_gari.jpg" alt="Kaneshie Market Complex (Accra West)" style="width:100%; height:100%; object-fit:cover;">
               </div>
             </div>
 
-            <!-- Seeded Businesses inside this market -->
-            <div>
-              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; padding-bottom:0.8rem; border-bottom:1px solid var(--border-hairline);">
-                <h3 style="font-family:var(--font-serif); font-size:1.4rem;">Verified Businesses &amp; Stalls in Kaneshie Market Complex</h3>
-                <span style="font-size:0.85rem; color:var(--color-brand-green); font-weight:700;">4 Verified Merchants</span>
-              </div>
-              <div class="products-grid">
-                
-          <div class="product-card" data-market="Kaneshie" data-category="foodstuffs" data-product="crispy volta premium white gari (1 olonka)" data-trader="mama mercy">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/last-year-7.jpg" alt="Crispy Volta Premium White Gari (1 Olonka)" loading="lazy">
-              <span class="product-category-tag">Kaneshie Market Complex</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Direct Volta Import</span>
-              <h3 class="product-name">Crispy Volta Premium White Gari (1 Olonka)</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 55</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">M</div>
-                <div>
-                  <h4 class="trader-name">Mama Mercy — Mama Mercy Gari & Cereals Hub</h4>
-                  <p class="trader-stall-loc">📍 Level 2, Grain Shed, Stall G14, Kaneshie</p>
+            <!-- Marketplace Filter & Search Bar for this Market -->
+            <div class="marketplace-toolbar">
+              <div style="display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+                <div style="flex:1; min-width:280px; position:relative;">
+                  <i class="fa fa-search" style="position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:var(--color-ink-muted);"></i>
+                  <input type="text" 
+                         class="marketplace-search-input" 
+                         placeholder="Search Kaneshie Market Complex (Accra West) by business name, stall #, or product (e.g. GTP, Kente, Shea, Stall C42)..." 
+                         oninput="handleMarketplaceSearch('kaneshie', this.value)">
+                </div>
+                <div style="font-size:0.88rem; font-weight:800; color:var(--color-green-deep);" id="marketCount-kaneshie">
+                  Showing 50 Verified Businesses in Kaneshie Market Complex (Accra West)
                 </div>
               </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Mama%20Mercy,%20I%20saw%20your%20listing%20for%20Crispy%20Volta%20Premium%20White%20Gari%20(1%20Olonka)%20at%20Level%202,%20Grain%20Shed,%20Stall%20G14,%20Kaneshie%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
+
+              <!-- Category filter chips inside this market -->
+              <div class="marketplace-filter-chips" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button class="category-chip active" onclick="filterMarketplaceCategory('kaneshie', 'all', this)">All Businesses (50)</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kaneshie', 'fabric', this)">Fabrics &amp; Prints</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kaneshie', 'cosmetic', this)">Cosmetics &amp; Shea</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kaneshie', 'food', this)">Food &amp; Spices</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kaneshie', 'grain', this)">Grains &amp; Flour</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kaneshie', 'craft', this)">Crafts &amp; Beads</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kaneshie', 'fish', this)">Fish &amp; Seafood</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kaneshie', 'hardware', this)">Hardware &amp; Tools</button>
               </div>
+            </div>
+
+            <!-- Dynamic Market Business Directory Grid -->
+            <div class="marketplace-grid" id="marketGrid-kaneshie">
+              <!-- Rendered dynamically by app.js with 50 businesses -->
             </div>
           </div>
 
-          <div class="product-card" data-market="Kaneshie" data-category="cosmetics" data-product="cold-pressed virgin coconut oil (1 litre bottle)" data-trader="dede lartey">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/this-year-1.jpg" alt="Cold-Pressed Virgin Coconut Oil (1 Litre Bottle)" loading="lazy">
-              <span class="product-category-tag">Kaneshie Market Complex</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Pure Cold-Pressed</span>
-              <h3 class="product-name">Cold-Pressed Virgin Coconut Oil (1 Litre Bottle)</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 65</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">D</div>
-                <div>
-                  <h4 class="trader-name">Dede Lartey — Auntie Dede Virgin Coconut Oil & Neem</h4>
-                  <p class="trader-stall-loc">📍 Level 1, Stall H29, Kaneshie</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Dede%20Lartey,%20I%20saw%20your%20listing%20for%20Cold-Pressed%20Virgin%20Coconut%20Oil%20(1%20Litre%20Bottle)%20at%20Level%201,%20Stall%20H29,%20Kaneshie%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
 
-          <div class="product-card" data-market="Kaneshie" data-category="crafts" data-product="authentic ghanaian heavy-duty cast iron cooking pot" data-trader="kwesi antwi">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/last-year-4.jpg" alt="Authentic Ghanaian Heavy-Duty Cast Iron Cooking Pot" loading="lazy">
-              <span class="product-category-tag">Kaneshie Market Complex</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Durable Cookware</span>
-              <h3 class="product-name">Authentic Ghanaian Heavy-Duty Cast Iron Cooking Pot</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 140</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">K</div>
-                <div>
-                  <h4 class="trader-name">Kwesi Antwi — Bro Kwesi Apasua Cast-Iron Cookware</h4>
-                  <p class="trader-stall-loc">📍 Level 3, Household Sector, Stall K05, Kaneshie</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Kwesi%20Antwi,%20I%20saw%20your%20listing%20for%20Authentic%20Ghanaian%20Heavy-Duty%20Cast%20Iron%20Cooking%20Pot%20at%20Level%203,%20Household%20Sector,%20Stall%20K05,%20Kaneshie%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div class="product-card" data-market="Kaneshie" data-category="foodstuffs" data-product="100% pure roasted groundnut paste (1kg jar)" data-trader="beatrice darko">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/last-year-8.jpg" alt="100% Pure Roasted Groundnut Paste (1kg Jar)" loading="lazy">
-              <span class="product-category-tag">Kaneshie Market Complex</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ No Preservatives</span>
-              <h3 class="product-name">100% Pure Roasted Groundnut Paste (1kg Jar)</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 45</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">B</div>
-                <div>
-                  <h4 class="trader-name">Beatrice Darko — Sister Beatrice Roasted Groundnut Paste</h4>
-                  <p class="trader-stall-loc">📍 Level 1, Food Shed, Stall F19, Kaneshie</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Beatrice%20Darko,%20I%20saw%20your%20listing%20for%20100%%20Pure%20Roasted%20Groundnut%20Paste%20(1kg%20Jar)%20at%20Level%201,%20Food%20Shed,%20Stall%20F19,%20Kaneshie%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
-              </div>
-            </div>
-          </div>
-          <div class="market-profile-block" id="market-detail-Takoradi" data-market-id="Takoradi" style="margin-bottom:4rem; border:1px solid var(--border-medium); border-radius:24px; padding:2.5rem; background:var(--color-canvas-pure); box-shadow:var(--shadow-card);">
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;">
+          <!-- Takoradi Market Circle (Sekondi-Takoradi) Detailed Profile Block -->
+          <div class="market-profile-block" id="market-detail-Takoradi" data-market-id="Takoradi" style="margin-bottom:4rem; padding:2rem; background:var(--color-surface-subtle); border-radius:24px; border:1px solid var(--border-hairline);">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;" class="market-hero-row">
               <div>
-                <span style="font-size:0.78rem; font-weight:700; color:var(--color-brand-green); text-transform:uppercase; letter-spacing:0.1em; display:block; margin-bottom:0.5rem;">📍 Western Region • Sekondi-Takoradi</span>
-                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">Takoradi Market Circle</h2>
-                <p style="font-size:1.05rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">The famous circular market arena of Ghana's Oil City. Acclaimed for smoked Atlantic seafood, fresh ocean catch, fermented cassava dough, timber tools, and tropical fruit wholesale.</p>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-surface-subtle); border-radius:14px; margin-bottom:1.5rem;">
+                <span style="font-size:0.78rem; font-weight:700; color:var(--color-brand-green); text-transform:uppercase; letter-spacing:0.08em; display:block; margin-bottom:0.5rem;">Flagship Marketplace Directory</span>
+                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">Takoradi Market Circle (Sekondi-Takoradi)</h2>
+                <p style="font-size:1.02rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">
+                  Browse and connect with verified businesses, stalls, and cooperatives operating directly inside Takoradi Market Circle (Sekondi-Takoradi). Check real products, benchmark prices, and WhatsApp traders directly.
+                </p>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-canvas-pure); border-radius:14px; margin-bottom:1.5rem; border:1px solid var(--border-hairline);">
                   <div>
                     <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Market Leadership</span>
-                    <strong style="color:var(--color-gold-deep); font-size:1rem;">👑 Maa Comfort & Circle Council</strong>
-                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Market Circle Executive Council</span>
+                    <strong style="color:var(--color-gold-deep); font-size:0.95rem;">👑 Nana Ekua Esson</strong>
+                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Takoradi Market Circle Queen</span>
                   </div>
                   <div>
-                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Capacity &amp; Stalls</span>
-                    <strong style="color:var(--color-brand-green); font-size:1rem;">🏪 8,000+ Stalls</strong>
-                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Active Trading Network</span>
+                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Capacity &amp; Network</span>
+                    <strong style="color:var(--color-brand-green); font-size:0.95rem;">7,200+ Stalls</strong>
+                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">50 Online Verified Stalls</span>
                   </div>
                 </div>
                 <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
-                  <button class="btn btn-primary btn-sm" onclick="openModal('modal-register')">Register Stall in Takoradi Market Circle</button>
-                  <a href="https://wa.me/233247076269?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20locating%20a%20trader%20in%20Takoradi%20Market." target="_blank" class="btn btn-outline btn-sm">Contact Market Desk</a>
+                  <button class="btn btn-primary btn-sm" onclick="openModal('modal-register')">Register Stall in Takoradi Market</button>
+                  <a href="https://wa.me/233247076269?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20locating%20a%20business%20in%20Takoradi%20Market." target="_blank" class="btn btn-outline btn-sm">Market Information Desk</a>
                 </div>
               </div>
               <div style="border-radius:18px; overflow:hidden; height:320px; box-shadow:var(--shadow-elevated);">
-                <img src="assets/images/gallery/this-year-3.jpg" alt="Takoradi Market Circle" style="width:100%; height:100%; object-fit:cover;">
+                <img src="assets/images/products/red_palm_oil.jpg" alt="Takoradi Market Circle (Sekondi-Takoradi)" style="width:100%; height:100%; object-fit:cover;">
               </div>
             </div>
 
-            <!-- Seeded Businesses inside this market -->
-            <div>
-              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; padding-bottom:0.8rem; border-bottom:1px solid var(--border-hairline);">
-                <h3 style="font-family:var(--font-serif); font-size:1.4rem;">Verified Businesses &amp; Stalls in Takoradi Market Circle</h3>
-                <span style="font-size:0.85rem; color:var(--color-brand-green); font-weight:700;">3 Verified Merchants</span>
-              </div>
-              <div class="products-grid">
-                
-          <div class="product-card" data-market="Takoradi" data-category="seafood" data-product="smoked atlantic barracuda & salmon basket" data-trader="maa comfort">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/last-year-3.jpg" alt="Smoked Atlantic Barracuda & Salmon Basket" loading="lazy">
-              <span class="product-category-tag">Takoradi Market Circle</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Harbour Fresh Smoked</span>
-              <h3 class="product-name">Smoked Atlantic Barracuda & Salmon Basket</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 220</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">M</div>
-                <div>
-                  <h4 class="trader-name">Maa Comfort — Maa Comfort Atlantic Smoked Seafood</h4>
-                  <p class="trader-stall-loc">📍 Harbour Gate Shed, Stall F09, Takoradi</p>
+            <!-- Marketplace Filter & Search Bar for this Market -->
+            <div class="marketplace-toolbar">
+              <div style="display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+                <div style="flex:1; min-width:280px; position:relative;">
+                  <i class="fa fa-search" style="position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:var(--color-ink-muted);"></i>
+                  <input type="text" 
+                         class="marketplace-search-input" 
+                         placeholder="Search Takoradi Market Circle (Sekondi-Takoradi) by business name, stall #, or product (e.g. GTP, Kente, Shea, Stall C42)..." 
+                         oninput="handleMarketplaceSearch('takoradi', this.value)">
+                </div>
+                <div style="font-size:0.88rem; font-weight:800; color:var(--color-green-deep);" id="marketCount-takoradi">
+                  Showing 50 Verified Businesses in Takoradi Market Circle (Sekondi-Takoradi)
                 </div>
               </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Maa%20Comfort,%20I%20saw%20your%20listing%20for%20Smoked%20Atlantic%20Barracuda%20&%20Salmon%20Basket%20at%20Harbour%20Gate%20Shed,%20Stall%20F09,%20Takoradi%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
+
+              <!-- Category filter chips inside this market -->
+              <div class="marketplace-filter-chips" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button class="category-chip active" onclick="filterMarketplaceCategory('takoradi', 'all', this)">All Businesses (50)</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('takoradi', 'fabric', this)">Fabrics &amp; Prints</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('takoradi', 'cosmetic', this)">Cosmetics &amp; Shea</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('takoradi', 'food', this)">Food &amp; Spices</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('takoradi', 'grain', this)">Grains &amp; Flour</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('takoradi', 'craft', this)">Crafts &amp; Beads</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('takoradi', 'fish', this)">Fish &amp; Seafood</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('takoradi', 'hardware', this)">Hardware &amp; Tools</button>
               </div>
+            </div>
+
+            <!-- Dynamic Market Business Directory Grid -->
+            <div class="marketplace-grid" id="marketGrid-takoradi">
+              <!-- Rendered dynamically by app.js with 50 businesses -->
             </div>
           </div>
 
-          <div class="product-card" data-market="Takoradi" data-category="foodstuffs" data-product="traditional fermented cassava dough (5kg pack)" data-trader="papa kobina">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/last-year-7.jpg" alt="Traditional Fermented Cassava Dough (5kg Pack)" loading="lazy">
-              <span class="product-category-tag">Takoradi Market Circle</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Artisanal Fermented</span>
-              <h3 class="product-name">Traditional Fermented Cassava Dough (5kg Pack)</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 40</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">P</div>
-                <div>
-                  <h4 class="trader-name">Papa Kobina — Papa Kobina Cassava Dough & Fante Kenkey Hub</h4>
-                  <p class="trader-stall-loc">📍 Outer Circle Row, Stall C21, Takoradi</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Papa%20Kobina,%20I%20saw%20your%20listing%20for%20Traditional%20Fermented%20Cassava%20Dough%20(5kg%20Pack)%20at%20Outer%20Circle%20Row,%20Stall%20C21,%20Takoradi%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
 
-          <div class="product-card" data-market="Takoradi" data-category="produce" data-product="sweet takoradi sugarloaf pineapples (pack of 3 large)" data-trader="uncle fiifi">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/this-year-1.jpg" alt="Sweet Takoradi Sugarloaf Pineapples (Pack of 3 Large)" loading="lazy">
-              <span class="product-category-tag">Takoradi Market Circle</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Farm Gate Sweet</span>
-              <h3 class="product-name">Sweet Takoradi Sugarloaf Pineapples (Pack of 3 Large)</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 25</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">U</div>
-                <div>
-                  <h4 class="trader-name">Uncle Fiifi — Uncle Fiifi Sugarloaf Pineapples Depot</h4>
-                  <p class="trader-stall-loc">📍 Sector 4, Fruit Esplanade, Stall T18, Takoradi</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Uncle%20Fiifi,%20I%20saw%20your%20listing%20for%20Sweet%20Takoradi%20Sugarloaf%20Pineapples%20(Pack%20of%203%20Large)%20at%20Sector%204,%20Fruit%20Esplanade,%20Stall%20T18,%20Takoradi%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
-              </div>
-            </div>
-          </div>
-          <div class="market-profile-block" id="market-detail-Tamale" data-market-id="Tamale" style="margin-bottom:4rem; border:1px solid var(--border-medium); border-radius:24px; padding:2.5rem; background:var(--color-canvas-pure); box-shadow:var(--shadow-card);">
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;">
+          <!-- Tamale Central Market (Tamale) Detailed Profile Block -->
+          <div class="market-profile-block" id="market-detail-Tamale" data-market-id="Tamale" style="margin-bottom:4rem; padding:2rem; background:var(--color-surface-subtle); border-radius:24px; border:1px solid var(--border-hairline);">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;" class="market-hero-row">
               <div>
-                <span style="font-size:0.78rem; font-weight:700; color:var(--color-brand-green); text-transform:uppercase; letter-spacing:0.1em; display:block; margin-bottom:0.5rem;">📍 Northern Region • Tamale</span>
-                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">Tamale Central Market</h2>
-                <p style="font-size:1.05rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">The commercial hub of Northern Ghana. Legendary for royal handwoven Fugu smocks, pure unrefined shea butter, organic Dawadawa, Guinea fowl, and Savannah grain crops.</p>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-surface-subtle); border-radius:14px; margin-bottom:1.5rem;">
+                <span style="font-size:0.78rem; font-weight:700; color:var(--color-brand-green); text-transform:uppercase; letter-spacing:0.08em; display:block; margin-bottom:0.5rem;">Flagship Marketplace Directory</span>
+                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">Tamale Central Market (Tamale)</h2>
+                <p style="font-size:1.02rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">
+                  Browse and connect with verified businesses, stalls, and cooperatives operating directly inside Tamale Central Market (Tamale). Check real products, benchmark prices, and WhatsApp traders directly.
+                </p>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-canvas-pure); border-radius:14px; margin-bottom:1.5rem; border:1px solid var(--border-hairline);">
                   <div>
                     <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Market Leadership</span>
-                    <strong style="color:var(--color-gold-deep); font-size:1rem;">👑 Hajia Fati</strong>
-                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Northern Market Queenmother</span>
+                    <strong style="color:var(--color-gold-deep); font-size:0.95rem;">👑 Hajia Fati Musah</strong>
+                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Tamale Central Magajia</span>
                   </div>
                   <div>
-                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Capacity &amp; Stalls</span>
-                    <strong style="color:var(--color-brand-green); font-size:1rem;">🏪 6,000+ Stalls</strong>
-                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Active Trading Network</span>
+                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Capacity &amp; Network</span>
+                    <strong style="color:var(--color-brand-green); font-size:0.95rem;">5,000+ Traders</strong>
+                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">50 Online Verified Stalls</span>
                   </div>
                 </div>
                 <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
-                  <button class="btn btn-primary btn-sm" onclick="openModal('modal-register')">Register Stall in Tamale Central Market</button>
-                  <a href="https://wa.me/233247076269?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20locating%20a%20trader%20in%20Tamale%20Market." target="_blank" class="btn btn-outline btn-sm">Contact Market Desk</a>
+                  <button class="btn btn-primary btn-sm" onclick="openModal('modal-register')">Register Stall in Tamale Market</button>
+                  <a href="https://wa.me/233247076269?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20locating%20a%20business%20in%20Tamale%20Market." target="_blank" class="btn btn-outline btn-sm">Market Information Desk</a>
                 </div>
               </div>
               <div style="border-radius:18px; overflow:hidden; height:320px; box-shadow:var(--shadow-elevated);">
-                <img src="assets/images/gallery/last-year-8.jpg" alt="Tamale Central Market" style="width:100%; height:100%; object-fit:cover;">
+                <img src="assets/images/products/fugu_smock.jpg" alt="Tamale Central Market (Tamale)" style="width:100%; height:100%; object-fit:cover;">
               </div>
             </div>
 
-            <!-- Seeded Businesses inside this market -->
-            <div>
-              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; padding-bottom:0.8rem; border-bottom:1px solid var(--border-hairline);">
-                <h3 style="font-family:var(--font-serif); font-size:1.4rem;">Verified Businesses &amp; Stalls in Tamale Central Market</h3>
-                <span style="font-size:0.85rem; color:var(--color-brand-green); font-weight:700;">3 Verified Merchants</span>
-              </div>
-              <div class="products-grid">
-                
-          <div class="product-card" data-market="Tamale" data-category="fashion" data-product="handcrafted royal dagbon striped fugu smock" data-trader="alhaji yakubu">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/last-year-5.jpg" alt="Handcrafted Royal Dagbon Striped Fugu Smock" loading="lazy">
-              <span class="product-category-tag">Tamale Central Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Master Weaver</span>
-              <h3 class="product-name">Handcrafted Royal Dagbon Striped Fugu Smock</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 380</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">A</div>
-                <div>
-                  <h4 class="trader-name">Alhaji Yakubu — Alhaji Yakubu Royal Fugu Weaving</h4>
-                  <p class="trader-stall-loc">📍 Weavers Pavilion, Stall S03, Tamale Central</p>
+            <!-- Marketplace Filter & Search Bar for this Market -->
+            <div class="marketplace-toolbar">
+              <div style="display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+                <div style="flex:1; min-width:280px; position:relative;">
+                  <i class="fa fa-search" style="position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:var(--color-ink-muted);"></i>
+                  <input type="text" 
+                         class="marketplace-search-input" 
+                         placeholder="Search Tamale Central Market (Tamale) by business name, stall #, or product (e.g. GTP, Kente, Shea, Stall C42)..." 
+                         oninput="handleMarketplaceSearch('tamale', this.value)">
+                </div>
+                <div style="font-size:0.88rem; font-weight:800; color:var(--color-green-deep);" id="marketCount-tamale">
+                  Showing 50 Verified Businesses in Tamale Central Market (Tamale)
                 </div>
               </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Alhaji%20Yakubu,%20I%20saw%20your%20listing%20for%20Handcrafted%20Royal%20Dagbon%20Striped%20Fugu%20Smock%20at%20Weavers%20Pavilion,%20Stall%20S03,%20Tamale%20Central%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
+
+              <!-- Category filter chips inside this market -->
+              <div class="marketplace-filter-chips" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button class="category-chip active" onclick="filterMarketplaceCategory('tamale', 'all', this)">All Businesses (50)</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('tamale', 'fabric', this)">Fabrics &amp; Prints</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('tamale', 'cosmetic', this)">Cosmetics &amp; Shea</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('tamale', 'food', this)">Food &amp; Spices</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('tamale', 'grain', this)">Grains &amp; Flour</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('tamale', 'craft', this)">Crafts &amp; Beads</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('tamale', 'fish', this)">Fish &amp; Seafood</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('tamale', 'hardware', this)">Hardware &amp; Tools</button>
               </div>
+            </div>
+
+            <!-- Dynamic Market Business Directory Grid -->
+            <div class="marketplace-grid" id="marketGrid-tamale">
+              <!-- Rendered dynamically by app.js with 50 businesses -->
             </div>
           </div>
 
-          <div class="product-card" data-market="Tamale" data-category="cosmetics" data-product="pure unrefined northern shea butter (1kg pack)" data-trader="hajia mariama">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/this-year-1.jpg" alt="Pure Unrefined Northern Shea Butter (1kg Pack)" loading="lazy">
-              <span class="product-category-tag">Tamale Central Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ 100% Organic</span>
-              <h3 class="product-name">Pure Unrefined Northern Shea Butter (1kg Pack)</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 40</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">H</div>
-                <div>
-                  <h4 class="trader-name">Hajia Mariama — Hajia Mariama Pure Northern Shea Butter</h4>
-                  <p class="trader-stall-loc">📍 Section 7, Stall N14, Tamale Central</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Hajia%20Mariama,%20I%20saw%20your%20listing%20for%20Pure%20Unrefined%20Northern%20Shea%20Butter%20(1kg%20Pack)%20at%20Section%207,%20Stall%20N14,%20Tamale%20Central%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
 
-          <div class="product-card" data-market="Tamale" data-category="foodstuffs" data-product="authentic northern smoked guinea fowl & guinea corn" data-trader="mma amina">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/last-year-6.jpg" alt="Authentic Northern Smoked Guinea Fowl & Guinea Corn" loading="lazy">
-              <span class="product-category-tag">Tamale Central Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Savannah Harvest</span>
-              <h3 class="product-name">Authentic Northern Smoked Guinea Fowl & Guinea Corn</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 95</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">M</div>
-                <div>
-                  <h4 class="trader-name">Mma Amina — Mma Amina Grains & Smoked Guinea Fowl</h4>
-                  <p class="trader-stall-loc">📍 Grain Row, Stall G27, Tamale Central</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Mma%20Amina,%20I%20saw%20your%20listing%20for%20Authentic%20Northern%20Smoked%20Guinea%20Fowl%20&%20Guinea%20Corn%20at%20Grain%20Row,%20Stall%20G27,%20Tamale%20Central%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
-              </div>
-            </div>
-          </div>
-          <div class="market-profile-block" id="market-detail-Agbogbloshie" data-market-id="Agbogbloshie" style="margin-bottom:4rem; border:1px solid var(--border-medium); border-radius:24px; padding:2.5rem; background:var(--color-canvas-pure); box-shadow:var(--shadow-card);">
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;">
+          <!-- Agbogbloshie Market (Accra Central) Detailed Profile Block -->
+          <div class="market-profile-block" id="market-detail-Agbogbloshie" data-market-id="Agbogbloshie" style="margin-bottom:4rem; padding:2rem; background:var(--color-surface-subtle); border-radius:24px; border:1px solid var(--border-hairline);">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;" class="market-hero-row">
               <div>
-                <span style="font-size:0.78rem; font-weight:700; color:var(--color-brand-green); text-transform:uppercase; letter-spacing:0.1em; display:block; margin-bottom:0.5rem;">📍 Greater Accra • Accra Central</span>
-                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">Agbogbloshie Market</h2>
-                <p style="font-size:1.05rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">The primary food supply terminal for Greater Accra. Direct farmers' wholesale for giant Pona yams, Bawku dry onions, fresh Derma tomatoes, plantains, and virgin red palm oil.</p>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-surface-subtle); border-radius:14px; margin-bottom:1.5rem;">
+                <span style="font-size:0.78rem; font-weight:700; color:var(--color-brand-green); text-transform:uppercase; letter-spacing:0.08em; display:block; margin-bottom:0.5rem;">Flagship Marketplace Directory</span>
+                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">Agbogbloshie Market (Accra Central)</h2>
+                <p style="font-size:1.02rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">
+                  Browse and connect with verified businesses, stalls, and cooperatives operating directly inside Agbogbloshie Market (Accra Central). Check real products, benchmark prices, and WhatsApp traders directly.
+                </p>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-canvas-pure); border-radius:14px; margin-bottom:1.5rem; border:1px solid var(--border-hairline);">
                   <div>
                     <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Market Leadership</span>
-                    <strong style="color:var(--color-gold-deep); font-size:1rem;">👑 Yam & Onion Queens Council</strong>
-                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Wholesale Commodity Queens</span>
+                    <strong style="color:var(--color-gold-deep); font-size:0.95rem;">👑 Naa Dromo Korle</strong>
+                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Agbogbloshie Market Queen</span>
                   </div>
                   <div>
-                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Capacity &amp; Stalls</span>
-                    <strong style="color:var(--color-brand-green); font-size:1rem;">🏪 12,000+ Stalls</strong>
-                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Active Trading Network</span>
+                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Capacity &amp; Network</span>
+                    <strong style="color:var(--color-brand-green); font-size:0.95rem;">12,000+ Bulk Stalls</strong>
+                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">50 Online Verified Stalls</span>
                   </div>
                 </div>
                 <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
                   <button class="btn btn-primary btn-sm" onclick="openModal('modal-register')">Register Stall in Agbogbloshie Market</button>
-                  <a href="https://wa.me/233247076269?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20locating%20a%20trader%20in%20Agbogbloshie%20Market." target="_blank" class="btn btn-outline btn-sm">Contact Market Desk</a>
+                  <a href="https://wa.me/233247076269?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20locating%20a%20business%20in%20Agbogbloshie%20Market." target="_blank" class="btn btn-outline btn-sm">Market Information Desk</a>
                 </div>
               </div>
               <div style="border-radius:18px; overflow:hidden; height:320px; box-shadow:var(--shadow-elevated);">
-                <img src="assets/images/gallery/this-year-1.jpg" alt="Agbogbloshie Market" style="width:100%; height:100%; object-fit:cover;">
+                <img src="assets/images/products/pona_yams.jpg" alt="Agbogbloshie Market (Accra Central)" style="width:100%; height:100%; object-fit:cover;">
               </div>
             </div>
 
-            <!-- Seeded Businesses inside this market -->
-            <div>
-              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; padding-bottom:0.8rem; border-bottom:1px solid var(--border-hairline);">
-                <h3 style="font-family:var(--font-serif); font-size:1.4rem;">Verified Businesses &amp; Stalls in Agbogbloshie Market</h3>
-                <span style="font-size:0.85rem; color:var(--color-brand-green); font-weight:700;">3 Verified Merchants</span>
-              </div>
-              <div class="products-grid">
-                
-          <div class="product-card" data-market="Agbogbloshie" data-category="foodstuffs" data-product="pure dzodze red palm oil (5 litre gallon)" data-trader="daavi akos">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/last-year-8.jpg" alt="Pure Dzodze Red Palm Oil (5 Litre Gallon)" loading="lazy">
-              <span class="product-category-tag">Agbogbloshie Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Direct Dzodze Press</span>
-              <h3 class="product-name">Pure Dzodze Red Palm Oil (5 Litre Gallon)</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 180</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">D</div>
-                <div>
-                  <h4 class="trader-name">Daavi Akos — Daavi Akos Pure Dzodze Red Palm Oil</h4>
-                  <p class="trader-stall-loc">📍 Oil Depot, Stall E14, Agbogbloshie</p>
+            <!-- Marketplace Filter & Search Bar for this Market -->
+            <div class="marketplace-toolbar">
+              <div style="display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+                <div style="flex:1; min-width:280px; position:relative;">
+                  <i class="fa fa-search" style="position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:var(--color-ink-muted);"></i>
+                  <input type="text" 
+                         class="marketplace-search-input" 
+                         placeholder="Search Agbogbloshie Market (Accra Central) by business name, stall #, or product (e.g. GTP, Kente, Shea, Stall C42)..." 
+                         oninput="handleMarketplaceSearch('agbogbloshie', this.value)">
+                </div>
+                <div style="font-size:0.88rem; font-weight:800; color:var(--color-green-deep);" id="marketCount-agbogbloshie">
+                  Showing 50 Verified Businesses in Agbogbloshie Market (Accra Central)
                 </div>
               </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Daavi%20Akos,%20I%20saw%20your%20listing%20for%20Pure%20Dzodze%20Red%20Palm%20Oil%20(5%20Litre%20Gallon)%20at%20Oil%20Depot,%20Stall%20E14,%20Agbogbloshie%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
+
+              <!-- Category filter chips inside this market -->
+              <div class="marketplace-filter-chips" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button class="category-chip active" onclick="filterMarketplaceCategory('agbogbloshie', 'all', this)">All Businesses (50)</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('agbogbloshie', 'fabric', this)">Fabrics &amp; Prints</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('agbogbloshie', 'cosmetic', this)">Cosmetics &amp; Shea</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('agbogbloshie', 'food', this)">Food &amp; Spices</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('agbogbloshie', 'grain', this)">Grains &amp; Flour</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('agbogbloshie', 'craft', this)">Crafts &amp; Beads</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('agbogbloshie', 'fish', this)">Fish &amp; Seafood</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('agbogbloshie', 'hardware', this)">Hardware &amp; Tools</button>
               </div>
+            </div>
+
+            <!-- Dynamic Market Business Directory Grid -->
+            <div class="marketplace-grid" id="marketGrid-agbogbloshie">
+              <!-- Rendered dynamically by app.js with 50 businesses -->
             </div>
           </div>
 
-          <div class="product-card" data-market="Agbogbloshie" data-category="produce" data-product="grade-a giant northern pona yams (set of 3 tubers)" data-trader="malam issah">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/last-year-7.jpg" alt="Grade-A Giant Northern Pona Yams (Set of 3 Tubers)" loading="lazy">
-              <span class="product-category-tag">Agbogbloshie Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Giant Pona Grade</span>
-              <h3 class="product-name">Grade-A Giant Northern Pona Yams (Set of 3 Tubers)</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 120</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">M</div>
-                <div>
-                  <h4 class="trader-name">Malam Issah — Malam Issah Bimbilla Pona Yam Terminal</h4>
-                  <p class="trader-stall-loc">📍 Yam Shed 3, Bay 12, Agbogbloshie</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Malam%20Issah,%20I%20saw%20your%20listing%20for%20Grade-A%20Giant%20Northern%20Pona%20Yams%20(Set%20of%203%20Tubers)%20at%20Yam%20Shed%203,%20Bay%2012,%20Agbogbloshie%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
 
-          <div class="product-card" data-market="Agbogbloshie" data-category="produce" data-product="crimson bawku dry onions & fresh derma tomatoes crate" data-trader="mansah odoi">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/last-year-4.jpg" alt="Crimson Bawku Dry Onions & Fresh Derma Tomatoes Crate" loading="lazy">
-              <span class="product-category-tag">Agbogbloshie Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Direct Farm Depot</span>
-              <h3 class="product-name">Crimson Bawku Dry Onions & Fresh Derma Tomatoes Crate</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 85</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">M</div>
-                <div>
-                  <h4 class="trader-name">Mansah Odoi — Auntie Mansah Bawku Onions & Fresh Tomatoes</h4>
-                  <p class="trader-stall-loc">📍 Vegetable Bay, Stall V08, Agbogbloshie</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Mansah%20Odoi,%20I%20saw%20your%20listing%20for%20Crimson%20Bawku%20Dry%20Onions%20&%20Fresh%20Derma%20Tomatoes%20Crate%20at%20Vegetable%20Bay,%20Stall%20V08,%20Agbogbloshie%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
-              </div>
-            </div>
-          </div>
-          <div class="market-profile-block" id="market-detail-Techiman" data-market-id="Techiman" style="margin-bottom:4rem; border:1px solid var(--border-medium); border-radius:24px; padding:2.5rem; background:var(--color-canvas-pure); box-shadow:var(--shadow-card);">
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;">
+          <!-- Techiman Central Market (Bono East) Detailed Profile Block -->
+          <div class="market-profile-block" id="market-detail-Techiman" data-market-id="Techiman" style="margin-bottom:4rem; padding:2rem; background:var(--color-surface-subtle); border-radius:24px; border:1px solid var(--border-hairline);">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;" class="market-hero-row">
               <div>
-                <span style="font-size:0.78rem; font-weight:700; color:var(--color-brand-green); text-transform:uppercase; letter-spacing:0.1em; display:block; margin-bottom:0.5rem;">📍 Bono East Region • Techiman</span>
-                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">Techiman Central Market</h2>
-                <p style="font-size:1.05rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">The indisputable agricultural food basket of Ghana. Connects northern and southern food corridors for giant yams, maize, soya beans, Bono ginger, cashew nuts, and raw forest honey.</p>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-surface-subtle); border-radius:14px; margin-bottom:1.5rem;">
+                <span style="font-size:0.78rem; font-weight:700; color:var(--color-brand-green); text-transform:uppercase; letter-spacing:0.08em; display:block; margin-bottom:0.5rem;">Flagship Marketplace Directory</span>
+                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">Techiman Central Market (Bono East)</h2>
+                <p style="font-size:1.02rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">
+                  Browse and connect with verified businesses, stalls, and cooperatives operating directly inside Techiman Central Market (Bono East). Check real products, benchmark prices, and WhatsApp traders directly.
+                </p>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-canvas-pure); border-radius:14px; margin-bottom:1.5rem; border:1px solid var(--border-hairline);">
                   <div>
                     <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Market Leadership</span>
-                    <strong style="color:var(--color-gold-deep); font-size:1rem;">👑 Nana Afia Sarpong</strong>
-                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Techiman Market Queenmother</span>
+                    <strong style="color:var(--color-gold-deep); font-size:0.95rem;">👑 Nana Afia Serwaa</strong>
+                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Techiman Market Queen Mother</span>
                   </div>
                   <div>
-                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Capacity &amp; Stalls</span>
-                    <strong style="color:var(--color-brand-green); font-size:1rem;">🏪 10,000+ Stalls</strong>
-                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Active Trading Network</span>
+                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Capacity &amp; Network</span>
+                    <strong style="color:var(--color-brand-green); font-size:0.95rem;">10,000+ Wholesale Stalls</strong>
+                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">50 Online Verified Stalls</span>
                   </div>
                 </div>
                 <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
-                  <button class="btn btn-primary btn-sm" onclick="openModal('modal-register')">Register Stall in Techiman Central Market</button>
-                  <a href="https://wa.me/233247076269?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20locating%20a%20trader%20in%20Techiman%20Market." target="_blank" class="btn btn-outline btn-sm">Contact Market Desk</a>
+                  <button class="btn btn-primary btn-sm" onclick="openModal('modal-register')">Register Stall in Techiman Market</button>
+                  <a href="https://wa.me/233247076269?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20locating%20a%20business%20in%20Techiman%20Market." target="_blank" class="btn btn-outline btn-sm">Market Information Desk</a>
                 </div>
               </div>
               <div style="border-radius:18px; overflow:hidden; height:320px; box-shadow:var(--shadow-elevated);">
-                <img src="assets/images/gallery/last-year-7.jpg" alt="Techiman Central Market" style="width:100%; height:100%; object-fit:cover;">
+                <img src="assets/images/products/fresh_peppers.jpg" alt="Techiman Central Market (Bono East)" style="width:100%; height:100%; object-fit:cover;">
               </div>
             </div>
 
-            <!-- Seeded Businesses inside this market -->
-            <div>
-              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; padding-bottom:0.8rem; border-bottom:1px solid var(--border-hairline);">
-                <h3 style="font-family:var(--font-serif); font-size:1.4rem;">Verified Businesses &amp; Stalls in Techiman Central Market</h3>
-                <span style="font-size:0.85rem; color:var(--color-brand-green); font-weight:700;">2 Verified Merchants</span>
-              </div>
-              <div class="products-grid">
-                
-          <div class="product-card" data-market="Techiman" data-category="produce" data-product="fresh pungent bono ginger sack (5kg)" data-trader="madam serwaa">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/last-year-4.jpg" alt="Fresh Pungent Bono Ginger Sack (5kg)" loading="lazy">
-              <span class="product-category-tag">Techiman Central Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Direct Harvest</span>
-              <h3 class="product-name">Fresh Pungent Bono Ginger Sack (5kg)</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 90</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">M</div>
-                <div>
-                  <h4 class="trader-name">Madam Serwaa — Madam Serwaa Pungent Bono Ginger Depot</h4>
-                  <p class="trader-stall-loc">📍 Wholesale Row, Stall P19, Techiman</p>
+            <!-- Marketplace Filter & Search Bar for this Market -->
+            <div class="marketplace-toolbar">
+              <div style="display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+                <div style="flex:1; min-width:280px; position:relative;">
+                  <i class="fa fa-search" style="position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:var(--color-ink-muted);"></i>
+                  <input type="text" 
+                         class="marketplace-search-input" 
+                         placeholder="Search Techiman Central Market (Bono East) by business name, stall #, or product (e.g. GTP, Kente, Shea, Stall C42)..." 
+                         oninput="handleMarketplaceSearch('techiman', this.value)">
+                </div>
+                <div style="font-size:0.88rem; font-weight:800; color:var(--color-green-deep);" id="marketCount-techiman">
+                  Showing 50 Verified Businesses in Techiman Central Market (Bono East)
                 </div>
               </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Madam%20Serwaa,%20I%20saw%20your%20listing%20for%20Fresh%20Pungent%20Bono%20Ginger%20Sack%20(5kg)%20at%20Wholesale%20Row,%20Stall%20P19,%20Techiman%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
+
+              <!-- Category filter chips inside this market -->
+              <div class="marketplace-filter-chips" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button class="category-chip active" onclick="filterMarketplaceCategory('techiman', 'all', this)">All Businesses (50)</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('techiman', 'fabric', this)">Fabrics &amp; Prints</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('techiman', 'cosmetic', this)">Cosmetics &amp; Shea</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('techiman', 'food', this)">Food &amp; Spices</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('techiman', 'grain', this)">Grains &amp; Flour</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('techiman', 'craft', this)">Crafts &amp; Beads</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('techiman', 'fish', this)">Fish &amp; Seafood</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('techiman', 'hardware', this)">Hardware &amp; Tools</button>
               </div>
+            </div>
+
+            <!-- Dynamic Market Business Directory Grid -->
+            <div class="marketplace-grid" id="marketGrid-techiman">
+              <!-- Rendered dynamically by app.js with 50 businesses -->
             </div>
           </div>
 
-          <div class="product-card" data-market="Techiman" data-category="foodstuffs" data-product="pure unadulterated bono forest honey (1 litre bottle)" data-trader="kwaku mensah">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/this-year-1.jpg" alt="Pure Unadulterated Bono Forest Honey (1 Litre Bottle)" loading="lazy">
-              <span class="product-category-tag">Techiman Central Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ 100% Wild Forest</span>
-              <h3 class="product-name">Pure Unadulterated Bono Forest Honey (1 Litre Bottle)</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 60</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">K</div>
-                <div>
-                  <h4 class="trader-name">Kwaku Mensah — Kwaku Mensah Raw Forest Honey & Cashew</h4>
-                  <p class="trader-stall-loc">📍 Zone A, Stall H12, Techiman</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Kwaku%20Mensah,%20I%20saw%20your%20listing%20for%20Pure%20Unadulterated%20Bono%20Forest%20Honey%20(1%20Litre%20Bottle)%20at%20Zone%20A,%20Stall%20H12,%20Techiman%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
-              </div>
-            </div>
-          </div>
-          <div class="market-profile-block" id="market-detail-Kotokuraba" data-market-id="Kotokuraba" style="margin-bottom:4rem; border:1px solid var(--border-medium); border-radius:24px; padding:2.5rem; background:var(--color-canvas-pure); box-shadow:var(--shadow-card);">
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;">
+
+          <!-- Kotokuraba Market (Cape Coast) Detailed Profile Block -->
+          <div class="market-profile-block" id="market-detail-Kotokuraba" data-market-id="Kotokuraba" style="margin-bottom:4rem; padding:2rem; background:var(--color-surface-subtle); border-radius:24px; border:1px solid var(--border-hairline);">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;" class="market-hero-row">
               <div>
-                <span style="font-size:0.78rem; font-weight:700; color:var(--color-brand-green); text-transform:uppercase; letter-spacing:0.1em; display:block; margin-bottom:0.5rem;">📍 Central Region • Cape Coast</span>
-                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">Kotokuraba Market</h2>
-                <p style="font-size:1.05rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">The historic trading citadel of Cape Coast. Modern redeveloped multi-tier market famous for authentic salted fish (Koobi & Momoni), smoked Atlantic mackerel, Central Region limes, and Fante kenkey.</p>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-surface-subtle); border-radius:14px; margin-bottom:1.5rem;">
+                <span style="font-size:0.78rem; font-weight:700; color:var(--color-brand-green); text-transform:uppercase; letter-spacing:0.08em; display:block; margin-bottom:0.5rem;">Flagship Marketplace Directory</span>
+                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">Kotokuraba Market (Cape Coast)</h2>
+                <p style="font-size:1.02rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">
+                  Browse and connect with verified businesses, stalls, and cooperatives operating directly inside Kotokuraba Market (Cape Coast). Check real products, benchmark prices, and WhatsApp traders directly.
+                </p>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-canvas-pure); border-radius:14px; margin-bottom:1.5rem; border:1px solid var(--border-hairline);">
                   <div>
                     <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Market Leadership</span>
-                    <strong style="color:var(--color-gold-deep); font-size:1rem;">👑 Nana Efua Kobina</strong>
+                    <strong style="color:var(--color-gold-deep); font-size:0.95rem;">👑 Nana Akua Mansah</strong>
                     <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Kotokuraba Market Queen Mother</span>
                   </div>
                   <div>
-                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Capacity &amp; Stalls</span>
-                    <strong style="color:var(--color-brand-green); font-size:1rem;">🏪 5,000+ Stalls</strong>
-                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Active Trading Network</span>
+                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Capacity &amp; Network</span>
+                    <strong style="color:var(--color-brand-green); font-size:0.95rem;">4,500+ Stalls</strong>
+                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">50 Online Verified Stalls</span>
                   </div>
                 </div>
                 <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
                   <button class="btn btn-primary btn-sm" onclick="openModal('modal-register')">Register Stall in Kotokuraba Market</button>
-                  <a href="https://wa.me/233247076269?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20locating%20a%20trader%20in%20Kotokuraba%20Market." target="_blank" class="btn btn-outline btn-sm">Contact Market Desk</a>
+                  <a href="https://wa.me/233247076269?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20locating%20a%20business%20in%20Kotokuraba%20Market." target="_blank" class="btn btn-outline btn-sm">Market Information Desk</a>
                 </div>
               </div>
               <div style="border-radius:18px; overflow:hidden; height:320px; box-shadow:var(--shadow-elevated);">
-                <img src="assets/images/gallery/this-year-2.jpg" alt="Kotokuraba Market" style="width:100%; height:100%; object-fit:cover;">
+                <img src="assets/images/products/smoked_fish.jpg" alt="Kotokuraba Market (Cape Coast)" style="width:100%; height:100%; object-fit:cover;">
               </div>
             </div>
 
-            <!-- Seeded Businesses inside this market -->
-            <div>
-              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; padding-bottom:0.8rem; border-bottom:1px solid var(--border-hairline);">
-                <h3 style="font-family:var(--font-serif); font-size:1.4rem;">Verified Businesses &amp; Stalls in Kotokuraba Market</h3>
-                <span style="font-size:0.85rem; color:var(--color-brand-green); font-weight:700;">2 Verified Merchants</span>
-              </div>
-              <div class="products-grid">
-                
-          <div class="product-card" data-market="Kotokuraba" data-category="seafood" data-product="authentic sun-dried salted tilapia (koobi pack of 4)" data-trader="aba mansa">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/last-year-3.jpg" alt="Authentic Sun-Dried Salted Tilapia (Koobi Pack of 4)" loading="lazy">
-              <span class="product-category-tag">Kotokuraba Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Traditional Sun-Cured</span>
-              <h3 class="product-name">Authentic Sun-Dried Salted Tilapia (Koobi Pack of 4)</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 65</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">A</div>
-                <div>
-                  <h4 class="trader-name">Aba Mansa — Aba Mansa Sun-Dried Salted Tilapia (Koobi)</h4>
-                  <p class="trader-stall-loc">📍 Coastal Wing, Stall K11, Kotokuraba</p>
+            <!-- Marketplace Filter & Search Bar for this Market -->
+            <div class="marketplace-toolbar">
+              <div style="display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+                <div style="flex:1; min-width:280px; position:relative;">
+                  <i class="fa fa-search" style="position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:var(--color-ink-muted);"></i>
+                  <input type="text" 
+                         class="marketplace-search-input" 
+                         placeholder="Search Kotokuraba Market (Cape Coast) by business name, stall #, or product (e.g. GTP, Kente, Shea, Stall C42)..." 
+                         oninput="handleMarketplaceSearch('kotokuraba', this.value)">
+                </div>
+                <div style="font-size:0.88rem; font-weight:800; color:var(--color-green-deep);" id="marketCount-kotokuraba">
+                  Showing 50 Verified Businesses in Kotokuraba Market (Cape Coast)
                 </div>
               </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Aba%20Mansa,%20I%20saw%20your%20listing%20for%20Authentic%20Sun-Dried%20Salted%20Tilapia%20(Koobi%20Pack%20of%204)%20at%20Coastal%20Wing,%20Stall%20K11,%20Kotokuraba%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
+
+              <!-- Category filter chips inside this market -->
+              <div class="marketplace-filter-chips" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button class="category-chip active" onclick="filterMarketplaceCategory('kotokuraba', 'all', this)">All Businesses (50)</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kotokuraba', 'fabric', this)">Fabrics &amp; Prints</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kotokuraba', 'cosmetic', this)">Cosmetics &amp; Shea</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kotokuraba', 'food', this)">Food &amp; Spices</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kotokuraba', 'grain', this)">Grains &amp; Flour</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kotokuraba', 'craft', this)">Crafts &amp; Beads</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kotokuraba', 'fish', this)">Fish &amp; Seafood</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('kotokuraba', 'hardware', this)">Hardware &amp; Tools</button>
               </div>
+            </div>
+
+            <!-- Dynamic Market Business Directory Grid -->
+            <div class="marketplace-grid" id="marketGrid-kotokuraba">
+              <!-- Rendered dynamically by app.js with 50 businesses -->
             </div>
           </div>
 
-          <div class="product-card" data-market="Kotokuraba" data-category="produce" data-product="fresh central region limes & organic cane syrup" data-trader="kweku atta">
-            <div class="product-card-img-wrap">
-              <img src="assets/images/gallery/last-year-4.jpg" alt="Fresh Central Region Limes & Organic Cane Syrup" loading="lazy">
-              <span class="product-category-tag">Kotokuraba Market</span>
-            </div>
-            <div class="product-card-body">
-              <span class="product-badge-mini" style="font-size:0.72rem; color:var(--color-brand-green); font-weight:700; text-transform:uppercase; margin-bottom:0.25rem; display:block;">✓ Farm Fresh</span>
-              <h3 class="product-name">Fresh Central Region Limes & Organic Cane Syrup</h3>
-              <div class="product-price-row">
-                <span class="product-price-label">Market Price:</span>
-                <span class="product-price-val">GH₵ 35</span>
-              </div>
-              <div class="product-trader-box">
-                <div class="trader-avatar-initial">K</div>
-                <div>
-                  <h4 class="trader-name">Kweku Atta — Kweku Atta Artisanal Citrus & Limes</h4>
-                  <p class="trader-stall-loc">📍 Sector 2, Stall C04, Kotokuraba</p>
-                </div>
-              </div>
-              <div class="product-card-actions">
-                <a href="https://wa.me/233247076269?text=Hello%20Kweku%20Atta,%20I%20saw%20your%20listing%20for%20Fresh%20Central%20Region%20Limes%20&%20Organic%20Cane%20Syrup%20at%20Sector%202,%20Stall%20C04,%20Kotokuraba%20on%20Ghanalocalmarkets.com.%20I%20would%20like%20to%20order." target="_blank" class="product-wa-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          </div>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -4008,6 +3503,6 @@
   <div id="toastNotification" class="toast-notification"></div>
 
   <!-- Master JavaScript Application -->
-  <script src="app.js?v=2026.25"></script>
+  <script src="app.js?v=2026.35"></script>
 </body>
 </html>
