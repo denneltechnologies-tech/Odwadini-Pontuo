@@ -465,6 +465,28 @@ const server = http.createServer(async (req, res) => {
   let pathname = decodeURI(req.url.split('?')[0].split('#')[0]);
   const host = (req.headers['x-forwarded-host'] || req.headers.host || '').split(':')[0].toLowerCase();
 
+  // Merge Join with Landing via 301 Permanent Redirect
+  if (host.startsWith('join.')) {
+    const targetUrl = 'https://landing.ghanalocalmarkets.com' + (req.url === '/' ? '' : req.url);
+    res.writeHead(301, {
+      'Location': targetUrl,
+      'Access-Control-Allow-Origin': '*'
+    });
+    res.end();
+    return;
+  }
+
+  // Redirect removed app. and portal. subdomains to main website
+  if (host.startsWith('app.') || host.startsWith('portal.')) {
+    const targetUrl = 'https://ghanalocalmarkets.com' + (req.url === '/' ? '' : req.url);
+    res.writeHead(301, {
+      'Location': targetUrl,
+      'Access-Control-Allow-Origin': '*'
+    });
+    res.end();
+    return;
+  }
+
   // If accessed via api. subdomain, route to /api
   if (host.startsWith('api.') && !pathname.startsWith('/api/')) {
     pathname = '/api' + (pathname.startsWith('/') ? pathname : '/' + pathname);

@@ -985,3 +985,24 @@ function launchConfetti() {
 
   requestAnimationFrame(render);
 }
+
+
+function handleGallerySearch(term) {
+  const query = (term || '').toLowerCase().trim();
+  if (!query) {
+    if (typeof filterGallery === 'function') {
+      filterGallery(currentFilterCat || 'all', document.querySelector(`.gallery-filter-btn[data-filter="${currentFilterCat || 'all'}"]`));
+    }
+    return;
+  }
+  if (Array.isArray(allGalleryItems)) {
+    currentFilteredItems = allGalleryItems.filter(item => {
+      const text = `${item.title || ''} ${item.caption || ''} ${item.category || ''} ${item.year || ''}`.toLowerCase();
+      return text.includes(query);
+    });
+    galleryRenderedCount = currentFilteredItems.length;
+    if (typeof renderGalleryGrid === 'function') {
+      renderGalleryGrid();
+    }
+  }
+}

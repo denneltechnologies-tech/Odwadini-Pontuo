@@ -4,19 +4,40 @@
    ========================================================================== */
 
 :root {
-  /* Warm Heritage Palette */
-  --color-green-deep: #0e3d2f;    /* Heritage Forest Emerald */
-  --color-green-rich: #14533d;
-  --color-green-subtle: #edf5f1;
-  --color-green-border: #c2dcd2;
+  /* Official Logo Brand Palette */
+  --color-brand-green: #29b054;       /* Primary Market Green (ODWADINI) */
+  --color-brand-green-deep: #16692f;  /* Deep Shade for Headings & Contrast */
+  --color-brand-green-subtle: #eaf7ee;/* Soft Mint Tint */
+  --color-brand-green-border: #b7e4c4;
 
-  --color-gold-deep: #8c6d1f;     /* Brushed Antique Gold */
-  --color-gold-rich: #b58d2b;
-  --color-gold-warm: #cba342;
-  --color-gold-light: #fbf7ec;
-  --color-gold-border: #e9dbc0;
+  --color-brand-red: #ef4d36;         /* Vibrant Coral Terracotta (MPUNTUO) */
+  --color-brand-red-deep: #d43823;
+  --color-brand-red-subtle: #fdf0ee;  /* Warm Rose Tint */
+  --color-brand-red-border: #f8c9c2;
 
-  --color-red-subtle: #8e1c25;    /* Heritage Crimson Accent */
+  --color-brand-navy: #024d70;        /* Deep Ocean Navy (Logo Badge Border) */
+  --color-brand-navy-dark: #082c40;
+  --color-brand-navy-subtle: #edf5f9;
+  --color-brand-navy-border: #c3d9e5;
+
+  --color-brand-gold: #c59b3f;        /* Ghanaian Straw Farmer Hat Gold */
+  --color-brand-gold-warm: #dfbe75;
+  --color-brand-gold-light: #fcf7ec;
+  --color-brand-gold-border: #ebd9b5;
+
+  /* Theme Mappings */
+  --color-green-deep: #16692f;        /* High-contrast brand green */
+  --color-green-rich: #29b054;        /* Vibrant brand green */
+  --color-green-subtle: #eaf7ee;
+  --color-green-border: #b7e4c4;
+
+  --color-gold-deep: #8c6d1f;
+  --color-gold-rich: #c59b3f;
+  --color-gold-warm: #dfbe75;
+  --color-gold-light: #fcf7ec;
+  --color-gold-border: #ebd9b5;
+
+  --color-red-subtle: #ef4d36;        /* Official Brand Red */
   
   /* Paper & Ink Neutrals */
   --color-canvas: #faf8f5;        /* Fine Warm Alabaster / Linen Paper */
@@ -251,6 +272,94 @@ h1, h2, h3, h4 {
 }
 
 /* Institutional Brand Logo (Strict No-Wrap, Always Sharp & Crisp) */
+
+/* Institutional Brand Logo (Official Branding) */
+.site-header-logo {
+  height: 50px;
+  width: auto;
+  max-width: 210px;
+  object-fit: contain;
+  display: block;
+  transition: transform var(--transition-smooth);
+}
+
+.brand-identity:hover .site-header-logo {
+  transform: scale(1.02);
+}
+
+.footer-brand-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.footer-brand-logo {
+  height: 48px;
+  width: auto;
+  max-width: 200px;
+  object-fit: contain;
+  display: block;
+  background: #ffffff;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  transition: transform var(--transition-smooth);
+}
+
+.footer-brand-logo:hover {
+  transform: scale(1.02);
+}
+
+.footer-tagline {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #b7e4c4;
+  letter-spacing: 0.01em;
+}
+
+/* Gallery Branded Search Bar */
+.gallery-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--color-canvas-pure);
+  border: 1.5px solid var(--border-medium);
+  border-radius: var(--radius-full);
+  padding: 0.35rem 0.9rem;
+  min-width: 280px;
+  box-shadow: var(--shadow-subtle);
+  transition: all var(--transition-smooth);
+}
+
+.gallery-search-wrap:focus-within {
+  border-color: var(--color-brand-green);
+  box-shadow: 0 0 0 3px rgba(41, 176, 84, 0.15);
+}
+
+.gallery-search-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gallery-search-logo img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.gallery-search-input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  color: var(--color-ink-primary);
+  width: 100%;
+}
+
 .brand-identity {
   display: flex;
   align-items: center;

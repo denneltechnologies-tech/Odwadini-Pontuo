@@ -1,3 +1,25 @@
+
+/* Official Brand Logo */
+.lp-header-logo {
+  height: 46px;
+  width: auto;
+  max-width: 195px;
+  object-fit: contain;
+  display: block;
+}
+
+.lp-footer-logo {
+  height: 42px;
+  width: auto;
+  max-width: 175px;
+  object-fit: contain;
+  display: block;
+  background: #ffffff;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+}
+
 /* ==========================================================================
    Odwadini Mpuntuo — Campaign Landing Page (lead capture)
    Spacious editorial grid layered on top of styles.css

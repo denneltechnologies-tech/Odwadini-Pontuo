@@ -13,7 +13,21 @@
 
   <link rel="stylesheet" href="styles.css?v=2026.9">
 
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='16' fill='%230e3d2f'/><circle cx='50' cy='50' r='17' fill='%23cba342'/><g stroke='%23cba342' stroke-width='7' stroke-linecap='round'><line x1='50' y1='14' x2='50' y2='24'/><line x1='50' y1='76' x2='50' y2='86'/><line x1='14' y1='50' x2='24' y2='50'/><line x1='76' y1='50' x2='86' y2='50'/><line x1='24' y1='24' x2='31' y2='31'/><line x1='69' y1='69' x2='76' y2='76'/><line x1='76' y1='24' x2='69' y2='31'/><line x1='31' y1='69' x2='24' y2='76'/></g></svg>">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/images/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
+  <meta name="theme-color" content="#29b054">
+
+  <!-- Open Graph & Twitter Cards with Official Logo -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Odwadini Mpuntuo — Market Women Wellness & Fun Day">
+  <meta property="og:description" content="Official platform celebrating and supporting Ghana's market women at Makola Market, Accra.">
+  <meta property="og:image" content="https://ghanalocalmarkets.com/assets/images/logo.png">
+  <meta property="og:image:width" content="1024">
+  <meta property="og:image:height" content="458">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://ghanalocalmarkets.com/assets/images/logo.png">
 </head>
 <body>
 
@@ -42,14 +56,8 @@
   <!-- Primary Header -->
   <header class="main-header" id="mainHeader">
     <div class="header-inner">
-      <div class="brand-identity" onclick="switchView('home')">
-        <div class="brand-crest">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></svg>
-        </div>
-        <div class="brand-words">
-          <span class="brand-title">Odwadini Mpuntuo</span>
-          <span class="brand-subtitle">Market Women Wellness &amp; Fun Day</span>
-        </div>
+      <div class="brand-identity" onclick="switchView('home')" title="Odwadini Mpuntuo — Home">
+        <img src="assets/images/logo.png" alt="Odwadini Mpuntuo — Market Women Wellness &amp; Fun Day" class="site-header-logo">
       </div>
 
       <!-- Navigation Menu -->
@@ -2456,6 +2464,12 @@
         </div>
 
         <div class="gallery-filter-bar">
+          <div class="gallery-search-wrap">
+            <span class="gallery-search-logo">
+              <img src="assets/images/favicon-32.png" alt="" class="search-logo-icon">
+            </span>
+            <input type="search" class="gallery-search-input" id="gallerySearchInput" placeholder="Search 111 moments, aerobics, screenings, queens..." oninput="handleGallerySearch(this.value)">
+          </div>
           <button class="gallery-filter-btn active" data-filter="all" onclick="filterGallery('all', this)">All Moments (111)</button>
           <button class="gallery-filter-btn" data-filter="2026" onclick="filterGallery('2026', this)">📸 2026 This Year (100)</button>
           <button class="gallery-filter-btn" data-filter="2025" onclick="filterGallery('2025', this)">🏛️ 2025 Highlights (11)</button>
@@ -2541,8 +2555,8 @@
             <li><a href="#partners" onclick="switchView('partners')">Our Partners</a></li>
             <li><a href="#contact" onclick="switchView('contact')">Contact the Team</a></li>
             <li><a href="tel:+233244651561">Call / WhatsApp 0244 651561</a></li>
-            <li><a href="/admin">Admin Portal — Signups</a></li>
-            <li><a href="/landing">Campaign Landing Page</a></li>
+            <li><a href="https://admin.ghanalocalmarkets.com" target="_blank">Admin Portal — Signups</a></li>
+            <li><a href="https://landing.ghanalocalmarkets.com" target="_blank">Campaign Landing Page</a></li>
           </ul>
         </div>
 

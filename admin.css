@@ -1,3 +1,42 @@
+
+/* Official Brand Styles */
+.admin-login-logo {
+  height: 68px;
+  width: auto;
+  max-width: 260px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 0.75rem auto;
+  filter: drop-shadow(0 4px 14px rgba(41, 176, 84, 0.2));
+}
+
+.admin-header-logo {
+  height: 38px;
+  width: auto;
+  max-width: 155px;
+  object-fit: contain;
+  display: block;
+  background: #ffffff;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.search-box-brand {
+  position: absolute;
+  left: 0.55rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.search-logo-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
 /* ==========================================================================
    ODWADINI MPUNTUO — Master Admin Operations Dashboard (360 Group Ltd)
    High-performance, Modern Glassmorphism & Direct Outreach System
@@ -472,7 +511,7 @@ body {
 }
 
 .search-input {
-  padding: 0.48rem 0.85rem 0.48rem 2.2rem;
+  padding: 0.48rem 0.85rem 0.48rem 2.45rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   font-size: 0.84rem;
