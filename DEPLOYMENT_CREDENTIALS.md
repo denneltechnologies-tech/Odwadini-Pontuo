@@ -10,8 +10,13 @@
 
 ## Project 1: Odwadini Pontuo
 - **GitHub Repository**: https://github.com/denneltechnologies-tech/Odwadini-Pontuo
-- **Live Preview URL**: http://odwadini-69-62-106-189.sslip.io
-- **Admin Portal**: http://odwadini-69-62-106-189.sslip.io/admin
+- **Primary Domain**: https://ghanalocalmarkets.com
+- **WWW Domain**: https://www.ghanalocalmarkets.com
+- **Admin Portal**: https://admin.ghanalocalmarkets.com (or https://ghanalocalmarkets.com/admin)
+- **Campaign Landing Page**: https://landing.ghanalocalmarkets.com (or https://join.ghanalocalmarkets.com)
+- **Portal & App Links**: https://portal.ghanalocalmarkets.com, https://app.ghanalocalmarkets.com
+- **API Endpoint**: https://api.ghanalocalmarkets.com/health
+- **Fallback Preview URL**: http://odwadini-69-62-106-189.sslip.io
 - **Project Name in Dokploy**: Odwadini Pontuo
 - **Environment**: production
 - **Auto-Deploy Webhook URL**: `http://69.62.106.189:3000/api/deploy/odw_deploy_webhook_m7k2x9`

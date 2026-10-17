@@ -35,6 +35,11 @@ Official web platform and registration management system for **Odwadini Mpuntuo*
 - **Host**: `69.62.106.189`
 - **Port**: `3000`
 - **Auto-Deploy Webhook**: `http://69.62.106.189:3000/api/deploy/odw_deploy_webhook_m7k2x9`
+- **Production Domain**: `https://ghanalocalmarkets.com`
+- **WWW Domain**: `https://www.ghanalocalmarkets.com`
+- **Admin Portal Subdomain**: `https://admin.ghanalocalmarkets.com`
+- **Campaign Landing Subdomain**: `https://landing.ghanalocalmarkets.com` / `https://join.ghanalocalmarkets.com`
+- **Portal & App Subdomains**: `https://portal.ghanalocalmarkets.com` / `https://app.ghanalocalmarkets.com`
 - **Live Preview Domain**: `http://odwadini-69-62-106-189.sslip.io`
 
 Pushing commits to the `master` branch automatically triggers deployment via GitHub Actions and the Dokploy webhook.

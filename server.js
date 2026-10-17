@@ -143,7 +143,12 @@ function recordFailedLogin(ip) {
 
 function sendJson(res, status, payload) {
   const body = JSON.stringify(payload);
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+  });
   res.end(body);
 }
 
@@ -374,7 +379,18 @@ async function handleApi(req, res, pathname) {
 /* ---------------------------- Static Handler ----------------------------- */
 
 function serveStatic(req, res, pathname) {
+  const host = (req.headers['x-forwarded-host'] || req.headers.host || '').split(':')[0].toLowerCase();
   let reqPath = decodeURIComponent(pathname.split('?')[0].split('#')[0]);
+
+  // Subdomain routing:
+  // e.g. admin.ghanalocalmarkets.com -> serves admin portal
+  // e.g. landing.ghanalocalmarkets.com or join.ghanalocalmarkets.com -> serves landing page
+  if (host.startsWith('admin.')) {
+    if (reqPath === '/' || reqPath === '') reqPath = '/admin.html';
+  } else if (host.startsWith('landing.') || host.startsWith('join.') || host.startsWith('lead.')) {
+    if (reqPath === '/' || reqPath === '') reqPath = '/landing.html';
+  }
+
   if (reqPath === '/' || reqPath === '') reqPath = '/index.html';
   if (reqPath === '/admin' || reqPath === '/admin/') reqPath = '/admin.html';
   if (['/landing', '/lead', '/join'].includes(reqPath)) reqPath = '/landing.html';
@@ -434,7 +450,25 @@ function serveStatic(req, res, pathname) {
 loadStore();
 
 const server = http.createServer(async (req, res) => {
-  const pathname = decodeURI(req.url.split('?')[0].split('#')[0]);
+  // Handle CORS preflight
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Max-Age': '86400'
+    });
+    res.end();
+    return;
+  }
+
+  let pathname = decodeURI(req.url.split('?')[0].split('#')[0]);
+  const host = (req.headers['x-forwarded-host'] || req.headers.host || '').split(':')[0].toLowerCase();
+
+  // If accessed via api. subdomain, route to /api
+  if (host.startsWith('api.') && !pathname.startsWith('/api/')) {
+    pathname = '/api' + (pathname.startsWith('/') ? pathname : '/' + pathname);
+  }
 
   try {
     if (pathname.startsWith('/api/')) {
