@@ -508,10 +508,11 @@ function initHeroCarousel() {
     const slides = carousel.querySelectorAll('.hero-carousel-slide');
     if (!slides.length) return;
 
-    const dotsContainer = carousel.querySelector('.hero-carousel-dots');
-    const tagEl = carousel.querySelector('.hero-carousel-tag');
-    const prevBtn = carousel.querySelector('.hero-carousel-btn-prev, #heroPrevBtn, .prev-btn');
-    const nextBtn = carousel.querySelector('.hero-carousel-btn-next, #heroNextBtn, .next-btn');
+    const heroSection = carousel.closest('.hero-editorial') || carousel.closest('.hero-visual-frame') || document;
+    const dotsContainer = carousel.querySelector('.hero-carousel-dots') || heroSection.querySelector('#heroCarouselDots, .hero-carousel-dots');
+    const tagEl = carousel.querySelector('.hero-carousel-tag') || heroSection.querySelector('#heroCarouselTag, .hero-carousel-tag');
+    const prevBtn = carousel.querySelector('.hero-carousel-btn-prev, #heroPrevBtn, .prev-btn') || heroSection.querySelector('#heroPrevBtn, .hero-carousel-btn-prev');
+    const nextBtn = carousel.querySelector('.hero-carousel-btn-next, #heroNextBtn, .next-btn') || heroSection.querySelector('#heroNextBtn, .hero-carousel-btn-next');
 
     let current = 0;
     let timer = null;
@@ -1006,3 +1007,206 @@ function handleGallerySearch(term) {
     }
   }
 }
+
+
+/* ==========================================================================
+   GHANA LOCAL MARKETS (Ghanalocalmarkets.com) — PLATFORM INTERACTIVITY
+   ========================================================================== */
+
+/**
+ * Filter Products in Section 5 based on search inputs
+ */
+function performMarketSearch() {
+  const productInput = document.getElementById('heroProductInput');
+  const marketSelect = document.getElementById('heroMarketSelect');
+  const productQuery = (productInput ? productInput.value : '').trim().toLowerCase();
+  const marketQuery = (marketSelect ? marketSelect.value : '').trim().toLowerCase();
+
+  const productCards = document.querySelectorAll('.product-card');
+  let matchCount = 0;
+
+  productCards.forEach((card) => {
+    const cardProduct = (card.getAttribute('data-product') || '').toLowerCase();
+    const cardMarket = (card.getAttribute('data-market') || '').toLowerCase();
+    const cardTrader = (card.getAttribute('data-trader') || '').toLowerCase();
+    const cardText = card.textContent.toLowerCase();
+
+    const matchesProduct = !productQuery || cardProduct.includes(productQuery) || cardText.includes(productQuery);
+    const matchesMarket = !marketQuery || cardMarket.includes(marketQuery);
+
+    if (matchesProduct && matchesMarket) {
+      card.style.display = 'flex';
+      matchCount++;
+    } else {
+      card.style.display = 'none';
+    }
+  });
+
+  // Update Status Banner
+  const filterBar = document.getElementById('productsFilterBar');
+  const filterStatus = document.getElementById('productsFilterStatus');
+  if (filterBar && filterStatus) {
+    if (productQuery || marketQuery) {
+      filterBar.style.display = 'flex';
+      let msg = `Showing ${matchCount} verified product${matchCount === 1 ? '' : 's'}`;
+      if (productQuery) msg += ` for "${productQuery}"`;
+      if (marketQuery) msg += ` in ${marketQuery.toUpperCase()} Market`;
+      filterStatus.textContent = msg;
+    } else {
+      filterBar.style.display = 'none';
+    }
+  }
+
+  // Smooth scroll to products section
+  scrollToSection('section-products');
+}
+
+/**
+ * Search quick popular pill
+ */
+function searchPopular(term) {
+  const productInput = document.getElementById('heroProductInput');
+  if (productInput) {
+    productInput.value = term;
+  }
+  performMarketSearch();
+}
+
+/**
+ * Filter products by specific market card click
+ */
+function filterByMarketName(marketName) {
+  const marketSelect = document.getElementById('heroMarketSelect');
+  const productInput = document.getElementById('heroProductInput');
+  if (marketSelect) {
+    // Check if option exists, or match substring
+    let matched = false;
+    for (let opt of marketSelect.options) {
+      if (opt.value && marketName.toLowerCase().includes(opt.value.toLowerCase())) {
+        marketSelect.value = opt.value;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) marketSelect.value = '';
+  }
+  if (productInput) productInput.value = '';
+  performMarketSearch();
+}
+
+/**
+ * Reset all product filters to show full catalog
+ */
+function resetProductFilter() {
+  const productInput = document.getElementById('heroProductInput');
+  const marketSelect = document.getElementById('heroMarketSelect');
+  if (productInput) productInput.value = '';
+  if (marketSelect) marketSelect.value = '';
+
+  const productCards = document.querySelectorAll('.product-card');
+  productCards.forEach((card) => {
+    card.style.display = 'flex';
+  });
+
+  const filterBar = document.getElementById('productsFilterBar');
+  if (filterBar) filterBar.style.display = 'none';
+}
+
+/**
+ * Smoothly scroll to target section with sticky header offset
+ */
+function scrollToSection(sectionId) {
+  const target = document.getElementById(sectionId);
+  if (target) {
+    const header = document.getElementById('mainHeader');
+    const headerHeight = header ? header.offsetHeight : 70;
+    const targetPos = target.getBoundingClientRect().top + window.pageYOffset - headerHeight - 16;
+    window.scrollTo({
+      top: targetPos,
+      behavior: 'smooth'
+    });
+  }
+
+  // Close mobile nav drawer if open
+  const navMenu = document.getElementById('navMenu');
+  if (navMenu && navMenu.classList.contains('open')) {
+    navMenu.classList.remove('open');
+  }
+}
+
+/**
+ * Filter 250+ markets directory inside modal
+ */
+function filterModalMarkets(query) {
+  const q = (query || '').toLowerCase().trim();
+  const items = document.querySelectorAll('.modal-market-item');
+  items.forEach((item) => {
+    const text = item.textContent.toLowerCase();
+    if (!q || text.includes(q)) {
+      item.style.display = 'block';
+    } else {
+      item.style.display = 'none';
+    }
+  });
+}
+
+/**
+ * Select market from modal directory and filter main products
+ */
+function selectMarketFromModal(marketName) {
+  closeModal('modal-all-markets');
+  filterByMarketName(marketName);
+}
+
+/**
+ * Handle Free Trader Registration submission
+ */
+function handleTraderRegister(event) {
+  event.preventDefault();
+  const form = event.target;
+  const name = form.querySelector('[name="trader_name"]')?.value || 'Ghana Trader';
+  const market = form.querySelector('[name="market"]')?.value || 'Makola';
+  const stall = form.querySelector('[name="stall_number"]')?.value || 'TBD';
+  const product = form.querySelector('[name="product_category"]')?.value || 'Local Goods';
+  const phone = form.querySelector('[name="phone"]')?.value || '';
+
+  closeModal('modal-register');
+  showToast('Welcome to Ghana Local Markets! Your free stall registration has been received.', 'green');
+
+  // Pre-fill WhatsApp message to 0247076269
+  const text = encodeURIComponent(
+    `Hello Ghana Local Markets team, I want to register as a verified trader!\n\n` +
+    `*Trader Name:* ${name}\n` +
+    `*Market:* ${market}\n` +
+    `*Stall Number:* ${stall}\n` +
+    `*Goods:* ${product}\n` +
+    `*Phone:* ${phone}\n\nPlease arrange our stall verification visit.`
+  );
+  window.open(`https://wa.me/233247076269?text=${text}`, '_blank');
+}
+
+/**
+ * Handle Support Organization Partner submission
+ */
+function handlePartnerSubmit(event) {
+  event.preventDefault();
+  const form = event.target;
+  const org = form.querySelector('[name="org_name"]')?.value || 'Partner';
+  const contact = form.querySelector('[name="contact_name"]')?.value || '';
+  const email = form.querySelector('[name="email"]')?.value || '';
+  const supportType = form.querySelector('[name="support_type"]')?.value || 'Trader Support';
+
+  closeModal('modal-partner');
+  showToast('Thank you for partnering! Our leadership will reach out within 24 hours.', 'gold');
+
+  const text = encodeURIComponent(
+    `Hello Odwadini Mpuntuo / Ghana Local Markets,\n\n` +
+    `We represent *${org}* and would like to partner to support Ghana's local traders.\n` +
+    `*Contact Person:* ${contact}\n` +
+    `*Email:* ${email}\n` +
+    `*Support Area:* ${supportType}\n\nLet's schedule an alignment discussion.`
+  );
+  window.open(`https://wa.me/233247076269?text=${text}`, '_blank');
+}
+
+var handleTraderRegisterSubmit = handleTraderRegister;
