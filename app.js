@@ -518,7 +518,6 @@ function initHeroCarousel() {
     let timer = null;
 
     // Parent hero container containing glance cards if present
-    const heroSection = carousel.closest('.hero-editorial') || carousel.closest('.hero-visual-frame') || carousel.parentElement;
     const glanceCards = heroSection ? heroSection.querySelectorAll('.hero-glance-card') : [];
 
     // Create dots if container exists
@@ -1210,3 +1209,292 @@ function handlePartnerSubmit(event) {
 }
 
 var handleTraderRegisterSubmit = handleTraderRegister;
+
+
+/* ==========================================================================
+   MULTI-PAGE APPLICATION ROUTER & INTERACTIVE MARKET TABS
+   ========================================================================== */
+
+/**
+ * Universal View Switcher for All 9 Dedicated Pages
+ */
+function switchView(viewName) {
+  if (!viewName) viewName = 'home';
+  // Strip any leading hash
+  viewName = viewName.replace('#', '');
+
+  const views = document.querySelectorAll('.page-view');
+  const navLinks = document.querySelectorAll('.nav-link');
+
+  // Deactivate all
+  views.forEach(v => v.classList.remove('active-view'));
+  navLinks.forEach(n => n.classList.remove('active'));
+
+  // Target view
+  const targetView = document.getElementById(`view-${viewName}`);
+  if (targetView) {
+    targetView.classList.add('active-view');
+    window.location.hash = viewName;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Update active nav link
+    const activeNav = document.querySelector(`.nav-link[data-nav="${viewName}"]`);
+    if (activeNav) {
+      activeNav.classList.add('active');
+    }
+
+    // Update document title dynamically
+    const titles = {
+      'home': 'Ghana Local Markets — One Platform. All Ghana Markets.',
+      'products': 'Find Products & Verified Businesses — Ghana Local Markets',
+      'markets': 'Major Ghana Local Markets Directory (250+ Markets)',
+      'how-it-works': 'How It Works — Buyers, Traders & Partners | Ghana Local Markets',
+      'leaders': 'Market Leadership & Queen Mothers of Ghana',
+      'support': 'Supporting Our Marketers — Partner Ecosystem',
+      'stories': 'Stories & Documentaries From Ghana Markets',
+      'exhibitions': 'Upcoming Sales Exhibitions & Trade Fairs 2026',
+      'about': 'About ODWADINI Mpuntuo — Yɛn Dwam, Yɛn Dikan'
+    };
+    if (titles[viewName]) {
+      document.title = titles[viewName] + ' | Powered by ODWADINI Mpuntuo';
+    }
+  } else {
+    // Fallback to home if invalid view
+    const homeView = document.getElementById('view-home');
+    if (homeView) homeView.classList.add('active-view');
+  }
+
+  // Close mobile nav drawer if open
+  const navMenu = document.getElementById('navMenu');
+  if (navMenu && navMenu.classList.contains('open')) {
+    navMenu.classList.remove('open');
+  }
+}
+
+/**
+ * Switch Market Tabs in any container (home, products, or markets directory)
+ */
+function switchMarketTab(marketKey, btnElement, containerId) {
+  // Update button active states in this group
+  if (btnElement && btnElement.parentElement) {
+    btnElement.parentElement.querySelectorAll('.market-tab-btn').forEach(b => b.classList.remove('active'));
+    btnElement.classList.add('active');
+  } else if (containerId) {
+    const wrap = document.getElementById(`${containerId}Tabs`);
+    if (wrap) {
+      wrap.querySelectorAll('.market-tab-btn').forEach(b => {
+        const text = b.textContent.toLowerCase();
+        if ((marketKey === 'all' && text.includes('all')) || text.includes(marketKey.toLowerCase())) {
+          b.classList.add('active');
+        } else {
+          b.classList.remove('active');
+        }
+      });
+    }
+  }
+
+  // Action based on container
+  if (containerId === 'homeMarkets') {
+    // Home section 4: Filter market cards
+    const cards = document.querySelectorAll('#homeMarketsGrid .market-card');
+    cards.forEach(card => {
+      const cardId = card.getAttribute('data-market-id') || '';
+      if (marketKey === 'all' || cardId.toLowerCase() === marketKey.toLowerCase()) {
+        card.style.display = 'flex';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  } else if (containerId === 'prodPage') {
+    // Dedicated products page: Filter products by market
+    const productCards = document.querySelectorAll('#dedicatedProductsGrid .product-card');
+    let visible = 0;
+    productCards.forEach(card => {
+      const cardMarket = card.getAttribute('data-market') || '';
+      if (marketKey === 'all' || cardMarket.toLowerCase() === marketKey.toLowerCase()) {
+        card.style.display = 'flex';
+        visible++;
+      } else {
+        card.style.display = 'none';
+      }
+    });
+    const countEl = document.getElementById('prodPageCount');
+    if (countEl) {
+      countEl.textContent = marketKey === 'all' ? 
+        `Showing all ${visible} verified business listings` : 
+        `Showing ${visible} verified businesses in ${marketKey} Market`;
+    }
+  } else if (containerId === 'dirPage') {
+    // Dedicated markets page: Filter market detailed profile blocks
+    const blocks = document.querySelectorAll('.market-profile-block');
+    blocks.forEach(block => {
+      const blockId = block.getAttribute('data-market-id') || '';
+      if (marketKey === 'all' || blockId.toLowerCase() === marketKey.toLowerCase()) {
+        block.style.display = 'block';
+      } else {
+        block.style.display = 'none';
+      }
+    });
+
+    // If specific market selected, scroll to it smoothly
+    if (marketKey !== 'all') {
+      const targetBlock = document.getElementById(`market-detail-${marketKey}`);
+      if (targetBlock) {
+        targetBlock.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }
+}
+
+/**
+ * Open detail for a specific market from home or anywhere
+ */
+function viewMarketDetail(marketId) {
+  switchView('markets');
+  setTimeout(() => {
+    switchMarketTab(marketId, null, 'dirPage');
+  }, 100);
+}
+
+/**
+ * Live search filter on dedicated products page
+ */
+function filterDedicatedProducts() {
+  const input = document.getElementById('dedicatedProductSearchInput');
+  const q = (input ? input.value : '').toLowerCase().trim();
+  const productCards = document.querySelectorAll('#dedicatedProductsGrid .product-card');
+  let visible = 0;
+
+  productCards.forEach(card => {
+    const text = card.textContent.toLowerCase();
+    const prod = (card.getAttribute('data-product') || '').toLowerCase();
+    const trader = (card.getAttribute('data-trader') || '').toLowerCase();
+
+    if (!q || text.includes(q) || prod.includes(q) || trader.includes(q)) {
+      card.style.display = 'flex';
+      visible++;
+    } else {
+      card.style.display = 'none';
+    }
+  });
+
+  const countEl = document.getElementById('prodPageCount');
+  if (countEl) {
+    countEl.textContent = `Showing ${visible} matching products for "${q}"`;
+  }
+}
+
+/**
+ * Category filter chips on dedicated products page
+ */
+function filterByCategory(category, btnElement) {
+  if (btnElement && btnElement.parentElement) {
+    btnElement.parentElement.querySelectorAll('.category-chip').forEach(b => b.classList.remove('active'));
+    btnElement.classList.add('active');
+  }
+
+  const productCards = document.querySelectorAll('#dedicatedProductsGrid .product-card');
+  let visible = 0;
+
+  productCards.forEach(card => {
+    const cardCat = (card.getAttribute('data-category') || '').toLowerCase();
+    if (category === 'all' || cardCat === category.toLowerCase()) {
+      card.style.display = 'flex';
+      visible++;
+    } else {
+      card.style.display = 'none';
+    }
+  });
+
+  const countEl = document.getElementById('prodPageCount');
+  if (countEl) {
+    countEl.textContent = category === 'all' ? 
+      `Showing all ${visible} verified business listings` : 
+      `Showing ${visible} products in category "${category.toUpperCase()}"`;
+  }
+}
+
+/**
+ * Reset all filters on dedicated products page
+ */
+function resetDedicatedProductFilters() {
+  const input = document.getElementById('dedicatedProductSearchInput');
+  if (input) input.value = '';
+
+  const chips = document.querySelectorAll('.category-chip');
+  chips.forEach((c, idx) => c.classList.toggle('active', idx === 0));
+
+  const tabBtns = document.querySelectorAll('#prodPageTabs .market-tab-btn');
+  tabBtns.forEach((b, idx) => b.classList.toggle('active', idx === 0));
+
+  const productCards = document.querySelectorAll('#dedicatedProductsGrid .product-card');
+  productCards.forEach(card => card.style.display = 'flex');
+
+  const countEl = document.getElementById('prodPageCount');
+  if (countEl) {
+    countEl.textContent = `Showing all ${productCards.length} verified business listings`;
+  }
+}
+
+/**
+ * Filter Upcoming Exhibitions by Region
+ */
+function filterExhibitions(region, btnElement) {
+  if (btnElement && btnElement.parentElement) {
+    btnElement.parentElement.querySelectorAll('.popular-search-pill').forEach(b => b.classList.remove('active'));
+    btnElement.classList.add('active');
+  }
+
+  const cards = document.querySelectorAll('#exhibitionsGrid .exhibition-card');
+  cards.forEach(card => {
+    const cardRegion = card.getAttribute('data-region') || '';
+    if (region === 'all' || cardRegion.toLowerCase() === region.toLowerCase()) {
+      card.style.display = 'flex';
+    } else {
+      card.style.display = 'none';
+    }
+  });
+}
+
+/**
+ * Open Exhibition Booking Modal with prefilled title
+ */
+function openExhibitionBooking(exhibitionTitle) {
+  const select = document.getElementById('bookingExhibitionSelect');
+  if (select && exhibitionTitle) {
+    for (let opt of select.options) {
+      if (opt.value && exhibitionTitle.toLowerCase().includes(opt.value.toLowerCase())) {
+        select.value = opt.value;
+        break;
+      }
+    }
+  }
+  openModal('modal-book-exhibition');
+}
+
+/**
+ * Handle Exhibition Booking submission
+ */
+function handleExhibitionBooking(event) {
+  event.preventDefault();
+  const form = event.target;
+  const exh = form.querySelector('[name="exhibition_title"]')?.value || 'Exhibition 2026';
+  const biz = form.querySelector('[name="business_name"]')?.value || 'Market Business';
+  const contact = form.querySelector('[name="contact_person"]')?.value || '';
+  const phone = form.querySelector('[name="phone"]')?.value || '';
+  const prods = form.querySelector('[name="products_to_exhibit"]')?.value || '';
+
+  closeModal('modal-book-exhibition');
+  showToast('Exhibition booth reservation received! Our coordinator will contact you shortly.', 'gold');
+
+  const text = encodeURIComponent(
+    `Hello ODWADINI Mpuntuo Team,\n\n` +
+    `I would like to reserve an exhibition booth for:\n` +
+    `*Event:* ${exh}\n` +
+    `*Business Name:* ${biz}\n` +
+    `*Contact Person:* ${contact}\n` +
+    `*Phone:* ${phone}\n` +
+    `*Products to Exhibit:* ${prods}\n\nPlease send me the booth confirmation details.`
+  );
+  window.open(`https://wa.me/233247076269?text=${text}`, '_blank');
+}

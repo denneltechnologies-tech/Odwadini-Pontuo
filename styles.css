@@ -5609,3 +5609,192 @@ textarea.form-control { resize: vertical; min-height: 96px; }
   transform: translateY(-2px);
   color: #ffffff !important;
 }
+
+/* ==========================================================================
+   MULTI-PAGE VIEWS, MARKET TABS & UPCOMING EXHIBITIONS STYLING
+   ========================================================================== */
+
+/* Page Hero Banner for Dedicated Pages */
+.page-hero-banner {
+  background: linear-gradient(180deg, #03140e 0%, #08281d 100%);
+  border-bottom: 2px solid rgba(223, 190, 117, 0.35);
+  padding: 4.5rem 1.5rem 3.5rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.page-hero-banner::before {
+  content: "";
+  position: absolute;
+  top: -80px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 800px;
+  height: 250px;
+  background: radial-gradient(ellipse, rgba(41, 176, 84, 0.22) 0%, rgba(223, 190, 117, 0.1) 45%, transparent 70%);
+  pointer-events: none;
+}
+
+.page-hero-kicker {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-gold-warm);
+  display: inline-block;
+  margin-bottom: 0.65rem;
+}
+
+.page-hero-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.2rem, 3.8vw, 3.2rem);
+  color: #ffffff;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+  max-width: 900px;
+  margin: 0 auto 1rem auto;
+}
+
+.page-hero-desc {
+  font-size: clamp(1rem, 1.2vw, 1.15rem);
+  color: rgba(240, 248, 245, 0.88);
+  max-width: 720px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+/* Interactive Market Filter Tabs */
+.market-filter-tabs-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 1.5rem 0 2rem;
+}
+
+.market-tab-btn {
+  background: var(--color-surface-subtle);
+  border: 1.5px solid var(--border-medium);
+  color: var(--color-ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 0.55rem 1.15rem;
+  border-radius: 30px;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  white-space: nowrap;
+}
+
+.market-tab-btn:hover {
+  background: var(--color-brand-green-subtle);
+  border-color: var(--color-brand-green);
+  color: var(--color-brand-green-deep);
+  transform: translateY(-2px);
+}
+
+.market-tab-btn.active {
+  background: var(--color-brand-green-deep);
+  border-color: var(--color-brand-green-deep);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(22, 105, 47, 0.35);
+  font-weight: 700;
+}
+
+[data-theme="dark"] .market-tab-btn {
+  background: #14222e;
+  border-color: #273b50;
+  color: #e5ece8;
+}
+
+[data-theme="dark"] .market-tab-btn:hover {
+  background: #1d352b;
+  border-color: var(--color-brand-green);
+  color: #38d66c;
+}
+
+[data-theme="dark"] .market-tab-btn.active {
+  background: var(--color-brand-green);
+  color: #03140e;
+  font-weight: 700;
+}
+
+/* Category Filter Chips */
+.category-filter-chips {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.category-chip {
+  background: transparent;
+  border: 1px solid var(--border-medium);
+  color: var(--color-ink-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.4rem 0.95rem;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.category-chip:hover {
+  border-color: var(--color-gold-deep);
+  color: var(--color-gold-deep);
+}
+
+.category-chip.active {
+  background: var(--color-gold-warm);
+  border-color: var(--color-gold-warm);
+  color: #03140e;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(223, 190, 117, 0.4);
+}
+
+[data-theme="dark"] .category-chip {
+  border-color: #2a3c50;
+  color: #9cb0c5;
+}
+
+[data-theme="dark"] .category-chip.active {
+  background: var(--color-gold-warm);
+  color: #03140e;
+}
+
+/* Exhibitions Grid & Cards */
+.exhibition-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-elevated);
+  border-color: var(--color-brand-green) !important;
+}
+
+/* Header Nav adjustments for 9 navigation links */
+.nav-menu {
+  gap: 0.12rem;
+}
+
+.nav-link {
+  font-size: 0.8rem;
+  padding: 0.35rem 0.45rem;
+}
+
+@media (max-width: 1200px) {
+  .nav-link {
+    font-size: 0.74rem;
+    padding: 0.3rem 0.35rem;
+  }
+}
+
+@media (max-width: 991px) {
+  .exhibitions-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .market-profile-block > div:first-child {
+    grid-template-columns: 1fr !important;
+  }
+}
