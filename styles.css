@@ -3964,17 +3964,35 @@ textarea.form-control { resize: vertical; min-height: 96px; }
   object-fit: cover !important;
   object-position: center 30% !important;
   display: block !important;
+  filter: brightness(0.96) contrast(1.10) saturate(1.22) !important;
 }
 
 .hero-editorial .hero-carousel-slide-overlay {
   position: absolute !important;
   inset: 0 !important;
   background: linear-gradient(180deg, 
-    rgba(3, 20, 14, 0.72) 0%, 
-    rgba(3, 20, 14, 0.82) 42%, 
-    rgba(3, 20, 14, 0.96) 100%
+    rgba(2, 16, 11, 0.38) 0%, 
+    rgba(2, 16, 11, 0.52) 42%, 
+    rgba(2, 16, 11, 0.82) 80%, 
+    rgba(2, 16, 11, 0.95) 100%
   ),
-  radial-gradient(circle at center, rgba(41, 176, 84, 0.18) 0%, rgba(3, 20, 14, 0.65) 75%) !important;
+  radial-gradient(circle at 50% 25%, rgba(0, 0, 0, 0) 35%, rgba(2, 16, 11, 0.55) 85%) !important;
+}
+
+.hero-editorial .hero-carousel-tag {
+  position: absolute !important;
+  bottom: 1.25rem !important;
+  left: 1.5rem !important;
+  z-index: 15 !important;
+  pointer-events: auto !important;
+}
+
+.hero-editorial .hero-carousel-controls {
+  position: absolute !important;
+  bottom: 1.25rem !important;
+  right: 1.5rem !important;
+  z-index: 15 !important;
+  pointer-events: auto !important;
 }
 
 /* Foreground Centered Content */

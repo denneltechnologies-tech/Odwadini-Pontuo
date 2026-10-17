@@ -1172,7 +1172,7 @@ function handleTraderRegister(event) {
   closeModal('modal-register');
   showToast('Welcome to Ghana Local Markets! Your free stall registration has been received.', 'green');
 
-  // Pre-fill WhatsApp message to 0247076269
+  // Pre-fill WhatsApp message to 0204473577
   const text = encodeURIComponent(
     `Hello Ghana Local Markets team, I want to register as a verified trader!\n\n` +
     `*Trader Name:* ${name}\n` +
@@ -1181,7 +1181,7 @@ function handleTraderRegister(event) {
     `*Goods:* ${product}\n` +
     `*Phone:* ${phone}\n\nPlease arrange our stall verification visit.`
   );
-  window.open(`https://wa.me/233247076269?text=${text}`, '_blank');
+  window.open(`https://wa.me/233204473577?text=${text}`, '_blank');
 }
 
 /**
@@ -1205,7 +1205,7 @@ function handlePartnerSubmit(event) {
     `*Email:* ${email}\n` +
     `*Support Area:* ${supportType}\n\nLet's schedule an alignment discussion.`
   );
-  window.open(`https://wa.me/233247076269?text=${text}`, '_blank');
+  window.open(`https://wa.me/233204473577?text=${text}`, '_blank');
 }
 
 var handleTraderRegisterSubmit = handleTraderRegister;
@@ -1496,7 +1496,7 @@ function handleExhibitionBooking(event) {
     `*Phone:* ${phone}\n` +
     `*Products to Exhibit:* ${prods}\n\nPlease send me the booth confirmation details.`
   );
-  window.open(`https://wa.me/233247076269?text=${text}`, '_blank');
+  window.open(`https://wa.me/233204473577?text=${text}`, '_blank');
 }
 
 
@@ -1553,7 +1553,7 @@ window.handleTraderRegisterSubmit = function(event) {
     `• Phone: ${phone}\n\nPlease arrange our stall verification visit.`
   );
   
-  window.open(`https://wa.me/233247076269?text=${text}`, '_blank');
+  window.open(`https://wa.me/233204473577?text=${text}`, '_blank');
   if (typeof showToast === 'function') {
     showToast(`Thank you, ${name}! Your trader registration request has been submitted.`, 'green');
   }
@@ -1726,8 +1726,8 @@ window.quickViewTrader = function(traderId) {
             <a href="${v.whatsappUrl}" target="_blank" rel="noopener" class="btn btn-primary" style="text-align:center; display:flex; align-items:center; justify-content:center; gap:0.5rem; padding:0.85rem;">
               <i class="fab fa-whatsapp" style="font-size:1.2rem;"></i> WhatsApp Trader Directly
             </a>
-            <a href="tel:0247076269" class="btn btn-outline" style="text-align:center; display:flex; align-items:center; justify-content:center; gap:0.5rem; padding:0.75rem;">
-              <i class="fa fa-phone"></i> Call Trader / Helpline (024 707 6269)
+            <a href="tel:0547652091" class="btn btn-outline" style="text-align:center; display:flex; align-items:center; justify-content:center; gap:0.5rem; padding:0.75rem;">
+              <i class="fa fa-phone"></i> Call Trader / Helpline (054 765 2091)
             </a>
           </div>
         </div>
@@ -2071,8 +2071,8 @@ window.openBusinessDirectoryModal = function(businessId) {
             <a href="${v.whatsappUrl}" target="_blank" rel="noopener" class="btn btn-primary" style="flex:1; min-width:200px; display:flex; align-items:center; justify-content:center; gap:0.5rem; padding:0.8rem 1rem;">
               <i class="fab fa-whatsapp" style="font-size:1.2rem;"></i> WhatsApp Business (${v.phone})
             </a>
-            <a href="tel:0247076269" class="btn btn-outline" style="flex:1; min-width:180px; display:flex; align-items:center; justify-content:center; gap:0.5rem; padding:0.8rem 1rem;">
-              <i class="fa fa-phone"></i> Call Stall Helpline
+            <a href="tel:0547652091" class="btn btn-outline" style="flex:1; min-width:180px; display:flex; align-items:center; justify-content:center; gap:0.5rem; padding:0.8rem 1rem;">
+              <i class="fa fa-phone"></i> Call Stall Helpline (054 765 2091)
             </a>
           </div>
 
