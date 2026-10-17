@@ -97,48 +97,113 @@
 
     <!-- Editorial Hero -->
     <!-- Editorial Hero (Full Background Immersive Slideshow) -->
+        <!-- Modern Split Editorial Hero -->
     <section class="hero-editorial">
-      <!-- Full-Bleed Background Carousel -->
-      <div class="hero-visual-frame">
-        <div class="hero-media-wrapper">
-          <div class="hero-carousel" id="heroCarousel">
+      <div class="hero-ambient-glow"></div>
+      <div class="container hero-editorial-grid">
+        <!-- Left Column: Copy, Highlights, CTAs & Countdown -->
+        <div class="hero-editorial-copy">
+          <div class="hero-meta-kicker">
+            <span class="live-dot"></span>
+            <span>Workers' Day 2026 • 1st May • Makola Market, Accra</span>
+          </div>
+          
+          <h1 class="hero-headline">
+            Celebrating the <span class="hero-highlight-gold">Backbone</span> of Ghana’s <span class="hero-highlight-green">Local Markets</span>
+          </h1>
+
+          <p class="hero-lede">
+            Odwadini Mpuntuo is Ghana’s landmark wellness, healthcare, and financial empowerment celebration for over 5,000 market women — bringing free doctor screenings, Susu literacy, dawn aerobics, and cultural honours right where Accra trades.
+          </p>
+
+          <!-- Feature Chips Pill Row -->
+          <div class="hero-feature-chips">
+            <span class="feature-chip">🩺 Free Medical Screenings</span>
+            <span class="feature-chip">💰 Susu Financial Clinic</span>
+            <span class="feature-chip">🏃 Sunrise Aerobics</span>
+            <span class="feature-chip">👑 Market Queens Honours</span>
+          </div>
+
+          <!-- CTAs -->
+          <div class="hero-cta-group">
+            <button class="btn btn-primary btn-lg" onclick="openModal('modal-register')">
+              <span>Register to Participate</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+            <button class="btn btn-outline btn-lg" onclick="switchView('partner')">
+              <span>Become a Partner</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17l9.2-9.2M17 17V8H8"/></svg>
+            </button>
+          </div>
+
+          <!-- Live Countdown Card -->
+          <div class="countdown-card">
+            <div class="countdown-header">
+              <span class="countdown-pulse-icon">⏳</span>
+              <span class="countdown-label">Countdown to the Wellness &amp; Fun Day</span>
+            </div>
+            <div class="countdown-grid">
+              <div class="countdown-cell"><span id="cd-days">--</span><label>Days</label></div>
+              <div class="countdown-cell"><span id="cd-hours">--</span><label>Hrs</label></div>
+              <div class="countdown-cell"><span id="cd-minutes">--</span><label>Mins</label></div>
+              <div class="countdown-cell countdown-cell-gold"><span id="cd-seconds">--</span><label>Secs</label></div>
+            </div>
+            <div class="countdown-when">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              <span>Friday, 1 May 2026 • 6:00 AM – 6:00 PM • Makola Market, Greater Accra</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Framed Interactive Visual Showcase Card -->
+        <div class="hero-visual-frame">
+          <div class="hero-media-wrapper">
+            <div class="hero-carousel" id="heroCarousel">
               <div class="hero-carousel-track" id="heroCarouselTrack">
-                <div class="hero-carousel-slide active" data-title="2026 Makola Health Screening">
-                  <img src="assets/images/gallery/this-year-1.jpg" alt="Makola Health Screening 2026" loading="eager">
+                <div class="hero-carousel-slide active" data-title="Makola Market Queens in Traditional Prints">
+                  <img src="assets/images/market-women.jpg" alt="Makola Market Queens in Traditional Prints" loading="eager">
                   <div class="hero-carousel-slide-overlay"></div>
                 </div>
-                <div class="hero-carousel-slide" data-title="2025 Aerobics &amp; Vitality Workout">
-                  <img src="assets/images/gallery/last-year-2.jpg" alt="Aerobics &amp; Vitality 2025" loading="lazy">
+                <div class="hero-carousel-slide" data-title="Free Medical Screenings &amp; Consultations">
+                  <img src="assets/images/health-check.jpg" alt="Free Medical Screenings and Consultations" loading="lazy">
                   <div class="hero-carousel-slide-overlay"></div>
                 </div>
-                <div class="hero-carousel-slide" data-title="2026 Market Queens in Traditional Prints">
-                  <img src="assets/images/gallery/this-year-3.jpg" alt="Market Queens 2026" loading="lazy">
+                <div class="hero-carousel-slide" data-title="Mass Dawn Aerobics &amp; Vitality Workout">
+                  <img src="assets/images/aerobics.jpg" alt="Mass Dawn Aerobics Workout" loading="lazy">
                   <div class="hero-carousel-slide-overlay"></div>
                 </div>
-                <div class="hero-carousel-slide" data-title="2025 Community Celebration &amp; Fellowship">
-                  <img src="assets/images/gallery/last-year-5.jpg" alt="Community Celebration 2025" loading="lazy">
+                <div class="hero-carousel-slide" data-title="Community Celebration &amp; Cultural Fellowship">
+                  <img src="assets/images/celebration.jpg" alt="Makola Community Celebration" loading="lazy">
                   <div class="hero-carousel-slide-overlay"></div>
                 </div>
-                <div class="hero-carousel-slide" data-title="2026 Outstanding Trader Recognitions">
-                  <img src="assets/images/gallery/this-year-5.jpg" alt="Trader Excellence Awards 2026" loading="lazy">
+                <div class="hero-carousel-slide" data-title="Trader Excellence &amp; Leadership Awards">
+                  <img src="assets/images/awards.jpg" alt="Trader Excellence Awards" loading="lazy">
                   <div class="hero-carousel-slide-overlay"></div>
                 </div>
-                <div class="hero-carousel-slide" data-title="2025 Doctor &amp; Vitals Consultations">
-                  <img src="assets/images/gallery/last-year-1.jpg" alt="Wellness Consultations 2025" loading="lazy">
-                  <div class="hero-carousel-slide-overlay"></div>
-                </div>
-                <div class="hero-carousel-slide" data-title="2026 High Spirits &amp; Community Solidarity">
-                  <img src="assets/images/gallery/this-year-7.jpg" alt="Community Solidarity 2026" loading="lazy">
-                  <div class="hero-carousel-slide-overlay"></div>
-                </div>
-                <div class="hero-carousel-slide" data-title="2025 Makola Leadership Forum">
-                  <img src="assets/images/gallery/last-year-8.jpg" alt="Makola Leadership Forum 2025" loading="lazy">
+                <div class="hero-carousel-slide" data-title="Greater Accra Traders Assembly">
+                  <img src="assets/images/hero-feature.jpg" alt="Greater Accra Traders Gathering" loading="lazy">
                   <div class="hero-carousel-slide-overlay"></div>
                 </div>
               </div>
 
-              <!-- Top Live Tag -->
-              <div class="hero-carousel-tag" id="heroCarouselTag">Makola Live Moments</div>
+              <!-- Top Floating Glass Badges -->
+              <div class="hero-badge-glass hero-badge-top">
+                <div class="hero-badge-icon">👑</div>
+                <div>
+                  <div class="hero-badge-val">5,000+</div>
+                  <div class="hero-badge-lbl">Market Women in Scope</div>
+                </div>
+              </div>
+              <div class="hero-badge-glass hero-badge-bottom">
+                <div class="hero-badge-icon">🩺</div>
+                <div>
+                  <div class="hero-badge-val">100% Free</div>
+                  <div class="hero-badge-lbl">Medical Checks &amp; Fun</div>
+                </div>
+              </div>
+
+              <!-- Bottom Tag -->
+              <div class="hero-carousel-tag" id="heroCarouselTag">Makola Market Queens in Traditional Prints</div>
 
               <!-- Carousel Controls -->
               <div class="hero-carousel-controls">
@@ -147,78 +212,29 @@
                 <button class="hero-carousel-btn hero-carousel-btn-next" id="heroNextBtn" aria-label="Next Slide">›</button>
               </div>
             </div>
-
-            <!-- Floating Glass Badges -->
-            <div class="hero-badge-glass hero-badge-top">
-              <div class="hero-badge-icon">👑</div>
-              <div>
-                <div class="hero-badge-val">5,000+</div>
-                <div class="hero-badge-lbl">Market Women in Scope</div>
-              </div>
-            </div>
-            <div class="hero-badge-glass hero-badge-bottom">
-              <div class="hero-badge-icon">🩺</div>
-              <div>
-                <div class="hero-badge-val">100% Free</div>
-                <div class="hero-badge-lbl">Health Screenings &amp; Fun</div>
-              </div>
-            </div>
-        </div>
-      </div>
-
-      <!-- Foreground Floating Content On Top of Sliding Media -->
-      <div class="container hero-editorial-grid">
-        <div class="hero-editorial-copy">
-          <span class="hero-meta-kicker">1st May 2026 • Makola Market, Accra</span>
-          <h1 class="hero-headline">
-            Celebrating the <em>backbone of Ghana's informal economy</em>.
-          </h1>
-          <p class="hero-lede">
-            Odwadini Mpuntuo is a full-day, wellness-centred celebration for the market women of Greater Accra — free health screenings, financial wellness talks, appreciation, and fun, right where Ghana trades.
-          </p>
-
-          <!-- Live Countdown -->
-          <div class="countdown-card">
-            <span class="countdown-label">Countdown to the Wellness &amp; Fun Day</span>
-            <div class="countdown-grid">
-              <div class="countdown-cell"><span id="cd-days">--</span><label>Days</label></div>
-              <div class="countdown-cell"><span id="cd-hours">--</span><label>Hrs</label></div>
-              <div class="countdown-cell"><span id="cd-minutes">--</span><label>Mins</label></div>
-              <div class="countdown-cell countdown-cell-gold"><span id="cd-seconds">--</span><label>Secs</label></div>
-            </div>
-            <span class="countdown-when">Friday, 1 May 2026 • 6:00 AM – 6:00 PM • Makola Market, Greater Accra</span>
           </div>
 
-          <div class="hero-cta-group">
-            <button class="btn btn-primary btn-lg" onclick="openModal('modal-register')">
-              Register to Participate
-            </button>
-            <button class="btn btn-outline btn-lg" onclick="switchView('partner')">
-              Become a Partner
-            </button>
-          </div>
-
-          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
+          <!-- Hero Multi-Glance 3-Photo Interactive Preview Strip -->
           <div class="hero-multi-glance">
             <div class="hero-glance-card active">
-              <img src="assets/images/gallery/this-year-1.jpg" alt="Health Screening 2026">
-              <div class="hero-glance-info">
-                <span class="hero-glance-title">Health Screenings</span>
-                <span class="hero-glance-meta">2026 Edition</span>
-              </div>
-            </div>
-            <div class="hero-glance-card">
-              <img src="assets/images/gallery/last-year-2.jpg" alt="Aerobics Workout 2025">
-              <div class="hero-glance-info">
-                <span class="hero-glance-title">Dawn Aerobics</span>
-                <span class="hero-glance-meta">2025 Edition</span>
-              </div>
-            </div>
-            <div class="hero-glance-card">
-              <img src="assets/images/gallery/this-year-3.jpg" alt="Market Queens 2026">
+              <img src="assets/images/market-women.jpg" alt="Market Queens">
               <div class="hero-glance-info">
                 <span class="hero-glance-title">Market Queens</span>
-                <span class="hero-glance-meta">2026 Edition</span>
+                <span class="hero-glance-meta">Cultural Pride</span>
+              </div>
+            </div>
+            <div class="hero-glance-card">
+              <img src="assets/images/health-check.jpg" alt="Health Screening">
+              <div class="hero-glance-info">
+                <span class="hero-glance-title">Health Checks</span>
+                <span class="hero-glance-meta">100% Free Care</span>
+              </div>
+            </div>
+            <div class="hero-glance-card">
+              <img src="assets/images/aerobics.jpg" alt="Dawn Aerobics">
+              <div class="hero-glance-info">
+                <span class="hero-glance-title">Dawn Aerobics</span>
+                <span class="hero-glance-meta">Sunrise Vitality</span>
               </div>
             </div>
           </div>
@@ -226,24 +242,36 @@
       </div>
     </section>
 
-    <!-- Impact Stats Banner -->
+    <!-- Impact Bento Stats Banner -->
     <div class="stats-banner">
       <div class="container stats-grid">
         <div class="stat-block">
-          <span class="stat-figure" data-target="67" data-suffix="">0</span>
-          <span class="stat-label">Markets in Greater Accra in Scope</span>
+          <div class="stat-icon-wrap">🏛️</div>
+          <div class="stat-content">
+            <span class="stat-figure" data-target="67" data-suffix="">0</span>
+            <span class="stat-label">Markets in Greater Accra</span>
+          </div>
         </div>
         <div class="stat-block">
-          <span class="stat-figure" data-target="12" data-suffix="">0</span>
-          <span class="stat-label">Hours of Wellness, 6 AM – 6 PM</span>
+          <div class="stat-icon-wrap">⏱️</div>
+          <div class="stat-content">
+            <span class="stat-figure" data-target="12" data-suffix="">0</span>
+            <span class="stat-label">Hours of Wellness (6 AM – 6 PM)</span>
+          </div>
         </div>
         <div class="stat-block">
-          <span class="stat-figure" data-target="6" data-suffix="">0</span>
-          <span class="stat-label">Signature Programme Activities</span>
+          <div class="stat-icon-wrap">🎯</div>
+          <div class="stat-content">
+            <span class="stat-figure" data-target="6" data-suffix="">0</span>
+            <span class="stat-label">Signature Experiences</span>
+          </div>
         </div>
         <div class="stat-block">
-          <span class="stat-figure" data-target="100" data-suffix="%">0%</span>
-          <span class="stat-label">Free Entry for Every Trader</span>
+          <div class="stat-icon-wrap">🎁</div>
+          <div class="stat-content">
+            <span class="stat-figure" data-target="100" data-suffix="%">0%</span>
+            <span class="stat-label">Free Entry for Every Trader</span>
+          </div>
         </div>
       </div>
     </div>
@@ -467,10 +495,27 @@
        ========================================================================= -->
   <main class="page-view" id="view-event">
     <!-- Editorial Hero (Full Background Immersive Slideshow) -->
-    <section class="hero-editorial">
-      <!-- Full-Bleed Background Carousel -->
-      <div class="hero-visual-frame">
-        <div class="hero-media-wrapper">
+        <section class="hero-editorial">
+      <div class="hero-ambient-glow"></div>
+      <div class="container hero-editorial-grid">
+        <div class="hero-editorial-copy">
+          <span class="hero-meta-kicker">1st May 2026 • Makola Market • 6:00 AM – 6:00 PM</span>
+          <h1 class="hero-headline">
+            The Programme &amp; <em>Event Objectives</em>
+          </h1>
+          <p class="hero-lede">
+            A full-day wellness celebration designed specifically for traders in all 67 markets in Greater Accra — dawn aerobics, free health screenings, susu financial masterclasses, and vibrant cultural celebrations.
+          </p>
+          <div class="hero-cta-group">
+            <button class="btn btn-primary btn-lg" onclick="openModal('modal-register')">Register to Participate</button>
+            <button class="btn btn-outline btn-lg" onclick="switchView('partner')">Partner With Us</button>
+          </div>
+
+          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
+        </div>
+
+        <div class="hero-visual-frame">
+          <div class="hero-media-wrapper">
           <div class="hero-carousel" id="eventHeroCarousel">
               <div class="hero-carousel-track">
                 <div class="hero-carousel-slide active" data-title="2025 Sunrise Mass Aerobics Session">
@@ -519,24 +564,6 @@
               </div>
             </div>
         </div>
-      </div>
-
-      <!-- Foreground Floating Content On Top of Sliding Media -->
-      <div class="container hero-editorial-grid">
-        <div class="hero-editorial-copy">
-          <span class="hero-meta-kicker">1st May 2026 • Makola Market • 6:00 AM – 6:00 PM</span>
-          <h1 class="hero-headline">
-            The Programme &amp; <em>Event Objectives</em>
-          </h1>
-          <p class="hero-lede">
-            A full-day wellness celebration designed specifically for traders in all 67 markets in Greater Accra — dawn aerobics, free health screenings, susu financial masterclasses, and vibrant cultural celebrations.
-          </p>
-          <div class="hero-cta-group">
-            <button class="btn btn-primary btn-lg" onclick="openModal('modal-register')">Register to Participate</button>
-            <button class="btn btn-outline btn-lg" onclick="switchView('partner')">Partner With Us</button>
-          </div>
-
-          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
           <div class="hero-multi-glance">
             <div class="hero-glance-card active">
               <img src="assets/images/gallery/last-year-2.jpg" alt="Mass Aerobics 2025">
@@ -727,10 +754,25 @@
        ========================================================================= -->
   <main class="page-view" id="view-packages">
     <!-- Editorial Hero (Full Background Immersive Slideshow) -->
-    <section class="hero-editorial">
-      <!-- Full-Bleed Background Carousel -->
-      <div class="hero-visual-frame">
-        <div class="hero-media-wrapper">
+        <section class="hero-editorial">
+      <div class="hero-ambient-glow"></div>
+      <div class="container hero-editorial-grid">
+        <div class="hero-editorial-copy">
+          <span class="hero-meta-kicker">Partnership Opportunities • Workers' Day Edition</span>
+          <h1 class="hero-headline">Sponsorship <em>Packages</em></h1>
+          <p class="hero-lede">
+            Four partnership tiers — each placing your brand directly in front of thousands of traders across health, finance, and retail. Direct access to informal sector workers, lead generation, brand visibility, and speaking opportunities.
+          </p>
+          <div class="hero-cta-group">
+            <button class="btn btn-primary btn-lg" onclick="selectPackage('Platinum')">Partner With Us</button>
+            <button class="btn btn-outline btn-lg" onclick="document.getElementById('packageGrid').scrollIntoView({behavior:'smooth'})">Compare Packages</button>
+          </div>
+
+          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
+        </div>
+
+        <div class="hero-visual-frame">
+          <div class="hero-media-wrapper">
           <div class="hero-carousel" id="packagesHeroCarousel">
               <div class="hero-carousel-track">
                 <div class="hero-carousel-slide active" data-title="2026 Premier Brand Presence &amp; Staging">
@@ -775,22 +817,6 @@
               </div>
             </div>
         </div>
-      </div>
-
-      <!-- Foreground Floating Content On Top of Sliding Media -->
-      <div class="container hero-editorial-grid">
-        <div class="hero-editorial-copy">
-          <span class="hero-meta-kicker">Partnership Opportunities • Workers' Day Edition</span>
-          <h1 class="hero-headline">Sponsorship <em>Packages</em></h1>
-          <p class="hero-lede">
-            Four partnership tiers — each placing your brand directly in front of thousands of traders across health, finance, and retail. Direct access to informal sector workers, lead generation, brand visibility, and speaking opportunities.
-          </p>
-          <div class="hero-cta-group">
-            <button class="btn btn-primary btn-lg" onclick="selectPackage('Platinum')">Partner With Us</button>
-            <button class="btn btn-outline btn-lg" onclick="document.getElementById('packageGrid').scrollIntoView({behavior:'smooth'})">Compare Packages</button>
-          </div>
-
-          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
           <div class="hero-multi-glance">
             <div class="hero-glance-card active">
               <img src="assets/images/gallery/this-year-14.jpg" alt="Staging Visibility 2026">
@@ -979,10 +1005,25 @@
        ========================================================================= -->
   <main class="page-view" id="view-partner">
     <!-- Editorial Hero (Full Background Immersive Slideshow) -->
-    <section class="hero-editorial">
-      <!-- Full-Bleed Background Carousel -->
-      <div class="hero-visual-frame">
-        <div class="hero-media-wrapper">
+        <section class="hero-editorial">
+      <div class="hero-ambient-glow"></div>
+      <div class="container hero-editorial-grid">
+        <div class="hero-editorial-copy">
+          <span class="hero-meta-kicker">Work With Us • Workers' Day, 1st May 2026</span>
+          <h1 class="hero-headline">Partnership <em>Opportunities</em></h1>
+          <p class="hero-lede">
+            360 Group Ltd invites healthcare institutions, financial partners, and corporate brands to connect directly with 5,000+ informal traders — on-site screening pavilions, financial literacy stages, brand visibility, and lasting community goodwill.
+          </p>
+          <div class="hero-cta-group">
+            <button class="btn btn-primary btn-lg" onclick="document.getElementById('partnerFormCard').scrollIntoView({behavior:'smooth'})">Apply to Partner</button>
+            <button class="btn btn-outline btn-lg" onclick="switchView('packages')">View Packages</button>
+          </div>
+
+          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
+        </div>
+
+        <div class="hero-visual-frame">
+          <div class="hero-media-wrapper">
           <div class="hero-carousel" id="partnerHeroCarousel">
               <div class="hero-carousel-track">
                 <div class="hero-carousel-slide active" data-title="2026 Clinical Health Screenings in Action">
@@ -1027,22 +1068,6 @@
               </div>
             </div>
         </div>
-      </div>
-
-      <!-- Foreground Floating Content On Top of Sliding Media -->
-      <div class="container hero-editorial-grid">
-        <div class="hero-editorial-copy">
-          <span class="hero-meta-kicker">Work With Us • Workers' Day, 1st May 2026</span>
-          <h1 class="hero-headline">Partnership <em>Opportunities</em></h1>
-          <p class="hero-lede">
-            360 Group Ltd invites healthcare institutions, financial partners, and corporate brands to connect directly with 5,000+ informal traders — on-site screening pavilions, financial literacy stages, brand visibility, and lasting community goodwill.
-          </p>
-          <div class="hero-cta-group">
-            <button class="btn btn-primary btn-lg" onclick="document.getElementById('partnerFormCard').scrollIntoView({behavior:'smooth'})">Apply to Partner</button>
-            <button class="btn btn-outline btn-lg" onclick="switchView('packages')">View Packages</button>
-          </div>
-
-          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
           <div class="hero-multi-glance">
             <div class="hero-glance-card active">
               <img src="assets/images/gallery/this-year-23.jpg" alt="Health Partners 2026">
@@ -1283,10 +1308,25 @@
        ========================================================================= -->
   <main class="page-view" id="view-membership">
     <!-- Editorial Hero (Full Background Immersive Slideshow) -->
-    <section class="hero-editorial">
-      <!-- Full-Bleed Background Carousel -->
-      <div class="hero-visual-frame">
-        <div class="hero-media-wrapper">
+        <section class="hero-editorial">
+      <div class="hero-ambient-glow"></div>
+      <div class="container hero-editorial-grid">
+        <div class="hero-editorial-copy">
+          <span class="hero-meta-kicker">Traders &amp; Market Associations</span>
+          <h1 class="hero-headline">Membership <em>Registration</em></h1>
+          <p class="hero-lede">
+            Register as an individual trader or register an entire market association — 100% free membership that connects you to priority health screenings, susu financial wellness clinics, and recognition on the day.
+          </p>
+          <div class="hero-cta-group">
+            <button class="btn btn-primary btn-lg" onclick="document.querySelector('#view-membership form').scrollIntoView({behavior:'smooth'})">Register Free Now</button>
+            <button class="btn btn-outline btn-lg" onclick="switchView('event')">See Programme</button>
+          </div>
+
+          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
+        </div>
+
+        <div class="hero-visual-frame">
+          <div class="hero-media-wrapper">
           <div class="hero-carousel" id="membershipHeroCarousel">
               <div class="hero-carousel-track">
                 <div class="hero-carousel-slide active" data-title="2026 Proud Market Queens of Accra">
@@ -1331,22 +1371,6 @@
               </div>
             </div>
         </div>
-      </div>
-
-      <!-- Foreground Floating Content On Top of Sliding Media -->
-      <div class="container hero-editorial-grid">
-        <div class="hero-editorial-copy">
-          <span class="hero-meta-kicker">Traders &amp; Market Associations</span>
-          <h1 class="hero-headline">Membership <em>Registration</em></h1>
-          <p class="hero-lede">
-            Register as an individual trader or register an entire market association — 100% free membership that connects you to priority health screenings, susu financial wellness clinics, and recognition on the day.
-          </p>
-          <div class="hero-cta-group">
-            <button class="btn btn-primary btn-lg" onclick="document.querySelector('#view-membership form').scrollIntoView({behavior:'smooth'})">Register Free Now</button>
-            <button class="btn btn-outline btn-lg" onclick="switchView('event')">See Programme</button>
-          </div>
-
-          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
           <div class="hero-multi-glance">
             <div class="hero-glance-card active">
               <img src="assets/images/gallery/this-year-32.jpg" alt="Market Queens 2026">
@@ -1579,10 +1603,25 @@
        ========================================================================= -->
   <main class="page-view" id="view-donate">
     <!-- Editorial Hero (Full Background Immersive Slideshow) -->
-    <section class="hero-editorial">
-      <!-- Full-Bleed Background Carousel -->
-      <div class="hero-visual-frame">
-        <div class="hero-media-wrapper">
+        <section class="hero-editorial">
+      <div class="hero-ambient-glow"></div>
+      <div class="container hero-editorial-grid">
+        <div class="hero-editorial-copy">
+          <span class="hero-meta-kicker">Support the Backbone</span>
+          <h1 class="hero-headline">Donate to <em>Odwadini Mpuntuo</em></h1>
+          <p class="hero-lede">
+            Every contribution directly funds free diagnostic screenings, medicine test strips, hydration stations, and care packages for the hardworking market women of Greater Accra who sustain our families.
+          </p>
+          <div class="hero-cta-group">
+            <button class="btn btn-primary btn-lg" onclick="document.querySelector('#view-donate form').scrollIntoView({behavior:'smooth'})">Pledge a Donation</button>
+            <button class="btn btn-outline btn-lg" onclick="switchView('event')">Explore The Event</button>
+          </div>
+
+          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
+        </div>
+
+        <div class="hero-visual-frame">
+          <div class="hero-media-wrapper">
           <div class="hero-carousel" id="donateHeroCarousel">
               <div class="hero-carousel-track">
                 <div class="hero-carousel-slide active" data-title="2026 Free Diagnostic Screening Tents">
@@ -1627,22 +1666,6 @@
               </div>
             </div>
         </div>
-      </div>
-
-      <!-- Foreground Floating Content On Top of Sliding Media -->
-      <div class="container hero-editorial-grid">
-        <div class="hero-editorial-copy">
-          <span class="hero-meta-kicker">Support the Backbone</span>
-          <h1 class="hero-headline">Donate to <em>Odwadini Mpuntuo</em></h1>
-          <p class="hero-lede">
-            Every contribution directly funds free diagnostic screenings, medicine test strips, hydration stations, and care packages for the hardworking market women of Greater Accra who sustain our families.
-          </p>
-          <div class="hero-cta-group">
-            <button class="btn btn-primary btn-lg" onclick="document.querySelector('#view-donate form').scrollIntoView({behavior:'smooth'})">Pledge a Donation</button>
-            <button class="btn btn-outline btn-lg" onclick="switchView('event')">Explore The Event</button>
-          </div>
-
-          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
           <div class="hero-multi-glance">
             <div class="hero-glance-card active">
               <img src="assets/images/gallery/this-year-40.jpg" alt="Screening Tent 2026">
@@ -1824,10 +1847,25 @@
        ========================================================================= -->
   <main class="page-view" id="view-partners">
     <!-- Editorial Hero (Full Background Immersive Slideshow) -->
-    <section class="hero-editorial">
-      <!-- Full-Bleed Background Carousel -->
-      <div class="hero-visual-frame">
-        <div class="hero-media-wrapper">
+        <section class="hero-editorial">
+      <div class="hero-ambient-glow"></div>
+      <div class="container hero-editorial-grid">
+        <div class="hero-editorial-copy">
+          <span class="hero-meta-kicker">Made Possible Together</span>
+          <h1 class="hero-headline">Our <em>Partners</em></h1>
+          <p class="hero-lede">
+            Odwadini Mpuntuo is delivered with esteemed corporate, healthcare, and civic institutions across Ghana. Every partnership reflects a tangible commitment to caring for the women who power our commerce.
+          </p>
+          <div class="hero-cta-group">
+            <button class="btn btn-primary btn-lg" onclick="switchView('partner')">Become a Partner</button>
+            <button class="btn btn-outline btn-lg" onclick="switchView('packages')">View Packages</button>
+          </div>
+
+          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
+        </div>
+
+        <div class="hero-visual-frame">
+          <div class="hero-media-wrapper">
           <div class="hero-carousel" id="partnersHeroCarousel">
               <div class="hero-carousel-track">
                 <div class="hero-carousel-slide active" data-title="2026 Partner Screening Stations">
@@ -1872,22 +1910,6 @@
               </div>
             </div>
         </div>
-      </div>
-
-      <!-- Foreground Floating Content On Top of Sliding Media -->
-      <div class="container hero-editorial-grid">
-        <div class="hero-editorial-copy">
-          <span class="hero-meta-kicker">Made Possible Together</span>
-          <h1 class="hero-headline">Our <em>Partners</em></h1>
-          <p class="hero-lede">
-            Odwadini Mpuntuo is delivered with esteemed corporate, healthcare, and civic institutions across Ghana. Every partnership reflects a tangible commitment to caring for the women who power our commerce.
-          </p>
-          <div class="hero-cta-group">
-            <button class="btn btn-primary btn-lg" onclick="switchView('partner')">Become a Partner</button>
-            <button class="btn btn-outline btn-lg" onclick="switchView('packages')">View Packages</button>
-          </div>
-
-          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
           <div class="hero-multi-glance">
             <div class="hero-glance-card active">
               <img src="assets/images/gallery/this-year-50.jpg" alt="Partner Medical Pavilion 2026">
@@ -2070,10 +2092,25 @@
        ========================================================================= -->
   <main class="page-view" id="view-contact">
     <!-- Editorial Hero (Full Background Immersive Slideshow) -->
-    <section class="hero-editorial">
-      <!-- Full-Bleed Background Carousel -->
-      <div class="hero-visual-frame">
-        <div class="hero-media-wrapper">
+        <section class="hero-editorial">
+      <div class="hero-ambient-glow"></div>
+      <div class="container hero-editorial-grid">
+        <div class="hero-editorial-copy">
+          <span class="hero-meta-kicker">Talk to the Team</span>
+          <h1 class="hero-headline">Contact &amp; <em>Organizers</em></h1>
+          <p class="hero-lede">
+            Inquiries on corporate partnerships, membership registrations, donation pledges, media, and event day coordination — 360 Group Ltd responds within one business day.
+          </p>
+          <div class="hero-cta-group">
+            <a href="tel:+233244651561" class="btn btn-primary btn-lg">Call 0244 651561</a>
+            <button class="btn btn-outline btn-lg" onclick="document.querySelector('#view-contact form').scrollIntoView({behavior:'smooth'})">Send a Message</button>
+          </div>
+
+          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
+        </div>
+
+        <div class="hero-visual-frame">
+          <div class="hero-media-wrapper">
           <div class="hero-carousel" id="contactHeroCarousel">
               <div class="hero-carousel-track">
                 <div class="hero-carousel-slide active" data-title="2026 Makola Central Event Operations Desk">
@@ -2118,22 +2155,6 @@
               </div>
             </div>
         </div>
-      </div>
-
-      <!-- Foreground Floating Content On Top of Sliding Media -->
-      <div class="container hero-editorial-grid">
-        <div class="hero-editorial-copy">
-          <span class="hero-meta-kicker">Talk to the Team</span>
-          <h1 class="hero-headline">Contact &amp; <em>Organizers</em></h1>
-          <p class="hero-lede">
-            Inquiries on corporate partnerships, membership registrations, donation pledges, media, and event day coordination — 360 Group Ltd responds within one business day.
-          </p>
-          <div class="hero-cta-group">
-            <a href="tel:+233244651561" class="btn btn-primary btn-lg">Call 0244 651561</a>
-            <button class="btn btn-outline btn-lg" onclick="document.querySelector('#view-contact form').scrollIntoView({behavior:'smooth'})">Send a Message</button>
-          </div>
-
-          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
           <div class="hero-multi-glance">
             <div class="hero-glance-card active">
               <img src="assets/images/gallery/this-year-60.jpg" alt="Secretariat 2026">
@@ -2355,10 +2376,27 @@
   <main class="page-view" id="view-gallery">
     <!-- Gallery Hero Section with Sliding Carousel -->
     <!-- Editorial Hero (Full Background Immersive Slideshow) -->
-    <section class="hero-editorial">
-      <!-- Full-Bleed Background Carousel -->
-      <div class="hero-visual-frame">
-        <div class="hero-media-wrapper">
+        <section class="hero-editorial">
+      <div class="hero-ambient-glow"></div>
+      <div class="container hero-editorial-grid">
+        <div class="hero-editorial-copy">
+          <span class="hero-meta-kicker">Visual Archive • 2025 &amp; 2026 Editions</span>
+          <h1 class="hero-headline">
+            Makola Market in <em>Full Colour &amp; Energy</em>
+          </h1>
+          <p class="hero-lede">
+            Explore 111 genuine, unedited moments from the inaugural 2025 celebration and the vibrant 2026 Workers' Day edition — capturing the joy, laughter, dawn mass aerobics, free medical checkups, and timeless dignity of Accra's market women.
+          </p>
+          <div class="hero-cta-group">
+            <button class="btn btn-primary btn-lg" onclick="showAllGallery()">Show All 111 Moments</button>
+            <button class="btn btn-outline btn-lg" onclick="openModal('modal-register')">Register to Participate</button>
+          </div>
+
+          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
+        </div>
+
+        <div class="hero-visual-frame">
+          <div class="hero-media-wrapper">
           <div class="hero-carousel" id="galleryHeroCarousel">
               <div class="hero-carousel-track">
                 <div class="hero-carousel-slide active" data-title="2026 Makola Health Screening Highlights">
@@ -2407,24 +2445,6 @@
               </div>
             </div>
         </div>
-      </div>
-
-      <!-- Foreground Floating Content On Top of Sliding Media -->
-      <div class="container hero-editorial-grid">
-        <div class="hero-editorial-copy">
-          <span class="hero-meta-kicker">Visual Archive • 2025 &amp; 2026 Editions</span>
-          <h1 class="hero-headline">
-            Makola Market in <em>Full Colour &amp; Energy</em>
-          </h1>
-          <p class="hero-lede">
-            Explore 111 genuine, unedited moments from the inaugural 2025 celebration and the vibrant 2026 Workers' Day edition — capturing the joy, laughter, dawn mass aerobics, free medical checkups, and timeless dignity of Accra's market women.
-          </p>
-          <div class="hero-cta-group">
-            <button class="btn btn-primary btn-lg" onclick="showAllGallery()">Show All 111 Moments</button>
-            <button class="btn btn-outline btn-lg" onclick="openModal('modal-register')">Register to Participate</button>
-          </div>
-
-          <!-- Hero Multi-Glance 3-Photo Sliding Preview Strip -->
           <div class="hero-multi-glance">
             <div class="hero-glance-card active">
               <img src="assets/images/gallery/this-year-1.jpg" alt="Health 2026">
