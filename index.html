@@ -3505,9 +3505,154 @@
     </div>
   </div>
 
+  <!-- Floating Market Basket Button -->
+  <button class="floating-cart-btn" id="floatingCartBtn" onclick="openCartDrawer()" title="View Your Market Basket">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+    <span>Market Basket</span>
+    <span class="floating-cart-badge" id="floatingCartBadge">0</span>
+  </button>
+
+  <!-- Slide-Over Cart Drawer -->
+  <div class="cart-drawer-backdrop" id="cartDrawerBackdrop" onclick="if(event.target===this) closeCartDrawer()">
+    <div class="cart-drawer">
+      <div class="cart-drawer-header">
+        <h3 class="cart-drawer-title">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          Your Market Basket
+        </h3>
+        <button class="cart-drawer-close" onclick="closeCartDrawer()">&times;</button>
+      </div>
+
+      <div class="cart-items-container" id="cartItemsContainer">
+        <!-- Injected via JavaScript -->
+      </div>
+
+      <div class="cart-drawer-footer">
+        <div class="cart-summary-line">
+          <span>Items Subtotal:</span>
+          <strong id="cartSubtotalText">GH₵ 0.00</strong>
+        </div>
+        <div class="cart-summary-line">
+          <span>Branded Packaging &amp; Cold Pack:</span>
+          <span style="color:var(--color-green-deep); font-weight:700;">GH₵ 5.00</span>
+        </div>
+        <div class="cart-summary-line">
+          <span>Estimated Delivery:</span>
+          <span id="cartEstimatedDeliveryText">from GH₵ 25.00</span>
+        </div>
+        <div class="cart-summary-total">
+          <span>Estimated Total:</span>
+          <span id="cartGrandTotalText" style="color:var(--color-green-deep);">GH₵ 0.00</span>
+        </div>
+        <button class="btn btn-primary cart-checkout-btn" onclick="openCheckoutModal()">
+          <span>Proceed to Delivery Checkout</span> &rarr;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Delivery Checkout Modal -->
+  <div class="modal-backdrop" id="modal-checkout">
+    <div class="modal-dialog" style="max-width:560px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Market Order &amp; Delivery Checkout</h3>
+        <button class="modal-close-btn" onclick="closeModal('modal-checkout')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="checkout-guarantee-box">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#29b054" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <div style="font-size:0.8rem; line-height:1.35;">
+            <strong style="color:var(--color-green-deep); display:block;">Guaranteed Quality &amp; Branded Packaging</strong>
+            Our runner visits each stall, inspects your items, packs them in sealed branded bags, and dispatches directly to your doorstep.
+          </div>
+        </div>
+
+        <form id="checkoutForm" onsubmit="handleCheckoutSubmit(event)">
+          <div style="display:flex; flex-direction:column; gap:0.85rem;">
+            <div class="checkout-grid-2">
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Full Name *</label>
+                <input type="text" id="checkoutName" required placeholder="e.g. Kwame Mensah" style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+              </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Mobile Phone (WhatsApp) *</label>
+                <input type="tel" id="checkoutPhone" required placeholder="e.g. 0244123456" style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+              </div>
+            </div>
+
+            <div class="checkout-grid-2">
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Delivery City / Zone *</label>
+                <select id="checkoutZone" onchange="updateDeliveryFee()" style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+                  <option value="accra-central" data-fee="25">Accra Central / Osu / Ridge (GH₵ 25)</option>
+                  <option value="accra-east" data-fee="35" selected>East Legon / Airport / Dzorwulu (GH₵ 35)</option>
+                  <option value="accra-spintex" data-fee="40">Spintex / Sakumono / Baatsona (GH₵ 40)</option>
+                  <option value="accra-outer" data-fee="45">Tema / Kasoa / Pokuase (GH₵ 45)</option>
+                  <option value="kumasi" data-fee="25">Kumasi Metropolis (Kejetia Hub) (GH₵ 25)</option>
+                  <option value="cargo" data-fee="55">Inter-City Bus Station Cargo (GH₵ 55)</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Delivery Speed *</label>
+                <select id="checkoutSpeed" style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+                  <option value="Standard Same-Day">Standard Same-Day (Delivered Today)</option>
+                  <option value="Express 2-Hour (Fresh Perishables)">Express 2-Hour (+GH₵ 15)</option>
+                  <option value="Scheduled Morning Next Day">Scheduled Morning (8 AM - 12 PM)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label style="font-size:0.82rem; font-weight:700;">Exact Delivery Address &amp; Landmarks *</label>
+              <textarea id="checkoutAddress" required rows="2" placeholder="e.g. House No. 14, Near Starbites, East Legon, Accra" style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);"></textarea>
+            </div>
+
+            <div>
+              <label style="font-size:0.82rem; font-weight:700;">Payment Method *</label>
+              <select id="checkoutPayment" style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+                <option value="MTN Mobile Money">MTN Mobile Money (Prompt to Phone)</option>
+                <option value="Telecel Cash">Telecel Cash</option>
+                <option value="Cash / MoMo on Delivery">Cash / MoMo on Delivery (Pay when rider arrives)</option>
+                <option value="Debit / Credit Card">Debit / Credit Card (Visa / Mastercard)</option>
+              </select>
+            </div>
+
+            <div>
+              <label style="font-size:0.82rem; font-weight:700;">Special Instructions for Market Runner (Optional)</label>
+              <input type="text" id="checkoutNotes" placeholder="e.g. Please pick yellow plantains, cut meat in small pieces..." style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+            </div>
+
+            <div style="background:var(--color-surface-subtle); padding:0.85rem; border-radius:10px; border:1px solid var(--border-hairline);">
+              <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:0.25rem;">
+                <span>Items Subtotal:</span>
+                <span id="checkoutModalSubtotal">GH₵ 0.00</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:0.25rem;">
+                <span>Packaging Fee:</span>
+                <span>GH₵ 5.00</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:0.4rem;">
+                <span>Delivery Fee:</span>
+                <span id="checkoutModalDelivery">GH₵ 35.00</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:1.1rem; font-weight:900; color:var(--color-green-deep); border-top:1px dashed var(--border-medium); padding-top:0.4rem;">
+                <span>Total Payable:</span>
+                <span id="checkoutModalTotal">GH₵ 40.00</span>
+              </div>
+            </div>
+
+            <button type="submit" id="checkoutSubmitBtn" class="btn btn-primary" style="margin-top:0.5rem; width:100%; padding:0.85rem; font-size:1rem; font-weight:800;">
+              Confirm Order &amp; Dispatch Runner
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <div id="toastNotification" class="toast-notification"></div>
 
   <!-- Master JavaScript Application -->
-  <script src="app.js?v=2026.41"></script>
+  <script src="app.js?v=2026.42"></script>
 </body>
 </html>

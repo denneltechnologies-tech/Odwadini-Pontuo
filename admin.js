@@ -100,15 +100,15 @@ async function api(url, options = {}) {
 
 async function boot() {
   showDashboard();
-  await loadAll();
+  await Promise.all([loadAll(), loadOrders()]);
 
-  // Background auto-refresh every 25 seconds
+  // Background auto-refresh every 20 seconds
   if (pollTimer) clearInterval(pollTimer);
   pollTimer = setInterval(async () => {
     try {
-      await loadAll(true);
+      await Promise.all([loadAll(true), loadOrders(true)]);
     } catch (e) { /* ignore silent error in poll */ }
-  }, 25000);
+  }, 20000);
 }
 
 async function loadAll(isSilent = false) {
@@ -510,3 +510,335 @@ function truncate(s, n) {
   if (!s) return '';
   return s.length > n ? s.slice(0, n) + '…' : s;
 }
+
+/* ==========================================================================
+   MARKETPLACE ORDERS & CONCIERGE DISPATCH DESK (MIDDLE LAYER)
+   ========================================================================== */
+
+let ordersList = [];
+let ordersStats = {};
+let activeOrderStatus = 'all';
+
+function switchAdminTab(tabName) {
+  const btnOrders = $('tabBtnOrders');
+  const btnSubs = $('tabBtnSubmissions');
+  const viewOrders = $('adminViewOrders');
+  const viewSubs = $('adminViewSubmissions');
+
+  if (tabName === 'orders') {
+    if (btnOrders) btnOrders.classList.add('active');
+    if (btnSubs) btnSubs.classList.remove('active');
+    if (viewOrders) viewOrders.style.display = 'block';
+    if (viewSubs) viewSubs.style.display = 'none';
+    renderOrdersTable();
+  } else {
+    if (btnOrders) btnOrders.classList.remove('active');
+    if (btnSubs) btnSubs.classList.add('active');
+    if (viewOrders) viewOrders.style.display = 'none';
+    if (viewSubs) viewSubs.style.display = 'block';
+    renderTable();
+  }
+}
+
+async function loadOrders(isSilent = false) {
+  try {
+    const res = await api('/api/orders');
+    const json = await res.json();
+    if (!json.ok) return;
+
+    ordersList = json.orders || [];
+    ordersStats = json.stats || {};
+    renderOrdersStats(ordersStats);
+    renderOrdersTable();
+  } catch (err) {
+    if (err.message !== 'Session expired' && !isSilent) {
+      toast('Failed to load orders: ' + err.message, true);
+    }
+  }
+}
+
+function renderOrdersStats(stats) {
+  if ($('ordTotal')) $('ordTotal').textContent = stats.total || 0;
+  if ($('ordPending')) $('ordPending').textContent = stats.pending || 0;
+  if ($('ordRunnerAssigned')) $('ordRunnerAssigned').textContent = stats.runnerAssigned || 0;
+  if ($('ordGmv')) $('ordGmv').textContent = `GH₵ ${(stats.totalGmv || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+  if ($('ordersPendingBadge')) $('ordersPendingBadge').textContent = stats.pending || 0;
+}
+
+function filterOrdersByStatus(status, btn) {
+  activeOrderStatus = status;
+  const chips = document.querySelectorAll('#orderStatusChips .chip');
+  chips.forEach(c => c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderOrdersTable();
+}
+
+function filteredOrders() {
+  const term = ($('orderSearchInput')?.value || '').toLowerCase().trim();
+  return ordersList.filter(o => {
+    if (activeOrderStatus !== 'all' && o.status !== activeOrderStatus) return false;
+    if (!term) return true;
+
+    const hay = [
+      o.reference,
+      o.customer?.name,
+      o.customer?.phone,
+      o.customer?.city,
+      o.customer?.address,
+      (o.items || []).map(i => `${i.product} ${i.market} ${i.stall} ${i.vendorName}`).join(' ')
+    ].join(' ').toLowerCase();
+
+    return hay.includes(term);
+  });
+}
+
+function renderOrdersTable() {
+  const tbody = $('ordersTableBody');
+  const emptyState = $('ordersEmptyState');
+  if (!tbody) return;
+
+  const list = filteredOrders();
+  tbody.innerHTML = '';
+  if (emptyState) emptyState.style.display = list.length ? 'none' : 'block';
+
+  for (const o of list) {
+    const tr = document.createElement('tr');
+    const date = new Date(o.createdAt);
+    const dateStr = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    // Buyer WhatsApp URL
+    const buyerPhone = cleanPhoneForWhatsApp(o.customer?.phone);
+    const buyerMsg = `Hello ${o.customer?.name || 'Customer'}! Greetings from Ghana Local Markets Operations Hub. Regarding your delivery order *${o.reference}* (Total: GH₵ ${Number(o.totalAmount || 0).toFixed(2)}): Our runner is currently processing your items from the market stalls. Expected delivery: ${o.deliverySpeed}.`;
+    const buyerWaUrl = buyerPhone ? `https://wa.me/${buyerPhone}?text=${encodeURIComponent(buyerMsg)}` : '#';
+
+    // Items list summary
+    const itemsSummary = (o.items || []).map(it => `
+      <div style="font-size:0.8rem; margin-bottom:2px;">
+        <strong>${it.quantity}x</strong> ${esc(it.product)}
+        <span style="color:var(--ink-muted); font-size:0.75rem;">(${esc(it.market)} • ${esc(it.stall)})</span>
+      </div>
+    `).join('');
+
+    tr.innerHTML = `
+      <td><span class="ref-code" style="color:var(--green-deep);">${esc(o.reference)}</span></td>
+      <td>
+        <span class="cell-name">${dateStr} ${timeStr}</span>
+        <div class="cell-sub" style="font-weight:700; color:var(--gold-warm);">${esc(o.deliverySpeed || 'Standard')}</div>
+      </td>
+      <td>
+        <span class="cell-name">${esc(o.customer?.name || 'Customer')}</span>
+        <div class="cell-sub"><a href="tel:${buyerPhone}" style="color:var(--green-deep); font-weight:700;">${esc(o.customer?.phone || '')}</a></div>
+        <div class="cell-sub" style="margin-top:2px; font-size:0.75rem;">${esc(o.customer?.city || '')} • ${esc(o.customer?.address || '')}</div>
+      </td>
+      <td style="max-width:280px;">
+        ${itemsSummary}
+        ${o.customer?.notes ? `<div style="font-size:0.75rem; color:#b45309; margin-top:3px; background:#fffbeb; padding:2px 6px; border-radius:4px;">Note: "${esc(o.customer.notes)}"</div>` : ''}
+      </td>
+      <td>
+        <strong style="color:var(--green-deep); font-size:1rem;">GH₵ ${Number(o.totalAmount || 0).toFixed(2)}</strong>
+        <div class="cell-sub" style="font-size:0.75rem;">${esc(o.paymentMethod || 'MoMo')}</div>
+      </td>
+      <td>
+        <select class="inline-status-select status-${o.status}" data-order-id="${o.id}" onchange="updateOrderStatus('${o.id}', this.value, this)" onclick="event.stopPropagation()">
+          <option value="pending" ${o.status === 'pending' ? 'selected' : ''}>1. Pending Verification</option>
+          <option value="runner-assigned" ${o.status === 'runner-assigned' ? 'selected' : ''}>2. Runner Assigned</option>
+          <option value="picked-at-stall" ${o.status === 'picked-at-stall' ? 'selected' : ''}>3. Picked at Stall</option>
+          <option value="at-hub-packaged" ${o.status === 'at-hub-packaged' ? 'selected' : ''}>4. Packaged at Hub</option>
+          <option value="out-for-delivery" ${o.status === 'out-for-delivery' ? 'selected' : ''}>5. Out for Delivery</option>
+          <option value="delivered" ${o.status === 'delivered' ? 'selected' : ''}>6. Delivered &amp; Closed</option>
+          <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
+        </select>
+        ${o.runner?.name ? `<div style="font-size:0.72rem; color:var(--ink-muted); margin-top:3px;">Runner: <strong>${esc(o.runner.name)}</strong></div>` : ''}
+      </td>
+      <td style="text-align:right;">
+        <div class="row-actions">
+          <button class="icon-btn primary" onclick="openPickSlipModal('${o.id}')" title="Print Runner Pick Slip">Pick-Slip</button>
+          <button class="icon-btn" onclick="assignRunner('${o.id}')" title="Assign Market Runner">Runner</button>
+          ${buyerPhone ? `
+            <a href="${buyerWaUrl}" target="_blank" class="btn-wa" style="padding:0.35rem 0.6rem; font-size:0.75rem;" title="Notify Buyer on WhatsApp">
+              WhatsApp
+            </a>
+          ` : ''}
+          <button class="icon-btn danger" onclick="deleteOrder('${o.id}')" title="Delete Order">Del</button>
+        </div>
+      </td>
+    `;
+
+    tbody.appendChild(tr);
+  }
+}
+
+async function updateOrderStatus(orderId, newStatus, selectEl) {
+  try {
+    const res = await api(`/api/orders/${orderId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: newStatus })
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Failed to update order status');
+
+    const o = ordersList.find(x => x.id === orderId);
+    if (o) o.status = newStatus;
+
+    if (selectEl) {
+      selectEl.className = `inline-status-select status-${newStatus}`;
+    }
+
+    toast(`✓ Order status updated to "${newStatus.replace(/-/g, ' ').toUpperCase()}"`, false, 'gold');
+    await loadOrders(true);
+  } catch (err) {
+    toast('Error updating order: ' + err.message, true);
+  }
+}
+
+async function assignRunner(orderId) {
+  const o = ordersList.find(x => x.id === orderId);
+  if (!o) return;
+
+  const currentRunner = o.runner?.name || '';
+  const runnerName = prompt(`Assign Ground Runner for Order ${o.reference}:\nEnter Runner Name:`, currentRunner || 'Kofi Makola Runner');
+  if (!runnerName) return;
+
+  const currentPhone = o.runner?.phone || '';
+  const runnerPhone = prompt(`Enter Runner Phone Number:`, currentPhone || '0547652091');
+
+  try {
+    const res = await api(`/api/orders/${orderId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ runnerName, runnerPhone, status: 'runner-assigned' })
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Failed to assign runner');
+
+    toast(`✓ Runner "${runnerName}" assigned to ${o.reference}`, false, 'gold');
+    await loadOrders(true);
+
+    // Option to send WhatsApp pick list to runner
+    const cleanRPhone = cleanPhoneForWhatsApp(runnerPhone);
+    if (cleanRPhone) {
+      const itemsText = (o.items || []).map((it, idx) => `${idx + 1}. ${it.quantity}x ${it.product} from ${it.market} (Stall: ${it.stall}) - Trader: ${it.vendorName}`).join('\n');
+      const runnerMsg = `RUNNER PICK-UP ASSIGNMENT [Order: ${o.reference}]:\nPlease collect the following items:\n${itemsText}\nCustomer Destination: ${o.customer?.city || ''} (${o.customer?.address || ''})\nBring items to Makola Hub Micro-Pod for inspection and branded packaging.`;
+      const runnerWaUrl = `https://wa.me/${cleanRPhone}?text=${encodeURIComponent(runnerMsg)}`;
+      if (confirm(`Would you like to send this pick-list directly to runner ${runnerName} on WhatsApp?`)) {
+        window.open(runnerWaUrl, '_blank');
+      }
+    }
+  } catch (err) {
+    toast('Error: ' + err.message, true);
+  }
+}
+
+async function deleteOrder(orderId) {
+  const o = ordersList.find(x => x.id === orderId);
+  if (!confirm(`Are you sure you want to delete order ${o?.reference || orderId}? This action cannot be undone.`)) return;
+
+  try {
+    const res = await api(`/api/orders/${orderId}`, { method: 'DELETE' });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Failed to delete order');
+
+    toast('Order deleted successfully', false);
+    await loadOrders(true);
+  } catch (err) {
+    toast('Delete failed: ' + err.message, true);
+  }
+}
+
+function openPickSlipModal(orderId) {
+  const o = ordersList.find(x => x.id === orderId);
+  if (!o) return;
+
+  const content = $('pickslipContent');
+  if (!content) return;
+
+  const date = new Date(o.createdAt).toLocaleString('en-GB');
+
+  content.innerHTML = `
+    <div style="border-bottom:2px solid var(--green-deep); padding-bottom:1rem; margin-bottom:1.5rem; display:flex; justify-content:space-between; align-items:flex-start;">
+      <div>
+        <h2 style="font-family:'Playfair Display', serif; font-size:1.5rem; color:var(--green-deep); margin:0 0 0.25rem 0;">Ghana Local Markets</h2>
+        <div style="font-size:0.85rem; font-weight:700; color:var(--gold-warm); text-transform:uppercase; letter-spacing:0.05em;">Official Runner Pick-Slip &amp; Quality Inspection</div>
+        <div style="font-size:0.8rem; color:#64748b; margin-top:2px;">Makola Central Operations Hub • 360 Group Ltd</div>
+      </div>
+      <div style="text-align:right;">
+        <span class="ref-code" style="font-size:1.1rem; padding:0.35rem 0.75rem; background:#f1f5f9; border-radius:8px;">${esc(o.reference)}</span>
+        <div style="font-size:0.8rem; color:#64748b; margin-top:4px;">${date}</div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; background:#f8fafc; border:1px solid #e2e8f0; padding:1rem; border-radius:12px; margin-bottom:1.5rem;">
+      <div>
+        <div style="font-size:0.75rem; font-weight:800; text-transform:uppercase; color:#64748b; margin-bottom:0.25rem;">Customer Destination</div>
+        <div style="font-size:0.95rem; font-weight:800; color:#0f172a;">${esc(o.customer?.name)}</div>
+        <div style="font-size:0.85rem; color:#334155;">${esc(o.customer?.phone)}</div>
+        <div style="font-size:0.85rem; color:#334155; margin-top:2px;">${esc(o.customer?.city)} • ${esc(o.customer?.address)}</div>
+      </div>
+      <div>
+        <div style="font-size:0.75rem; font-weight:800; text-transform:uppercase; color:#64748b; margin-bottom:0.25rem;">Assigned Personnel</div>
+        <div style="font-size:0.88rem;">Runner: <strong>${esc(o.runner?.name || 'Unassigned')}</strong> (${esc(o.runner?.phone || 'No phone')})</div>
+        <div style="font-size:0.88rem; margin-top:3px;">Speed: <strong style="color:var(--gold-warm);">${esc(o.deliverySpeed)}</strong></div>
+        <div style="font-size:0.88rem; margin-top:3px;">Payment: <strong>${esc(o.paymentMethod)}</strong></div>
+      </div>
+    </div>
+
+    <h4 style="font-size:0.95rem; font-weight:800; color:#0f172a; margin-bottom:0.6rem;">Items to Collect from Stalls</h4>
+    <table style="width:100%; border-collapse:collapse; margin-bottom:1.5rem;">
+      <thead>
+        <tr style="background:#f1f5f9; text-align:left; font-size:0.78rem; text-transform:uppercase;">
+          <th style="padding:0.6rem 0.8rem; border:1px solid #e2e8f0;">Stall &amp; Market</th>
+          <th style="padding:0.6rem 0.8rem; border:1px solid #e2e8f0;">Trader Name</th>
+          <th style="padding:0.6rem 0.8rem; border:1px solid #e2e8f0;">Item &amp; Notes</th>
+          <th style="padding:0.6rem 0.8rem; border:1px solid #e2e8f0; text-align:center;">Qty</th>
+          <th style="padding:0.6rem 0.8rem; border:1px solid #e2e8f0; text-align:right;">Est. Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${(o.items || []).map(it => `
+          <tr style="font-size:0.85rem; border-bottom:1px solid #e2e8f0;">
+            <td style="padding:0.6rem 0.8rem; border:1px solid #e2e8f0;">
+              <strong>${esc(it.stall)}</strong><br>
+              <span style="font-size:0.75rem; color:#64748b;">${esc(it.market)}</span>
+            </td>
+            <td style="padding:0.6rem 0.8rem; border:1px solid #e2e8f0;">${esc(it.vendorName)}</td>
+            <td style="padding:0.6rem 0.8rem; border:1px solid #e2e8f0;">
+              <strong>${esc(it.product)}</strong>
+              ${it.note ? `<br><span style="font-size:0.75rem; color:#b45309;">Note: "${esc(it.note)}"</span>` : ''}
+            </td>
+            <td style="padding:0.6rem 0.8rem; border:1px solid #e2e8f0; text-align:center; font-weight:800;">${it.quantity}</td>
+            <td style="padding:0.6rem 0.8rem; border:1px solid #e2e8f0; text-align:right;">GH₵ ${(it.price * it.quantity).toFixed(2)}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+      <tfoot>
+        <tr style="font-weight:800; background:#f8fafc;">
+          <td colspan="4" style="padding:0.6rem 0.8rem; text-align:right; border:1px solid #e2e8f0;">Order Grand Total:</td>
+          <td style="padding:0.6rem 0.8rem; text-align:right; color:var(--green-deep); font-size:1rem; border:1px solid #e2e8f0;">GH₵ ${Number(o.totalAmount || 0).toFixed(2)}</td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div style="border:1px solid #cbd5e1; border-radius:10px; padding:1rem; background:#fff; margin-bottom:1.5rem;">
+      <h5 style="margin:0 0 0.5rem 0; font-size:0.85rem; font-weight:800; color:#334155; text-transform:uppercase;">Quality Assurance &amp; Packaging Checklist</h5>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; font-size:0.82rem; color:#475569;">
+        <div>[ &nbsp; ] Physical weight &amp; count inspected at stall</div>
+        <div>[ &nbsp; ] Freshness / fabric authenticity verified</div>
+        <div>[ &nbsp; ] Trader paid MoMo / Voucher handed over</div>
+        <div>[ &nbsp; ] Sealed with official GLM tamper-evident tag</div>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; margin-top:2rem; font-size:0.82rem; color:#64748b; border-top:1px dashed #cbd5e1; padding-top:1rem;">
+      <div>Runner Signature: _______________________</div>
+      <div>Hub Inspector: _______________________</div>
+      <div>Dispatch Time: _________________</div>
+    </div>
+  `;
+
+  $('pickslipModalBackdrop').style.display = 'flex';
+}
+
+function closePickSlipModal() {
+  if ($('pickslipModalBackdrop')) $('pickslipModalBackdrop').style.display = 'none';
+}
+

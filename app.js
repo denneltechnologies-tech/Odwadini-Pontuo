@@ -14,6 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initPassLiveSync();
   initHeroCarousel();
   initAllGallery();
+  initCart();
 });
 
 function initMembershipSwitch() {
@@ -1915,13 +1916,18 @@ function renderBusinessCard(v) {
           <span>${v.established || 'Est. 2004'}</span>
         </div>
 
-        <div style="display:flex; flex-direction:column; gap:0.5rem; margin-top:auto;">
-          <button class="btn btn-outline btn-sm" onclick="openBusinessDirectoryModal('${v.id}')" style="width:100%; font-size:0.82rem; padding:0.6rem; display:flex; align-items:center; justify-content:center; gap:0.4rem;">
-            <i class="fa fa-store"></i> View Business Profile &amp; Products
+        <div style="display:flex; flex-direction:column; gap:0.45rem; margin-top:auto;">
+          <button class="btn btn-gold btn-sm" onclick="addToCart('${v.id}')" style="width:100%; font-size:0.82rem; padding:0.6rem; display:flex; align-items:center; justify-content:center; gap:0.4rem; font-weight:800;">
+            <i class="fa fa-shopping-bag"></i> Order for Delivery (Basket)
           </button>
-          <a href="${v.whatsappUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="width:100%; text-align:center; padding:0.6rem; font-size:0.82rem; display:flex; align-items:center; justify-content:center; gap:0.4rem;">
-            <i class="fab fa-whatsapp" style="font-size:1rem;"></i> Order on WhatsApp
-          </a>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem;">
+            <button class="btn btn-outline btn-sm" onclick="openBusinessDirectoryModal('${v.id}')" style="font-size:0.75rem; padding:0.5rem 0.2rem; display:flex; align-items:center; justify-content:center; gap:0.25rem;">
+              <i class="fa fa-store"></i> Full Profile
+            </button>
+            <a href="${v.whatsappUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="text-align:center; padding:0.5rem 0.2rem; font-size:0.75rem; display:flex; align-items:center; justify-content:center; gap:0.25rem;">
+              <i class="fab fa-whatsapp"></i> WhatsApp
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -2039,9 +2045,14 @@ window.openBusinessDirectoryModal = function(businessId) {
           <span style="font-weight:900; font-size:1rem; color:var(--color-green-deep);">${item.price}</span>
           <span style="font-size:0.72rem; color:var(--color-ink-muted);">/ ${item.unit}</span>
         </div>
-        <a href="${item.orderUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="margin-top:0.6rem; font-size:0.75rem; padding:0.45rem; text-align:center; display:flex; align-items:center; justify-content:center; gap:0.3rem;">
-          <i class="fab fa-whatsapp"></i> Order This Item
-        </a>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.35rem; margin-top:0.6rem;">
+          <button class="btn btn-gold btn-sm" onclick="addToCart('${v.id}', '${item.name.replace(/'/g, "\\'")}', '${item.price}')" style="font-size:0.75rem; padding:0.45rem; text-align:center; display:flex; align-items:center; justify-content:center; gap:0.25rem; font-weight:800;">
+            <i class="fa fa-shopping-bag"></i> Basket
+          </button>
+          <a href="${item.orderUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="font-size:0.75rem; padding:0.45rem; text-align:center; display:flex; align-items:center; justify-content:center; gap:0.25rem;">
+            <i class="fab fa-whatsapp"></i> WhatsApp
+          </a>
+        </div>
       </div>
     </div>
   `).join('');
@@ -2140,5 +2151,311 @@ window.openBusinessDirectoryModal = function(businessId) {
 
   document.body.insertAdjacentHTML('beforeend', modalHtml);
   document.body.style.overflow = 'hidden';
+};
+
+/* ==========================================================================
+   MARKETPLACE CART & CONCIERGE CHECKOUT CONTROLLER
+   ========================================================================== */
+
+window.CART = [];
+
+function initCart() {
+  try {
+    const saved = localStorage.getItem('glm_market_cart');
+    if (saved) {
+      window.CART = JSON.parse(saved);
+      if (!Array.isArray(window.CART)) window.CART = [];
+    }
+  } catch (e) {
+    window.CART = [];
+  }
+  updateCartBadge();
+}
+
+function saveCart() {
+  try {
+    localStorage.setItem('glm_market_cart', JSON.stringify(window.CART));
+  } catch (e) {}
+  updateCartBadge();
+  if (typeof renderCartDrawer === 'function') renderCartDrawer();
+}
+
+function updateCartBadge() {
+  const badge = document.getElementById('floatingCartBadge');
+  const totalCount = (window.CART || []).reduce((sum, item) => sum + (item.quantity || 1), 0);
+  if (badge) {
+    badge.textContent = totalCount;
+  }
+}
+
+function parsePrice(priceStr) {
+  if (typeof priceStr === 'number') return priceStr;
+  const num = String(priceStr || '').replace(/[^\d.]/g, '');
+  return parseFloat(num) || 0;
+}
+
+window.addToCart = function(vendorId, customProduct, customPrice) {
+  const v = (window.MARKET_VENDORS || []).find(item => item.id === vendorId);
+  if (!v) {
+    if (typeof showToast === 'function') showToast('Product stall not found', 'default');
+    return;
+  }
+
+  const productName = customProduct || v.product;
+  const priceVal = customPrice ? parsePrice(customPrice) : (v.rawPrice || parsePrice(v.price));
+  const displayPrice = customPrice || v.price;
+
+  const existingIdx = window.CART.findIndex(i => i.vendorId === vendorId && i.product === productName);
+  if (existingIdx > -1) {
+    window.CART[existingIdx].quantity += 1;
+  } else {
+    window.CART.push({
+      vendorId: v.id,
+      vendorName: v.name,
+      market: v.marketName,
+      stall: v.location,
+      product: productName,
+      price: priceVal,
+      displayPrice: displayPrice,
+      unit: v.unit || 'piece',
+      image: v.image || 'assets/images/products/wax_prints.jpg',
+      quantity: 1,
+      note: ''
+    });
+  }
+
+  saveCart();
+  if (typeof showToast === 'function') {
+    showToast(`✓ Added "${productName}" to your Market Basket!`, 'green');
+  }
+  openCartDrawer();
+};
+
+window.removeFromCart = function(index) {
+  if (index >= 0 && index < window.CART.length) {
+    const item = window.CART[index];
+    window.CART.splice(index, 1);
+    saveCart();
+    if (typeof showToast === 'function') {
+      showToast(`Removed "${item.product}" from basket.`, 'default');
+    }
+  }
+};
+
+window.updateCartQty = function(index, delta) {
+  if (index >= 0 && index < window.CART.length) {
+    window.CART[index].quantity += delta;
+    if (window.CART[index].quantity <= 0) {
+      window.removeFromCart(index);
+      return;
+    }
+    saveCart();
+  }
+};
+
+window.updateCartItemNote = function(index, note) {
+  if (index >= 0 && index < window.CART.length) {
+    window.CART[index].note = note;
+    try {
+      localStorage.setItem('glm_market_cart', JSON.stringify(window.CART));
+    } catch (e) {}
+  }
+};
+
+window.openCartDrawer = function() {
+  const drawer = document.getElementById('cartDrawerBackdrop');
+  if (drawer) {
+    renderCartDrawer();
+    drawer.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+};
+
+window.closeCartDrawer = function() {
+  const drawer = document.getElementById('cartDrawerBackdrop');
+  if (drawer) {
+    drawer.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+};
+
+window.renderCartDrawer = function() {
+  const container = document.getElementById('cartItemsContainer');
+  const subtotalEl = document.getElementById('cartSubtotalText');
+  const grandTotalEl = document.getElementById('cartGrandTotalText');
+  if (!container) return;
+
+  if (!window.CART.length) {
+    container.innerHTML = `
+      <div class="cart-empty-state">
+        <div class="cart-empty-icon"><i class="fa fa-shopping-basket"></i></div>
+        <h4 style="font-weight:800; font-size:1.15rem; margin-bottom:0.4rem; color:var(--color-ink-primary);">Your basket is empty</h4>
+        <p style="font-size:0.85rem; line-height:1.5;">Browse our 400+ verified market stalls and click "Order for Delivery" to add fresh produce, fabrics, or crafts.</p>
+        <button class="btn btn-primary btn-sm" onclick="closeCartDrawer(); switchView('products');" style="margin-top:1rem;">
+          Browse Market Stalls
+        </button>
+      </div>
+    `;
+    if (subtotalEl) subtotalEl.textContent = 'GH₵ 0.00';
+    if (grandTotalEl) grandTotalEl.textContent = 'GH₵ 0.00';
+    return;
+  }
+
+  // Group items by Market & Stall
+  const groups = {};
+  let subtotal = 0;
+
+  window.CART.forEach((item, idx) => {
+    subtotal += (item.price * item.quantity);
+    const groupKey = `${item.market} — ${item.stall}`;
+    if (!groups[groupKey]) {
+      groups[groupKey] = {
+        title: groupKey,
+        vendorName: item.vendorName,
+        items: []
+      };
+    }
+    groups[groupKey].items.push({ ...item, originalIndex: idx });
+  });
+
+  let html = '';
+  for (const [key, grp] of Object.entries(groups)) {
+    html += `
+      <div class="cart-stall-group">
+        <div class="cart-stall-header">
+          <span><i class="fa fa-map-marker-alt" style="color:var(--color-crimson);"></i> ${grp.title}</span>
+          <span style="font-weight:700; color:var(--color-ink-muted);">${grp.vendorName}</span>
+        </div>
+        <div>
+          ${grp.items.map(it => `
+            <div class="cart-item-row">
+              <img src="${it.image}" alt="${it.product}" class="cart-item-thumb">
+              <div class="cart-item-info">
+                <h5 class="cart-item-name" title="${it.product}">${it.product}</h5>
+                <div class="cart-item-price">GH₵ ${(it.price * it.quantity).toFixed(2)} <span style="font-size:0.75rem; color:var(--color-ink-muted); font-weight:normal;">(GH₵ ${it.price.toFixed(2)} / ${it.unit})</span></div>
+                <input type="text" placeholder="Runner note: e.g. ripe, size 12..." value="${it.note || ''}" onchange="updateCartItemNote(${it.originalIndex}, this.value)" style="width:100%; font-size:0.75rem; padding:0.35rem 0.5rem; margin-top:0.4rem; border:1px solid var(--border-hairline); border-radius:6px; background:var(--color-canvas-pure);">
+                <div class="cart-item-controls">
+                  <div class="qty-control">
+                    <button class="qty-btn" onclick="updateCartQty(${it.originalIndex}, -1)">&minus;</button>
+                    <span class="qty-val">${it.quantity}</span>
+                    <button class="qty-btn" onclick="updateCartQty(${it.originalIndex}, 1)">&plus;</button>
+                  </div>
+                  <button class="cart-item-remove" onclick="removeFromCart(${it.originalIndex})">Remove</button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  container.innerHTML = html;
+  const packagingFee = 5.00;
+  const estimatedDelivery = 25.00;
+  const grandTotal = subtotal + packagingFee + estimatedDelivery;
+
+  if (subtotalEl) subtotalEl.textContent = `GH₵ ${subtotal.toFixed(2)}`;
+  if (grandTotalEl) grandTotalEl.textContent = `GH₵ ${grandTotal.toFixed(2)}`;
+};
+
+window.openCheckoutModal = function() {
+  if (!window.CART.length) {
+    if (typeof showToast === 'function') showToast('Your market basket is empty!', 'default');
+    return;
+  }
+  closeCartDrawer();
+  updateDeliveryFee();
+  openModal('modal-checkout');
+};
+
+window.updateDeliveryFee = function() {
+  const zoneSelect = document.getElementById('checkoutZone');
+  const subtotalEl = document.getElementById('checkoutModalSubtotal');
+  const deliveryEl = document.getElementById('checkoutModalDelivery');
+  const totalEl = document.getElementById('checkoutModalTotal');
+  if (!zoneSelect) return;
+
+  const selectedOption = zoneSelect.options[zoneSelect.selectedIndex];
+  const fee = parseFloat(selectedOption?.getAttribute('data-fee') || '35');
+
+  const subtotal = (window.CART || []).reduce((sum, it) => sum + (it.price * it.quantity), 0);
+  const packagingFee = 5.00;
+  const grandTotal = subtotal + packagingFee + fee;
+
+  if (subtotalEl) subtotalEl.textContent = `GH₵ ${subtotal.toFixed(2)}`;
+  if (deliveryEl) deliveryEl.textContent = `GH₵ ${fee.toFixed(2)}`;
+  if (totalEl) totalEl.textContent = `GH₵ ${grandTotal.toFixed(2)}`;
+};
+
+window.handleCheckoutSubmit = async function(e) {
+  e.preventDefault();
+  const btn = document.getElementById('checkoutSubmitBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Submitting Order to Hub...';
+  }
+
+  try {
+    const zoneSelect = document.getElementById('checkoutZone');
+    const selectedOption = zoneSelect.options[zoneSelect.selectedIndex];
+    const deliveryFee = parseFloat(selectedOption?.getAttribute('data-fee') || '35');
+    const subtotal = window.CART.reduce((sum, it) => sum + (it.price * it.quantity), 0);
+    const packagingFee = 5.00;
+    const totalAmount = subtotal + packagingFee + deliveryFee;
+
+    const payload = {
+      customerName: document.getElementById('checkoutName').value.trim(),
+      customerPhone: document.getElementById('checkoutPhone').value.trim(),
+      deliveryCity: zoneSelect.options[zoneSelect.selectedIndex].text.split('(')[0].trim(),
+      deliveryAddress: document.getElementById('checkoutAddress').value.trim(),
+      deliverySpeed: document.getElementById('checkoutSpeed').value,
+      paymentMethod: document.getElementById('checkoutPayment').value,
+      customerNotes: document.getElementById('checkoutNotes').value.trim(),
+      items: window.CART,
+      subtotal,
+      packagingFee,
+      deliveryFee,
+      totalAmount
+    };
+
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Failed to place order');
+
+    // Order Success
+    const ref = json.reference;
+    window.CART = [];
+    saveCart();
+    closeModal('modal-checkout');
+    if (typeof launchConfetti === 'function') launchConfetti();
+
+    if (typeof showToast === 'function') {
+      showToast(`🎉 Order Placed! Ref: ${ref}. Our runner is picking your items from the market stalls.`, 'green', 9000);
+    }
+
+    // Pre-create customer WhatsApp direct concierge link
+    const waMsg = `Hello Ghana Local Markets Operations Hub! I just placed delivery order *${ref}* for GH₵ ${totalAmount.toFixed(2)} to be delivered to ${payload.deliveryAddress}. Please confirm receipt.`;
+    const waUrl = `https://wa.me/233204473577?text=${encodeURIComponent(waMsg)}`;
+    
+    setTimeout(() => {
+      if (confirm(`Order ${ref} placed successfully!\n\nTotal: GH₵ ${totalAmount.toFixed(2)}\n\nWould you like to open WhatsApp to connect directly with our Makola Operations Hub Dispatcher?`)) {
+        window.open(waUrl, '_blank');
+      }
+    }, 600);
+
+  } catch (err) {
+    alert('Order submission error: ' + err.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Confirm Order & Dispatch Runner';
+    }
+  }
 };
 

@@ -49,8 +49,12 @@ const VALID_STATUSES = ['new', 'in-review', 'approved', 'closed'];
 
 /* ----------------------------- Storage Layer ----------------------------- */
 
+const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
+
 let submissions = [];
+let orders = [];
 let writeQueue = Promise.resolve();
+let ordersWriteQueue = Promise.resolve();
 
 function loadStore() {
   try {
@@ -67,11 +71,33 @@ function loadStore() {
   }
 }
 
+function loadOrdersStore() {
+  try {
+    if (fs.existsSync(ORDERS_FILE)) {
+      orders = JSON.parse(fs.readFileSync(ORDERS_FILE, 'utf8'));
+      if (!Array.isArray(orders)) orders = [];
+    } else {
+      orders = [];
+      persistOrdersSync();
+    }
+  } catch (err) {
+    console.error('Failed to load orders store, starting fresh:', err.message);
+    orders = [];
+  }
+}
+
 function persistSync() {
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
   const tmp = DATA_FILE + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(submissions, null, 2), 'utf8');
   fs.renameSync(tmp, DATA_FILE);
+}
+
+function persistOrdersSync() {
+  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = ORDERS_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(orders, null, 2), 'utf8');
+  fs.renameSync(tmp, ORDERS_FILE);
 }
 
 function persist() {
@@ -80,6 +106,14 @@ function persist() {
     catch (err) { console.error('Failed to persist submissions:', err.message); }
   });
   return writeQueue;
+}
+
+function persistOrders() {
+  ordersWriteQueue = ordersWriteQueue.then(() => {
+    try { persistOrdersSync(); }
+    catch (err) { console.error('Failed to persist orders:', err.message); }
+  });
+  return ordersWriteQueue;
 }
 
 function makeReference(type) {
@@ -362,13 +396,165 @@ async function handleApi(req, res, pathname) {
     return;
   }
 
-  // DELETE /api/submissions/:id
-  if (method === 'DELETE' && patchMatch) {
+  // POST /api/orders  (Public — Customer placing delivery order)
+  if (method === 'POST' && pathname === '/api/orders') {
+    const body = await readBody(req);
+    const customer = body.customer || {};
+    const items = Array.isArray(body.items) ? body.items : [];
+    if (!items.length) {
+      sendJson(res, 400, { ok: false, error: 'Cannot place an empty order' });
+      return;
+    }
+
+    const year = new Date().getFullYear();
+    const reference = `ORD-${year}-${crypto.randomInt(100000, 999999)}`;
+    const subtotal = Number(body.subtotal || 0);
+    const packagingFee = Number(body.packagingFee || 5.00);
+    const deliveryFee = Number(body.deliveryFee || 25.00);
+    const totalAmount = Number(body.totalAmount || (subtotal + packagingFee + deliveryFee));
+
+    const orderRecord = {
+      id: 'ord_' + crypto.randomBytes(8).toString('hex'),
+      reference,
+      status: 'pending', // pending, runner-assigned, picked-at-stall, at-hub-packaged, out-for-delivery, delivered, cancelled
+      customer: {
+        name: String(customer.name || body.customerName || 'Anonymous Customer'),
+        phone: String(customer.phone || body.customerPhone || ''),
+        altPhone: String(customer.altPhone || body.altPhone || ''),
+        city: String(customer.city || body.deliveryCity || 'Accra Central'),
+        address: String(customer.address || body.deliveryAddress || ''),
+        notes: String(customer.notes || body.customerNotes || '')
+      },
+      deliverySpeed: String(body.deliverySpeed || 'Standard Same-Day'),
+      paymentMethod: String(body.paymentMethod || 'Mobile Money (MoMo)'),
+      items: items.map(item => ({
+        vendorId: item.vendorId || '',
+        vendorName: item.vendorName || 'Market Trader',
+        market: item.market || 'Makola Market',
+        stall: item.stall || 'Main Market Alley',
+        product: item.product || 'Market Item',
+        price: item.price || 0,
+        quantity: item.quantity || 1,
+        note: item.note || ''
+      })),
+      subtotal,
+      packagingFee,
+      deliveryFee,
+      totalAmount,
+      runner: {
+        name: '',
+        phone: '',
+        assignedAt: null,
+        collectedAt: null
+      },
+      rider: {
+        name: '',
+        phone: '',
+        dispatchedAt: null,
+        deliveredAt: null
+      },
+      adminNotes: '',
+      createdAt: new Date().toISOString()
+    };
+
+    orders.push(orderRecord);
+    await persistOrders();
+    sendJson(res, 201, {
+      ok: true,
+      id: orderRecord.id,
+      reference: orderRecord.reference,
+      total: orderRecord.totalAmount,
+      message: 'Order received by Ghana Local Markets Operations Hub'
+    });
+    return;
+  }
+
+  // GET /api/orders (Admin — view order dashboard)
+  if (method === 'GET' && pathname === '/api/orders') {
     if (!requireAdmin(req, res)) return;
-    const idx = submissions.findIndex((s) => s.id === patchMatch[1]);
-    if (idx === -1) { sendJson(res, 404, { ok: false, error: 'Not found' }); return; }
-    submissions.splice(idx, 1);
-    await persist();
+    const url = new URL(req.url, 'http://localhost');
+    const status = url.searchParams.get('status');
+    let list = orders.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    if (status && status !== 'all') {
+      list = list.filter(o => o.status === status);
+    }
+
+    const stats = {
+      total: orders.length,
+      pending: orders.filter(o => o.status === 'pending').length,
+      runnerAssigned: orders.filter(o => o.status === 'runner-assigned').length,
+      pickedAtStall: orders.filter(o => o.status === 'picked-at-stall').length,
+      packagedAtHub: orders.filter(o => o.status === 'at-hub-packaged').length,
+      outForDelivery: orders.filter(o => o.status === 'out-for-delivery').length,
+      delivered: orders.filter(o => o.status === 'delivered').length,
+      totalGmv: orders.reduce((sum, o) => sum + (o.totalAmount || 0), 0)
+    };
+
+    sendJson(res, 200, { ok: true, orders: list, stats });
+    return;
+  }
+
+  // PATCH /api/orders/:id  (Admin — update status, runner, rider, notes)
+  const orderPatchMatch = pathname.match(/^\/api\/orders\/(ord_[a-f0-9]+)$/);
+  if (method === 'PATCH' && orderPatchMatch) {
+    if (!requireAdmin(req, res)) return;
+    const body = await readBody(req);
+    const order = orders.find(o => o.id === orderPatchMatch[1]);
+    if (!order) { sendJson(res, 404, { ok: false, error: 'Order not found' }); return; }
+
+    const validOrderStatuses = [
+      'pending',
+      'runner-assigned',
+      'picked-at-stall',
+      'at-hub-packaged',
+      'out-for-delivery',
+      'delivered',
+      'cancelled'
+    ];
+
+    if (body.status && validOrderStatuses.includes(body.status)) {
+      order.status = body.status;
+      if (body.status === 'picked-at-stall' && order.runner) order.runner.collectedAt = new Date().toISOString();
+      if (body.status === 'out-for-delivery' && order.rider) order.rider.dispatchedAt = new Date().toISOString();
+      if (body.status === 'delivered' && order.rider) order.rider.deliveredAt = new Date().toISOString();
+    }
+
+    if (body.runnerName || body.runnerPhone) {
+      order.runner = {
+        name: body.runnerName || order.runner?.name || '',
+        phone: body.runnerPhone || order.runner?.phone || '',
+        assignedAt: order.runner?.assignedAt || new Date().toISOString(),
+        collectedAt: order.runner?.collectedAt || null
+      };
+      if (order.status === 'pending') order.status = 'runner-assigned';
+    }
+
+    if (body.riderName || body.riderPhone) {
+      order.rider = {
+        name: body.riderName || order.rider?.name || '',
+        phone: body.riderPhone || order.rider?.phone || '',
+        dispatchedAt: order.rider?.dispatchedAt || null,
+        deliveredAt: order.rider?.deliveredAt || null
+      };
+    }
+
+    if (typeof body.adminNotes === 'string') {
+      order.adminNotes = body.adminNotes;
+    }
+
+    order.updatedAt = new Date().toISOString();
+    await persistOrders();
+    sendJson(res, 200, { ok: true, order });
+    return;
+  }
+
+  // DELETE /api/orders/:id
+  if (method === 'DELETE' && orderPatchMatch) {
+    if (!requireAdmin(req, res)) return;
+    const idx = orders.findIndex(o => o.id === orderPatchMatch[1]);
+    if (idx === -1) { sendJson(res, 404, { ok: false, error: 'Order not found' }); return; }
+    orders.splice(idx, 1);
+    await persistOrders();
     sendJson(res, 200, { ok: true });
     return;
   }
@@ -448,6 +634,7 @@ function serveStatic(req, res, pathname) {
 /* -------------------------------- Server --------------------------------- */
 
 loadStore();
+loadOrdersStore();
 
 const server = http.createServer(async (req, res) => {
   // Handle CORS preflight
