@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initHeroCarousel();
   initAllGallery();
   initCart();
+  initDynamicSiteContent();
 });
 
 function initMembershipSwitch() {
@@ -691,12 +692,21 @@ async function initAllGallery() {
   if (!grid) return;
 
   try {
-    const res = await fetch('assets/data/gallery.json');
-    if (res.ok) {
-      allGalleryItems = await res.json();
-    } else {
-      allGalleryItems = generateDefaultGalleryItems();
+    let items;
+    try {
+      const res = await fetch('/api/gallery');
+      if (res.ok) {
+        const json = await res.json();
+        items = Array.isArray(json) ? json : json.gallery;
+      }
+    } catch (e) {}
+
+    if (!items || !items.length) {
+      const resFallback = await fetch('assets/data/gallery.json');
+      if (resFallback.ok) items = await resFallback.json();
     }
+
+    allGalleryItems = (items && items.length) ? items : generateDefaultGalleryItems();
   } catch (err) {
     allGalleryItems = generateDefaultGalleryItems();
   }
@@ -1576,16 +1586,29 @@ window.productsDisplayLimit = 24;
 
 async function initMarketVendors() {
   try {
-    const res = await fetch('assets/data/market_vendors.json');
-    if (res.ok) {
-      window.MARKET_VENDORS = await res.json();
+    let data;
+    try {
+      const res = await fetch('/api/vendors');
+      if (res.ok) {
+        const json = await res.json();
+        data = Array.isArray(json) ? json : json.vendors;
+      }
+    } catch (e) {}
+
+    if (!data || !data.length) {
+      const resFallback = await fetch('assets/data/market_vendors.json');
+      if (resFallback.ok) data = await resFallback.json();
+    }
+
+    if (Array.isArray(data) && data.length) {
+      window.MARKET_VENDORS = data;
       console.log('Loaded', window.MARKET_VENDORS.length, 'verified Ghanaian market vendors.');
       renderProductsDirectory();
       renderHomeMarketVendors();
       renderAllMarketPlaces();
     }
   } catch (err) {
-    console.warn('Could not fetch market_vendors.json asynchronously:', err);
+    console.warn('Could not fetch market vendors:', err);
   }
 }
 
@@ -2458,4 +2481,108 @@ window.handleCheckoutSubmit = async function(e) {
     }
   }
 };
+
+/* ==========================================================================
+   DYNAMIC SITE CONTENT & CMS SYNCHRONIZER (LIVE ADMIN UPDATES)
+   ========================================================================== */
+
+async function initDynamicSiteContent() {
+  try {
+    const res = await fetch('/api/content');
+    if (!res.ok) return;
+    const json = await res.json();
+    const content = json.content;
+    if (!content) return;
+
+    // 1. Branding Logo
+    if (content.branding?.logoUrl) {
+      document.querySelectorAll('.nav-brand-img, .footer-logo, .lp-header-logo, .brand-logo, .site-header-logo').forEach(img => {
+        img.src = content.branding.logoUrl;
+      });
+    }
+
+    // 2. Hero Headlines & Content
+    if (content.hero?.headline) {
+      const heroTitleEl = document.querySelector('.hero-title-main, .hero-editorial-title, .lp-hero-title');
+      if (heroTitleEl) heroTitleEl.innerHTML = content.hero.headline;
+    }
+    if (content.hero?.lede) {
+      const heroLedeEl = document.querySelector('.hero-editorial-lede, .lp-lede');
+      if (heroLedeEl) heroLedeEl.innerHTML = content.hero.lede;
+    }
+    if (content.hero?.eventDate) {
+      document.querySelectorAll('.event-date-text, .hero-meta-kicker, .lp-header-date').forEach(el => {
+        el.textContent = content.hero.eventDate;
+      });
+    }
+
+    // 3. Hero Carousel Slides (if custom slides configured in CMS)
+    if (Array.isArray(content.heroSlides) && content.heroSlides.length) {
+      const track = document.getElementById('heroCarouselTrack');
+      if (track) {
+        track.innerHTML = content.heroSlides.map((s, idx) => `
+          <div class="hero-carousel-slide ${idx === 0 ? 'active' : ''}" data-title="${s.title || ''}">
+            <img src="${s.image}" alt="${s.title || 'Market Slide'}" loading="${idx === 0 ? 'eager' : 'lazy'}">
+            <div class="hero-carousel-slide-overlay"></div>
+          </div>
+        `).join('');
+        initHeroCarousel();
+      }
+    }
+
+    // 4. Contact Numbers & Hotlines
+    if (content.contact?.whatsapp) {
+      const waNumber = content.contact.whatsapp.replace(/\D/g, '');
+      const intlWa = waNumber.startsWith('0') ? '233' + waNumber.slice(1) : (waNumber.startsWith('233') ? waNumber : '233' + waNumber);
+      document.querySelectorAll('a[href^="https://wa.me/"]').forEach(a => {
+        if (!a.closest('.product-card') && !a.closest('.market-vendor-card')) {
+          const currUrl = new URL(a.href);
+          const textParam = currUrl.searchParams.get('text') || '';
+          a.href = `https://wa.me/${intlWa}?text=${encodeURIComponent(textParam)}`;
+        }
+      });
+    }
+
+    if (content.contact?.phonePrimary) {
+      document.querySelectorAll('.phone-primary-text, .hotline-number').forEach(el => {
+        el.textContent = content.contact.phonePrimary;
+      });
+      document.querySelectorAll('a[href^="tel:"]').forEach(a => {
+        if (!a.closest('.product-card') && !a.closest('.market-vendor-card')) {
+          a.href = `tel:${content.contact.phonePrimary}`;
+        }
+      });
+    }
+
+    if (content.contact?.email) {
+      document.querySelectorAll('a[href^="mailto:"]').forEach(a => {
+        a.href = `mailto:${content.contact.email}`;
+        a.textContent = content.contact.email;
+      });
+    }
+
+    if (content.contact?.address) {
+      document.querySelectorAll('.contact-address-text, .hub-location-text').forEach(el => {
+        el.textContent = content.contact.address;
+      });
+    }
+
+    // 5. Impact Stats
+    if (content.stats) {
+      const statVendors = document.getElementById('statVendorsCount');
+      if (statVendors && content.stats.vendorsCount) statVendors.textContent = content.stats.vendorsCount;
+
+      const statMarkets = document.getElementById('statMarketsCount');
+      if (statMarkets && content.stats.marketsCount) statMarkets.textContent = content.stats.marketsCount;
+
+      const statWomen = document.getElementById('statWomenCount');
+      if (statWomen && content.stats.womenCount) statWomen.textContent = content.stats.womenCount;
+
+      const statGmv = document.getElementById('statGmvCount');
+      if (statGmv && content.stats.gmvCount) statGmv.textContent = content.stats.gmvCount;
+    }
+  } catch (err) {
+    console.debug('Dynamic site content fallback to static:', err.message);
+  }
+}
 

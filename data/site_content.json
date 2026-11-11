@@ -1,0 +1,62 @@
+{
+  "branding": {
+    "siteTitle": "Ghana Local Markets",
+    "siteTagline": "One Platform. All Ghana Markets. Powered by ODWADINI Mpuntuo",
+    "logoUrl": "assets/images/logo.png",
+    "kicker": "A 360 Group Ltd Initiative • Workers' Day Edition"
+  },
+  "hero": {
+    "headline": "Connecting Ghana's <em>Local Markets</em> to Every Home & Business",
+    "lede": "Discover 400+ verified market stalls across 8 major commercial hubs. Order authentic textiles, farm-fresh produce, spices, shea butter, and traditional crafts with managed runner pickup and same-day delivery.",
+    "eventDate": "1st May 2026 • 6:00 AM – 6:00 PM",
+    "eventVenue": "Makola Market Complex, Accra",
+    "countdownDate": "2026-05-01T06:00:00+00:00",
+    "primaryCtaText": "Register Free to Attend",
+    "secondaryCtaText": "Partner With Us"
+  },
+  "contact": {
+    "whatsapp": "0204473577",
+    "phonePrimary": "0204473577",
+    "phoneSecondary": "054 765 2091",
+    "email": "info@ghanalocalmarkets.com",
+    "address": "Makola Central Operations Hub, Okaishie Lane, Accra, Ghana",
+    "hours": "Mon – Sat: 6:00 AM – 6:30 PM (Sun: 8:00 AM – 2:00 PM)"
+  },
+  "stats": {
+    "vendorsCount": "400+",
+    "vendorsLabel": "Verified Market Stalls",
+    "marketsCount": "8",
+    "marketsLabel": "Regional Commercial Hubs",
+    "womenCount": "10,000+",
+    "womenLabel": "Market Women Empowered",
+    "gmvCount": "GH₵ 2.5M+",
+    "gmvLabel": "Projected Annual GMV"
+  },
+  "heroSlides": [
+    {
+      "image": "assets/images/hero/makola_bustle.jpg",
+      "title": "Makola Market — Accra Commercial Epicenter & African Prints"
+    },
+    {
+      "image": "assets/images/hero/kejetia_market.jpg",
+      "title": "Kejetia Market — Kumasi Ultra-Modern Trading Complex & Stalls"
+    },
+    {
+      "image": "assets/images/hero/fresh_produce.jpg",
+      "title": "Techiman & Agbogbloshie — Farm-Fresh Commodities & Spices"
+    },
+    {
+      "image": "assets/images/hero/kente_heritage.jpg",
+      "title": "Bonwire & Ashanti — Handwoven Heritage Kente Textiles"
+    },
+    {
+      "image": "assets/images/hero/tamale_crafts.jpg",
+      "title": "Tamale Central Market — Authentic Northern Fugu & Shea"
+    },
+    {
+      "image": "assets/images/hero/takoradi_fisheries.jpg",
+      "title": "Takoradi Market Circle — Coastal Fisheries & Smoked Seafood"
+    }
+  ],
+  "updatedAt": "2026-11-11T14:03:54.598Z"
+}

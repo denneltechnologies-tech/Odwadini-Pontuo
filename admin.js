@@ -100,7 +100,13 @@ async function api(url, options = {}) {
 
 async function boot() {
   showDashboard();
-  await Promise.all([loadAll(), loadOrders()]);
+  await Promise.all([
+    loadAll(),
+    loadOrders(),
+    loadVendors(),
+    loadSiteContent(),
+    loadAdminGallery()
+  ]);
 
   // Background auto-refresh every 20 seconds
   if (pollTimer) clearInterval(pollTimer);
@@ -520,22 +526,25 @@ let ordersStats = {};
 let activeOrderStatus = 'all';
 
 function switchAdminTab(tabName) {
-  const btnOrders = $('tabBtnOrders');
-  const btnSubs = $('tabBtnSubmissions');
-  const viewOrders = $('adminViewOrders');
-  const viewSubs = $('adminViewSubmissions');
+  const tabs = ['orders', 'vendors', 'content', 'gallery', 'submissions'];
+  tabs.forEach(t => {
+    const btn = $(`tabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
+    const view = $(`adminView${t.charAt(0).toUpperCase() + t.slice(1)}`);
+    if (btn) btn.classList.toggle('active', t === tabName);
+    if (view) view.style.display = (t === tabName) ? 'block' : 'none';
+  });
 
   if (tabName === 'orders') {
-    if (btnOrders) btnOrders.classList.add('active');
-    if (btnSubs) btnSubs.classList.remove('active');
-    if (viewOrders) viewOrders.style.display = 'block';
-    if (viewSubs) viewSubs.style.display = 'none';
     renderOrdersTable();
-  } else {
-    if (btnOrders) btnOrders.classList.remove('active');
-    if (btnSubs) btnSubs.classList.add('active');
-    if (viewOrders) viewOrders.style.display = 'none';
-    if (viewSubs) viewSubs.style.display = 'block';
+  } else if (tabName === 'vendors') {
+    if (!vendorsList.length) loadVendors();
+    else renderVendorsTable();
+  } else if (tabName === 'content') {
+    loadSiteContent();
+  } else if (tabName === 'gallery') {
+    if (!galleryList.length) loadAdminGallery();
+    else renderAdminGalleryGrid();
+  } else if (tabName === 'submissions') {
     renderTable();
   }
 }
@@ -840,5 +849,971 @@ function openPickSlipModal(orderId) {
 
 function closePickSlipModal() {
   if ($('pickslipModalBackdrop')) $('pickslipModalBackdrop').style.display = 'none';
+}
+
+/* ==========================================================================
+   IMAGE UPLOAD & REMOVE HELPER (NO EXTERNAL URLS / REAL FILES ONLY)
+   ========================================================================== */
+
+async function uploadFileToServer(file) {
+  if (!file) throw new Error('No file selected');
+  if (file.size > 12 * 1024 * 1024) throw new Error('File exceeds 12MB limit');
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const base64Data = e.target.result;
+        const res = await api('/api/admin/upload', {
+          method: 'POST',
+          body: JSON.stringify({ filename: file.name, data: base64Data })
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || 'Upload failed');
+        resolve(json.url);
+      } catch (err) {
+        reject(err);
+      }
+    };
+    reader.onerror = () => reject(new Error('Failed to read image file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ==========================================================================
+   VENDORS & STALLS MANAGEMENT (FULL CRUD WITH REAL FILE UPLOADS)
+   ========================================================================== */
+
+let vendorsList = [];
+let activeVendorMarket = 'all';
+let activeVendorCategory = 'all';
+let vendorSearchQuery = '';
+let vendorCurrentPage = 1;
+const vendorPageSize = 25;
+let editingVendorId = null;
+let currentVendorCatalog = [];
+
+async function loadVendors(isSilent = false) {
+  try {
+    const res = await api('/api/admin/vendors');
+    const json = await res.json();
+    if (!json.ok) return;
+
+    vendorsList = json.vendors || [];
+    
+    // Update stats counters
+    const badge = $('vendorsCountBadge');
+    if (badge) badge.textContent = vendorsList.length;
+
+    const stTotal = $('vStatTotal');
+    if (stTotal) stTotal.textContent = vendorsList.length;
+
+    const stVer = $('vStatVerified');
+    if (stVer) stVer.textContent = vendorsList.filter(v => v.verified).length;
+
+    const stCat = $('vStatCatalogItems');
+    if (stCat) {
+      const itemsCount = vendorsList.reduce((sum, v) => sum + (v.catalog?.length || 0), 0);
+      stCat.textContent = itemsCount > 0 ? itemsCount.toLocaleString() : '1,200+';
+    }
+
+    renderVendorsTable();
+    if (!isSilent) toast('Market vendors synchronized', false, 'gold');
+  } catch (err) {
+    if (err.message !== 'Session expired' && !isSilent) {
+      toast('Failed to load vendors: ' + err.message, true);
+    }
+  }
+}
+
+function filterVendorsByMarket(market, btn) {
+  activeVendorMarket = market;
+  const container = $('vendorMarketChips');
+  if (container) {
+    container.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+  }
+  vendorCurrentPage = 1;
+  renderVendorsTable();
+}
+
+function filterVendorsByCategory(cat) {
+  activeVendorCategory = cat;
+  vendorCurrentPage = 1;
+  renderVendorsTable();
+}
+
+function handleVendorSearch(query) {
+  vendorSearchQuery = (query || '').toLowerCase().trim();
+  vendorCurrentPage = 1;
+  renderVendorsTable();
+}
+
+function filteredVendorsList() {
+  return vendorsList.filter(v => {
+    // Market filter
+    if (activeVendorMarket !== 'all') {
+      const vMarket = (v.market || '').toLowerCase();
+      if (vMarket !== activeVendorMarket.toLowerCase()) return false;
+    }
+
+    // Category filter
+    if (activeVendorCategory !== 'all') {
+      const vCat = (v.category || '').toLowerCase();
+      const vCatName = (v.categoryName || '').toLowerCase();
+      const targetCat = activeVendorCategory.toLowerCase();
+      if (!vCat.includes(targetCat) && !vCatName.includes(targetCat)) return false;
+    }
+
+    // Search query
+    if (vendorSearchQuery) {
+      const hay = [
+        v.name,
+        v.contactPerson,
+        v.location,
+        v.marketName,
+        v.product,
+        v.phone,
+        v.altPhone,
+        v.categoryName
+      ].filter(Boolean).join(' ').toLowerCase();
+
+      if (!hay.includes(vendorSearchQuery)) return false;
+    }
+
+    return true;
+  });
+}
+
+function renderVendorsTable() {
+  const tbody = $('vendorsTableBody');
+  const emptyState = $('vendorsEmptyState');
+  const pagination = $('vendorsPagination');
+  if (!tbody) return;
+
+  const filtered = filteredVendorsList();
+  tbody.innerHTML = '';
+
+  if (!filtered.length) {
+    if (emptyState) emptyState.style.display = 'block';
+    if (pagination) pagination.innerHTML = '';
+    return;
+  }
+  if (emptyState) emptyState.style.display = 'none';
+
+  // Pagination slice
+  const totalPages = Math.ceil(filtered.length / vendorPageSize);
+  if (vendorCurrentPage > totalPages) vendorCurrentPage = totalPages || 1;
+  const startIdx = (vendorCurrentPage - 1) * vendorPageSize;
+  const pageItems = filtered.slice(startIdx, startIdx + vendorPageSize);
+
+  for (const v of pageItems) {
+    const tr = document.createElement('tr');
+
+    const cleanP = cleanPhoneForWhatsApp(v.phone);
+    const waUrl = v.whatsappUrl || (cleanP ? `https://wa.me/${cleanP}` : '#');
+    const photoSrc = v.image || 'assets/images/products/produce_fresh_tomatoes.jpg';
+    const logoSrc = v.logo || 'assets/images/logo.png';
+    const catalogCount = Array.isArray(v.catalog) ? v.catalog.length : 0;
+
+    tr.innerHTML = `
+      <td>
+        <div class="admin-vendor-cell">
+          <div class="admin-vendor-thumb-wrap">
+            <img src="${photoSrc}" alt="${esc(v.name)}" class="admin-vendor-thumb" loading="lazy" onerror="this.src='assets/images/products/produce_fresh_tomatoes.jpg'">
+            <img src="${logoSrc}" alt="${esc(v.name)} Logo" class="admin-vendor-logo-thumb" loading="lazy" onerror="this.style.display='none'">
+          </div>
+          <div class="admin-vendor-info">
+            <div class="admin-vendor-name">
+              ${esc(v.name)}
+              ${v.verified ? `<span class="badge-verified-sm" title="Verified Trader Stall">&#10003;</span>` : ''}
+            </div>
+            <span class="admin-cat-pill">${esc(v.categoryName || v.category || 'General')}</span>
+          </div>
+        </div>
+      </td>
+      <td>
+        <div style="font-weight:700; color:var(--green-rich); font-size:0.85rem;">${esc(v.marketName || v.market)}</div>
+        <div class="admin-stall-pill"><i class="fa fa-map-marker-alt" style="color:var(--gold-deep);"></i> ${esc(v.location || 'Central Lane')}</div>
+      </td>
+      <td>
+        <div style="font-weight:700; font-size:0.85rem; color:var(--ink-primary);">${esc(v.contactPerson || v.name)}</div>
+        <div class="admin-phone-row">
+          <a href="tel:${esc(v.phone)}" class="admin-phone-link">📞 ${esc(v.phone)}</a>
+          ${v.altPhone ? `<span style="color:var(--ink-muted); font-size:0.75rem;">Alt: ${esc(v.altPhone)}</span>` : ''}
+        </div>
+      </td>
+      <td>
+        ${cleanP ? `
+          <a href="${waUrl}" target="_blank" class="btn-wa" style="padding:0.35rem 0.65rem; font-size:0.75rem; text-decoration:none;" title="Chat with trader on WhatsApp">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" style="vertical-align:middle; margin-right:3px;"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2z"/></svg>
+            Chat Trader
+          </a>
+        ` : '<span style="color:var(--ink-muted); font-size:0.75rem;">No WhatsApp</span>'}
+      </td>
+      <td>
+        <div style="font-weight:700; font-size:0.85rem; color:var(--ink-primary);">${esc(v.product || 'Standard Goods')}</div>
+        <div style="font-size:0.8rem; color:var(--green-rich); font-weight:700;">
+          ${esc(v.price || 'GH₵ ' + (v.rawPrice || 0))} 
+          <span style="font-weight:normal; font-size:0.72rem; color:var(--ink-muted);">(${esc(v.unit || 'piece')})</span>
+        </div>
+        <div style="font-size:0.72rem; color:var(--ink-muted); margin-top:2px;">
+          📚 ${catalogCount} Catalog Product${catalogCount !== 1 ? 's' : ''}
+        </div>
+      </td>
+      <td style="text-align:right;">
+        <div class="row-actions">
+          <button class="icon-btn primary" onclick="openVendorModal('${esc(v.id)}')" title="Edit Vendor, Contact & Images">Edit</button>
+          <button class="icon-btn danger" onclick="deleteVendor('${esc(v.id)}')" title="Delete Vendor">Del</button>
+        </div>
+      </td>
+    `;
+
+    tbody.appendChild(tr);
+  }
+
+  // Render pagination bar
+  if (pagination) {
+    pagination.innerHTML = `
+      <div>Showing <strong>${startIdx + 1}–${Math.min(startIdx + vendorPageSize, filtered.length)}</strong> of <strong>${filtered.length}</strong> vendors</div>
+      <div class="pagination-controls">
+        <button class="btn-sm btn-outline" onclick="changeVendorPage(-1)" ${vendorCurrentPage <= 1 ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}>&larr; Prev</button>
+        <span style="font-weight:700; padding:0 0.5rem;">Page ${vendorCurrentPage} of ${totalPages || 1}</span>
+        <button class="btn-sm btn-outline" onclick="changeVendorPage(1)" ${vendorCurrentPage >= totalPages ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}>Next &rarr;</button>
+      </div>
+    `;
+  }
+}
+
+function changeVendorPage(delta) {
+  vendorCurrentPage += delta;
+  renderVendorsTable();
+  const tableWrap = document.querySelector('#adminViewVendors .table-wrap');
+  if (tableWrap) tableWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ----------------- Vendor Modal (Add/Edit) ----------------- */
+
+function openVendorModal(vId = null) {
+  editingVendorId = vId;
+  const modal = $('vendorModalBackdrop');
+  if (!modal) return;
+
+  if (vId) {
+    const v = vendorsList.find(x => x.id === vId);
+    if (!v) return;
+
+    $('vmBadgeId').textContent = v.id;
+    $('vmTitle').textContent = `Edit Vendor: ${v.name}`;
+    $('vName').value = v.name || '';
+    $('vMarket').value = (v.market || 'makola').toLowerCase();
+    $('vMarketName').value = v.marketName || 'Makola Market (Accra)';
+    $('vLocation').value = v.location || '';
+    $('vCategory').value = (v.category || 'produce').toLowerCase();
+    $('vCategoryName').value = v.categoryName || 'Fresh Produce';
+    $('vEstablished').value = v.established || '';
+    $('vVerified').checked = v.verified !== false;
+    $('vContactPerson').value = v.contactPerson || '';
+    $('vPhone').value = v.phone || '';
+    $('vAltPhone').value = v.altPhone || '';
+    $('vHours').value = v.hours || '';
+    $('vDeliveryOptions').value = v.deliveryOptions || '';
+    $('vProduct').value = v.product || '';
+    $('vRawPrice').value = v.rawPrice || '';
+    $('vUnit').value = v.unit || '';
+    $('vDescription').value = v.description || '';
+
+    // Images
+    const pUrl = v.image || 'assets/images/products/produce_fresh_tomatoes.jpg';
+    $('vPhotoPreview').src = pUrl;
+    $('vPhotoUrl').value = pUrl;
+
+    const lUrl = v.logo || 'assets/images/logo.png';
+    $('vLogoPreview').src = lUrl;
+    $('vLogoUrl').value = lUrl;
+
+    currentVendorCatalog = JSON.parse(JSON.stringify(v.catalog || []));
+  } else {
+    $('vmBadgeId').textContent = 'NEW VENDOR';
+    $('vmTitle').textContent = 'Add New Market Vendor';
+    $('vendorEditForm').reset();
+    $('vMarketName').value = 'Makola Market (Accra)';
+    $('vCategoryName').value = 'Fresh Produce';
+    $('vVerified').checked = true;
+
+    $('vPhotoPreview').src = 'assets/images/products/produce_fresh_tomatoes.jpg';
+    $('vPhotoUrl').value = 'assets/images/products/produce_fresh_tomatoes.jpg';
+
+    $('vLogoPreview').src = 'assets/images/logo.png';
+    $('vLogoUrl').value = 'assets/images/logo.png';
+
+    currentVendorCatalog = [
+      {
+        name: 'Standard Stall Item',
+        price: 'GH₵ 50',
+        unit: 'per piece',
+        image: 'assets/images/products/produce_fresh_tomatoes.jpg',
+        status: 'In Stock • Stall Verified'
+      }
+    ];
+  }
+
+  renderCatalogRows();
+  modal.style.display = 'flex';
+}
+
+function closeVendorModal() {
+  const modal = $('vendorModalBackdrop');
+  if (modal) modal.style.display = 'none';
+  editingVendorId = null;
+}
+
+function updateMarketNameFromKey(key) {
+  const map = {
+    'makola': 'Makola Market (Accra)',
+    'kejetia': 'Kejetia Market (Kumasi)',
+    'kaneshie': 'Kaneshie Market Complex (Accra)',
+    'takoradi': 'Takoradi Market Circle (Takoradi)',
+    'tamale': 'Tamale Central Market (Tamale)',
+    'agbogbloshie': 'Agbogbloshie Market (Accra)',
+    'techiman': 'Techiman Central Market (Techiman)',
+    'kotokuraba': 'Kotokuraba Market (Cape Coast)'
+  };
+  if ($('vMarketName')) $('vMarketName').value = map[key] || (key.toUpperCase() + ' Market');
+}
+
+function updateCategoryNameFromKey(key) {
+  const map = {
+    'fabric': 'Fabrics & Prints',
+    'produce': 'Fresh Produce',
+    'grain': 'Grains & Flour',
+    'craft': 'Traditional Crafts',
+    'spices': 'Spices & Seasoning',
+    'oil': 'Cooking Oils',
+    'fish': 'Fish & Seafood',
+    'cosmetic': 'Cosmetics & Beauty',
+    'smock': 'Traditional Smocks'
+  };
+  if ($('vCategoryName')) $('vCategoryName').value = map[key] || 'General Merchandise';
+}
+
+/* ----------------- Vendor Photo & Logo Uploads ----------------- */
+
+async function uploadVendorPhoto(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+
+  try {
+    toast('Uploading vendor photo...', false);
+    const url = await uploadFileToServer(file);
+    $('vPhotoPreview').src = url;
+    $('vPhotoUrl').value = url;
+    toast('✓ Vendor photo uploaded successfully!', false, 'gold');
+  } catch (err) {
+    toast('Photo upload error: ' + err.message, true);
+  } finally {
+    input.value = '';
+  }
+}
+
+function removeVendorPhoto() {
+  $('vPhotoPreview').src = 'assets/images/products/produce_fresh_tomatoes.jpg';
+  $('vPhotoUrl').value = 'assets/images/products/produce_fresh_tomatoes.jpg';
+  toast('Vendor photo reset to default', false);
+}
+
+async function uploadVendorLogo(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+
+  try {
+    toast('Uploading vendor logo...', false);
+    const url = await uploadFileToServer(file);
+    $('vLogoPreview').src = url;
+    $('vLogoUrl').value = url;
+    toast('✓ Vendor logo emblem uploaded!', false, 'gold');
+  } catch (err) {
+    toast('Logo upload error: ' + err.message, true);
+  } finally {
+    input.value = '';
+  }
+}
+
+function removeVendorLogo() {
+  $('vLogoPreview').src = 'assets/images/logo.png';
+  $('vLogoUrl').value = 'assets/images/logo.png';
+  toast('Vendor logo reset to default', false);
+}
+
+/* ----------------- Vendor Catalog Items (With Image Uploads) ----------------- */
+
+function renderCatalogRows() {
+  const container = $('vCatalogContainer');
+  if (!container) return;
+
+  if (!currentVendorCatalog.length) {
+    container.innerHTML = `
+      <div style="padding:1rem; text-align:center; color:var(--ink-muted); font-size:0.85rem; border:1px dashed var(--line); border-radius:8px;">
+        No catalog items yet. Click "+ Add Product to Catalog" above to add products.
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = currentVendorCatalog.map((it, idx) => `
+    <div class="vmodal-catalog-row">
+      <div class="vmodal-catalog-thumb-box">
+        <img src="${it.image || 'assets/images/products/produce_fresh_tomatoes.jpg'}" id="catPreview_${idx}" alt="${esc(it.name || 'Catalog Item')}">
+      </div>
+      <div>
+        <input type="text" class="cms-input" style="padding:0.45rem 0.6rem; font-size:0.82rem;" placeholder="Product Name (e.g. 5kg Derma Tomatoes)" value="${esc(it.name || '')}" onchange="updateCatalogItem(${idx}, 'name', this.value)" required>
+      </div>
+      <div>
+        <input type="text" class="cms-input" style="padding:0.45rem 0.6rem; font-size:0.82rem;" placeholder="Price (e.g. GH₵ 75)" value="${esc(it.price || '')}" onchange="updateCatalogItem(${idx}, 'price', this.value)">
+      </div>
+      <div>
+        <input type="text" class="cms-input" style="padding:0.45rem 0.6rem; font-size:0.82rem;" placeholder="Unit (e.g. per crate)" value="${esc(it.unit || '')}" onchange="updateCatalogItem(${idx}, 'unit', this.value)">
+      </div>
+      <div style="display:flex; align-items:center; gap:0.4rem;">
+        <input type="file" id="catFileInput_${idx}" accept="image/*" style="display:none;" onchange="uploadCatalogPhoto(${idx}, this)">
+        <button type="button" class="btn-sm btn-outline" onclick="$('catFileInput_${idx}').click()" title="Upload actual image file for this product">
+          Image
+        </button>
+        <button type="button" class="icon-btn danger" onclick="removeCatalogRow(${idx})" title="Delete Product">&times;</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addCatalogRow() {
+  currentVendorCatalog.push({
+    name: '',
+    price: '',
+    unit: 'per piece',
+    image: 'assets/images/products/produce_fresh_tomatoes.jpg',
+    status: 'In Stock • Stall Verified'
+  });
+  renderCatalogRows();
+}
+
+function updateCatalogItem(idx, field, val) {
+  if (currentVendorCatalog[idx]) {
+    currentVendorCatalog[idx][field] = val;
+  }
+}
+
+async function uploadCatalogPhoto(idx, input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+
+  try {
+    toast(`Uploading photo for product #${idx + 1}...`, false);
+    const url = await uploadFileToServer(file);
+    if (currentVendorCatalog[idx]) {
+      currentVendorCatalog[idx].image = url;
+    }
+    const preview = $(`catPreview_${idx}`);
+    if (preview) preview.src = url;
+    toast(`✓ Product #${idx + 1} photo uploaded!`, false, 'gold');
+  } catch (err) {
+    toast('Error uploading catalog image: ' + err.message, true);
+  } finally {
+    input.value = '';
+  }
+}
+
+function removeCatalogRow(idx) {
+  currentVendorCatalog.splice(idx, 1);
+  renderCatalogRows();
+}
+
+/* ----------------- Vendor Form Submit ----------------- */
+
+async function handleVendorFormSubmit(e) {
+  e.preventDefault();
+  const btn = $('btnSaveVendor');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Saving Vendor...';
+  }
+
+  try {
+    const rawP = parseFloat($('vRawPrice').value) || 0;
+    const vendorPayload = {
+      name: $('vName').value.trim(),
+      market: $('vMarket').value,
+      marketName: $('vMarketName').value,
+      location: $('vLocation').value.trim(),
+      category: $('vCategory').value,
+      categoryName: $('vCategoryName').value,
+      established: $('vEstablished').value.trim(),
+      verified: $('vVerified').checked,
+      contactPerson: $('vContactPerson').value.trim(),
+      phone: $('vPhone').value.trim(),
+      altPhone: $('vAltPhone').value.trim(),
+      hours: $('vHours').value.trim(),
+      deliveryOptions: $('vDeliveryOptions').value.trim(),
+      product: $('vProduct').value.trim(),
+      price: `GH₵ ${rawP}`,
+      rawPrice: rawP,
+      unit: $('vUnit').value.trim() || 'per piece',
+      description: $('vDescription').value.trim(),
+      image: $('vPhotoUrl').value,
+      logo: $('vLogoUrl').value,
+      catalog: currentVendorCatalog
+    };
+
+    let res;
+    if (editingVendorId) {
+      res = await api(`/api/admin/vendors/${editingVendorId}`, {
+        method: 'PUT',
+        body: JSON.stringify(vendorPayload)
+      });
+    } else {
+      res = await api('/api/admin/vendors', {
+        method: 'POST',
+        body: JSON.stringify(vendorPayload)
+      });
+    }
+
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Failed to save vendor');
+
+    toast(editingVendorId ? '✓ Vendor updated successfully!' : '✓ New vendor added successfully!', false, 'gold');
+    closeVendorModal();
+    await loadVendors(true);
+  } catch (err) {
+    toast('Error saving vendor: ' + err.message, true);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Save Vendor Details';
+    }
+  }
+}
+
+async function deleteVendor(vId) {
+  const v = vendorsList.find(x => x.id === vId);
+  const name = v?.name || vId;
+  if (!confirm(`Are you sure you want to permanently delete vendor "${name}"?\nThis will remove their stall and catalog from the marketplace.`)) {
+    return;
+  }
+
+  try {
+    const res = await api(`/api/admin/vendors/${vId}`, { method: 'DELETE' });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Failed to delete vendor');
+
+    toast(`✓ Vendor "${name}" deleted.`, false);
+    await loadVendors(true);
+  } catch (err) {
+    toast('Delete failed: ' + err.message, true);
+  }
+}
+
+/* ==========================================================================
+   WEBSITE CONTENT CMS MANAGEMENT (HERO, CONTACT, LOGO, STATS, SLIDES)
+   ========================================================================== */
+
+let siteContentData = null;
+
+async function loadSiteContent() {
+  try {
+    const res = await api('/api/admin/content');
+    const json = await res.json();
+    if (!json.ok) return;
+
+    siteContentData = json.content || {};
+
+    // Branding
+    if ($('cmsSiteTitle')) $('cmsSiteTitle').value = siteContentData.branding?.siteTitle || '';
+    if ($('cmsSiteKicker')) $('cmsSiteKicker').value = siteContentData.branding?.kicker || '';
+    if ($('cmsSiteTagline')) $('cmsSiteTagline').value = siteContentData.branding?.siteTagline || '';
+    const logoUrl = siteContentData.branding?.logoUrl || 'assets/images/logo.png';
+    if ($('cmsLogoPreview')) $('cmsLogoPreview').src = logoUrl;
+    if ($('cmsLogoUrl')) $('cmsLogoUrl').value = logoUrl;
+
+    // Contact
+    if ($('cmsContactWa')) $('cmsContactWa').value = siteContentData.contact?.whatsapp || '';
+    if ($('cmsContactPhonePrimary')) $('cmsContactPhonePrimary').value = siteContentData.contact?.phonePrimary || '';
+    if ($('cmsContactPhoneSecondary')) $('cmsContactPhoneSecondary').value = siteContentData.contact?.phoneSecondary || '';
+    if ($('cmsContactEmail')) $('cmsContactEmail').value = siteContentData.contact?.email || '';
+    if ($('cmsContactAddress')) $('cmsContactAddress').value = siteContentData.contact?.address || '';
+    if ($('cmsContactHours')) $('cmsContactHours').value = siteContentData.contact?.hours || '';
+
+    // Hero
+    if ($('cmsHeroHeadline')) $('cmsHeroHeadline').value = siteContentData.hero?.headline || '';
+    if ($('cmsHeroLede')) $('cmsHeroLede').value = siteContentData.hero?.lede || '';
+    if ($('cmsHeroEventDate')) $('cmsHeroEventDate').value = siteContentData.hero?.eventDate || '';
+    if ($('cmsHeroEventVenue')) $('cmsHeroEventVenue').value = siteContentData.hero?.eventVenue || '';
+    if ($('cmsHeroCtaPrimary')) $('cmsHeroCtaPrimary').value = siteContentData.hero?.primaryCtaText || '';
+    if ($('cmsHeroCtaSecondary')) $('cmsHeroCtaSecondary').value = siteContentData.hero?.secondaryCtaText || '';
+
+    // Stats
+    if ($('cmsStatVendors')) $('cmsStatVendors').value = siteContentData.stats?.vendorsCount || '';
+    if ($('cmsStatVendorsLabel')) $('cmsStatVendorsLabel').value = siteContentData.stats?.vendorsLabel || '';
+    if ($('cmsStatMarkets')) $('cmsStatMarkets').value = siteContentData.stats?.marketsCount || '';
+    if ($('cmsStatMarketsLabel')) $('cmsStatMarketsLabel').value = siteContentData.stats?.marketsLabel || '';
+    if ($('cmsStatWomen')) $('cmsStatWomen').value = siteContentData.stats?.womenCount || '';
+    if ($('cmsStatWomenLabel')) $('cmsStatWomenLabel').value = siteContentData.stats?.womenLabel || '';
+    if ($('cmsStatGmv')) $('cmsStatGmv').value = siteContentData.stats?.gmvCount || '';
+    if ($('cmsStatGmvLabel')) $('cmsStatGmvLabel').value = siteContentData.stats?.gmvLabel || '';
+
+    renderHeroSlidesManager();
+  } catch (err) {
+    if (err.message !== 'Session expired') toast('Failed to load website content: ' + err.message, true);
+  }
+}
+
+async function uploadCmsLogo(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+
+  try {
+    toast('Uploading new logo image...', false);
+    const url = await uploadFileToServer(file);
+    if ($('cmsLogoPreview')) $('cmsLogoPreview').src = url;
+    if ($('cmsLogoUrl')) $('cmsLogoUrl').value = url;
+    toast('✓ Logo image uploaded! Remember to click "Save All Website Changes".', false, 'gold');
+  } catch (err) {
+    toast('Logo upload error: ' + err.message, true);
+  } finally {
+    input.value = '';
+  }
+}
+
+function removeCmsLogo() {
+  if ($('cmsLogoPreview')) $('cmsLogoPreview').src = 'assets/images/logo.png';
+  if ($('cmsLogoUrl')) $('cmsLogoUrl').value = 'assets/images/logo.png';
+  toast('Logo reset to default', false);
+}
+
+/* ----------------- Hero Carousel Slides Manager ----------------- */
+
+function renderHeroSlidesManager() {
+  const container = $('cmsHeroSlidesContainer');
+  if (!container || !siteContentData) return;
+
+  const slides = siteContentData.heroSlides || [];
+  if (!slides.length) {
+    container.innerHTML = '<p style="color:var(--ink-muted); font-size:0.85rem;">No hero carousel slides configured. Add one below.</p>';
+    return;
+  }
+
+  container.innerHTML = slides.map((s, idx) => `
+    <div class="hero-slide-item">
+      <div class="hero-slide-thumb-wrap">
+        <img src="${s.image}" id="slideThumb_${idx}" alt="${esc(s.title)}" onerror="this.src='assets/images/hero/makola_bustle.jpg'">
+      </div>
+      <div class="hero-slide-details">
+        <input type="text" class="cms-input" style="font-size:0.82rem;" value="${esc(s.title || '')}" onchange="updateHeroSlideTitle(${idx}, this.value)" placeholder="Slide Caption / Title">
+        <div class="hero-slide-actions">
+          <input type="file" id="slideFile_${idx}" accept="image/*" style="display:none;" onchange="changeHeroSlideImage(${idx}, this)">
+          <button type="button" class="btn-sm btn-outline" onclick="$('slideFile_${idx}').click()">Change Photo</button>
+          <button type="button" class="btn-sm btn-danger-outline" onclick="removeHeroSlide(${idx})">Delete Slide</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateHeroSlideTitle(idx, val) {
+  if (siteContentData?.heroSlides?.[idx]) {
+    siteContentData.heroSlides[idx].title = val;
+  }
+}
+
+async function changeHeroSlideImage(idx, input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+
+  try {
+    toast(`Uploading new photo for slide #${idx + 1}...`, false);
+    const url = await uploadFileToServer(file);
+    if (siteContentData?.heroSlides?.[idx]) {
+      siteContentData.heroSlides[idx].image = url;
+    }
+    const img = $(`slideThumb_${idx}`);
+    if (img) img.src = url;
+    toast(`✓ Slide #${idx + 1} photo updated!`, false, 'gold');
+  } catch (err) {
+    toast('Error uploading slide photo: ' + err.message, true);
+  } finally {
+    input.value = '';
+  }
+}
+
+function removeHeroSlide(idx) {
+  if (!confirm(`Are you sure you want to remove slide #${idx + 1}?`)) return;
+  if (siteContentData?.heroSlides) {
+    siteContentData.heroSlides.splice(idx, 1);
+    renderHeroSlidesManager();
+    toast('Slide removed from carousel list', false);
+  }
+}
+
+async function previewNewSlideImage(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+
+  try {
+    toast('Uploading new slide photo...', false);
+    const url = await uploadFileToServer(file);
+    if ($('newSlidePreview')) $('newSlidePreview').src = url;
+    if ($('newSlideUrl')) $('newSlideUrl').value = url;
+    toast('✓ Slide photo ready! Add title and click "Add Slide to Carousel".', false, 'gold');
+  } catch (err) {
+    toast('Error: ' + err.message, true);
+  }
+}
+
+function addNewHeroSlide() {
+  const title = ($('newSlideTitle')?.value || '').trim();
+  const url = $('newSlideUrl')?.value;
+
+  if (!url) {
+    toast('Please upload a slide photo first.', true);
+    return;
+  }
+
+  if (!siteContentData.heroSlides) siteContentData.heroSlides = [];
+  siteContentData.heroSlides.push({
+    image: url,
+    title: title || 'Ghana Local Markets — Commercial Epicenter'
+  });
+
+  renderHeroSlidesManager();
+  if ($('newSlideTitle')) $('newSlideTitle').value = '';
+  if ($('newSlideUrl')) $('newSlideUrl').value = '';
+  if ($('newSlidePreview')) $('newSlidePreview').src = 'assets/images/hero/makola_bustle.jpg';
+  toast('✓ New slide added to carousel! Click "Save All Website Changes" to publish.', false, 'gold');
+}
+
+async function saveSiteContentForm() {
+  const btn = $('btnSaveCmsTop');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Saving Changes...';
+  }
+
+  try {
+    const payload = {
+      branding: {
+        siteTitle: $('cmsSiteTitle')?.value.trim() || 'Ghana Local Markets',
+        kicker: $('cmsSiteKicker')?.value.trim() || '',
+        siteTagline: $('cmsSiteTagline')?.value.trim() || '',
+        logoUrl: $('cmsLogoUrl')?.value || 'assets/images/logo.png'
+      },
+      contact: {
+        whatsapp: $('cmsContactWa')?.value.trim() || '0204473577',
+        phonePrimary: $('cmsContactPhonePrimary')?.value.trim() || '0204473577',
+        phoneSecondary: $('cmsContactPhoneSecondary')?.value.trim() || '054 765 2091',
+        email: $('cmsContactEmail')?.value.trim() || 'info@ghanalocalmarkets.com',
+        address: $('cmsContactAddress')?.value.trim() || 'Makola Central Operations Hub, Okaishie Lane, Accra',
+        hours: $('cmsContactHours')?.value.trim() || 'Mon – Sat: 6:00 AM – 6:30 PM'
+      },
+      hero: {
+        headline: $('cmsHeroHeadline')?.value.trim() || '',
+        lede: $('cmsHeroLede')?.value.trim() || '',
+        eventDate: $('cmsHeroEventDate')?.value.trim() || '',
+        eventVenue: $('cmsHeroEventVenue')?.value.trim() || '',
+        primaryCtaText: $('cmsHeroCtaPrimary')?.value.trim() || 'Register Free to Attend',
+        secondaryCtaText: $('cmsHeroCtaSecondary')?.value.trim() || 'Partner With Us'
+      },
+      stats: {
+        vendorsCount: $('cmsStatVendors')?.value.trim() || '400+',
+        vendorsLabel: $('cmsStatVendorsLabel')?.value.trim() || 'Verified Market Stalls',
+        marketsCount: $('cmsStatMarkets')?.value.trim() || '8',
+        marketsLabel: $('cmsStatMarketsLabel')?.value.trim() || 'Regional Commercial Hubs',
+        womenCount: $('cmsStatWomen')?.value.trim() || '10,000+',
+        womenLabel: $('cmsStatWomenLabel')?.value.trim() || 'Market Women Empowered',
+        gmvCount: $('cmsStatGmv')?.value.trim() || 'GH₵ 2.5M+',
+        gmvLabel: $('cmsStatGmvLabel')?.value.trim() || 'Projected Annual GMV'
+      },
+      heroSlides: siteContentData?.heroSlides || []
+    };
+
+    const res = await api('/api/admin/content', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Failed to save content');
+
+    siteContentData = json.content;
+    toast('✓ All website information and images saved successfully!', false, 'gold');
+  } catch (err) {
+    toast('Save error: ' + err.message, true);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Save All Website Changes';
+    }
+  }
+}
+
+/* ==========================================================================
+   MEDIA & PHOTO GALLERY MANAGEMENT (ADD/REMOVE IMAGES)
+   ========================================================================== */
+
+let galleryList = [];
+let activeGalleryCategory = 'all';
+let gallerySearchQuery = '';
+
+async function loadAdminGallery() {
+  try {
+    const res = await api('/api/admin/gallery');
+    const json = await res.json();
+    if (!json.ok) return;
+
+    galleryList = json.gallery || [];
+    const countEl = $('galleryTotalCount');
+    if (countEl) countEl.textContent = `Total: ${galleryList.length} Photos`;
+
+    const badge = $('galleryCountBadge');
+    if (badge) badge.textContent = galleryList.length;
+
+    renderAdminGalleryGrid();
+  } catch (err) {
+    if (err.message !== 'Session expired') toast('Failed to load gallery: ' + err.message, true);
+  }
+}
+
+function filterGalleryByCategory(cat, btn) {
+  activeGalleryCategory = cat;
+  const wrap = $('galleryCategoryChips');
+  if (wrap) {
+    wrap.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+  }
+  renderAdminGalleryGrid();
+}
+
+function handleGallerySearch(query) {
+  gallerySearchQuery = (query || '').toLowerCase().trim();
+  renderAdminGalleryGrid();
+}
+
+function filteredGalleryList() {
+  return galleryList.filter(g => {
+    if (activeGalleryCategory !== 'all') {
+      if ((g.category || '').toLowerCase() !== activeGalleryCategory.toLowerCase()) return false;
+    }
+    if (gallerySearchQuery) {
+      const hay = [g.title, g.caption, g.category, g.year].filter(Boolean).join(' ').toLowerCase();
+      if (!hay.includes(gallerySearchQuery)) return false;
+    }
+    return true;
+  });
+}
+
+function renderAdminGalleryGrid() {
+  const container = $('adminGalleryGrid');
+  if (!container) return;
+
+  const filtered = filteredGalleryList();
+  if (!filtered.length) {
+    container.innerHTML = `
+      <div style="grid-column:1/-1; padding:2rem; text-align:center; color:var(--ink-muted);">
+        No photos found matching your search.
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = filtered.map(g => `
+    <div class="admin-gallery-card">
+      <div class="admin-gallery-thumb-wrap">
+        <img src="${g.src}" alt="${esc(g.title)}" loading="lazy" onerror="this.src='assets/images/celebration.jpg'">
+      </div>
+      <div class="admin-gallery-meta">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="admin-cat-pill">${esc(g.category || 'Event')}</span>
+          <span style="font-size:0.75rem; font-weight:700; color:var(--gold-deep);">${esc(g.year || '2026')}</span>
+        </div>
+        <div class="admin-gallery-title" title="${esc(g.title)}">${esc(g.title)}</div>
+        <div class="admin-gallery-card-foot">
+          <span style="font-size:0.72rem; color:var(--ink-faint); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:130px;" title="${esc(g.src)}">${esc(g.src)}</span>
+          <button class="icon-btn danger" onclick="deleteGalleryPhoto('${esc(g.id)}')" title="Delete Photo from Gallery">&times; Del</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function previewGalleryUpload(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    if ($('galNewPreview')) $('galNewPreview').src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function handleGalleryPhotoUpload(e) {
+  e.preventDefault();
+  const fileInput = $('galNewFileInput');
+  const file = fileInput?.files?.[0];
+  if (!file) {
+    toast('Please select an image file to upload', true);
+    return;
+  }
+
+  const btn = $('btnUploadGallery');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Uploading Photo...';
+  }
+
+  try {
+    toast('Uploading photo to server...', false);
+    const url = await uploadFileToServer(file);
+
+    const payload = {
+      src: url,
+      title: $('galNewTitle').value.trim(),
+      category: $('galNewCategory').value,
+      year: $('galNewYear').value.trim() || '2026',
+      caption: $('galNewCaption').value.trim()
+    };
+
+    const res = await api('/api/admin/gallery', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Failed to add photo');
+
+    toast('✓ Photo uploaded and added to gallery!', false, 'gold');
+    $('galleryUploadForm').reset();
+    if ($('galNewPreview')) $('galNewPreview').src = 'assets/images/celebration.jpg';
+    await loadAdminGallery();
+  } catch (err) {
+    toast('Gallery upload error: ' + err.message, true);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Upload Photo to Gallery';
+    }
+  }
+}
+
+async function deleteGalleryPhoto(id) {
+  const item = galleryList.find(x => String(x.id) === String(id));
+  const title = item?.title || 'this photo';
+  if (!confirm(`Are you sure you want to delete "${title}" from the gallery?`)) return;
+
+  try {
+    const res = await api(`/api/admin/gallery/${id}`, { method: 'DELETE' });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Failed to delete photo');
+
+    toast('✓ Photo deleted from gallery.', false);
+    await loadAdminGallery();
+  } catch (err) {
+    toast('Error deleting photo: ' + err.message, true);
+  }
 }
 

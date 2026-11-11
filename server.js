@@ -50,11 +50,26 @@ const VALID_STATUSES = ['new', 'in-review', 'approved', 'closed'];
 /* ----------------------------- Storage Layer ----------------------------- */
 
 const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
+const VENDORS_FILE = path.join(PUBLIC_DIR, 'assets', 'data', 'market_vendors.json');
+const GALLERY_FILE = path.join(PUBLIC_DIR, 'assets', 'data', 'gallery.json');
+const CONTENT_FILE = path.join(DATA_DIR, 'site_content.json');
+const UPLOADS_DIR = path.join(PUBLIC_DIR, 'assets', 'images', 'uploads');
+
+if (!fs.existsSync(UPLOADS_DIR)) {
+  try { fs.mkdirSync(UPLOADS_DIR, { recursive: true }); } catch (e) {}
+}
 
 let submissions = [];
 let orders = [];
+let vendors = [];
+let gallery = [];
+let siteContent = null;
+
 let writeQueue = Promise.resolve();
 let ordersWriteQueue = Promise.resolve();
+let vendorsWriteQueue = Promise.resolve();
+let galleryWriteQueue = Promise.resolve();
+let contentWriteQueue = Promise.resolve();
 
 function loadStore() {
   try {
@@ -86,6 +101,92 @@ function loadOrdersStore() {
   }
 }
 
+function loadVendorsStore() {
+  try {
+    if (fs.existsSync(VENDORS_FILE)) {
+      vendors = JSON.parse(fs.readFileSync(VENDORS_FILE, 'utf8'));
+      if (!Array.isArray(vendors)) vendors = [];
+      console.log(`Loaded ${vendors.length} vendors into server memory.`);
+    } else {
+      vendors = [];
+    }
+  } catch (err) {
+    console.error('Failed to load vendors store:', err.message);
+    vendors = [];
+  }
+}
+
+function loadGalleryStore() {
+  try {
+    if (fs.existsSync(GALLERY_FILE)) {
+      gallery = JSON.parse(fs.readFileSync(GALLERY_FILE, 'utf8'));
+      if (!Array.isArray(gallery)) gallery = [];
+    } else {
+      gallery = [];
+    }
+  } catch (err) {
+    console.error('Failed to load gallery store:', err.message);
+    gallery = [];
+  }
+}
+
+function loadContentStore() {
+  try {
+    if (fs.existsSync(CONTENT_FILE)) {
+      siteContent = JSON.parse(fs.readFileSync(CONTENT_FILE, 'utf8'));
+    }
+  } catch (err) {
+    console.error('Failed to load site content store:', err.message);
+  }
+
+  if (!siteContent || typeof siteContent !== 'object') {
+    siteContent = {
+      branding: {
+        siteTitle: "Ghana Local Markets",
+        siteTagline: "One Platform. All Ghana Markets. Powered by ODWADINI Mpuntuo",
+        logoUrl: "assets/images/logo.png",
+        kicker: "A 360 Group Ltd Initiative • Workers' Day Edition"
+      },
+      hero: {
+        headline: "Connecting Ghana's <em>Local Markets</em> to Every Home & Business",
+        lede: "Discover 400+ verified market stalls across 8 major commercial hubs. Order authentic textiles, farm-fresh produce, spices, shea butter, and traditional crafts with managed runner pickup and same-day delivery.",
+        eventDate: "1st May 2026 • 6:00 AM – 6:00 PM",
+        eventVenue: "Makola Market Complex, Accra",
+        countdownDate: "2026-05-01T06:00:00+00:00",
+        primaryCtaText: "Register Free to Attend",
+        secondaryCtaText: "Partner With Us"
+      },
+      contact: {
+        whatsapp: "0204473577",
+        phonePrimary: "0204473577",
+        phoneSecondary: "054 765 2091",
+        email: "info@ghanalocalmarkets.com",
+        address: "Makola Central Operations Hub, Okaishie Lane, Accra, Ghana",
+        hours: "Mon – Sat: 6:00 AM – 6:30 PM (Sun: 8:00 AM – 2:00 PM)"
+      },
+      stats: {
+        vendorsCount: "400+",
+        vendorsLabel: "Verified Market Stalls",
+        marketsCount: "8",
+        marketsLabel: "Regional Commercial Hubs",
+        womenCount: "10,000+",
+        womenLabel: "Market Women Empowered",
+        gmvCount: "GH₵ 2.5M+",
+        gmvLabel: "Projected Annual GMV"
+      },
+      heroSlides: [
+        { image: "assets/images/hero/makola_bustle.jpg", title: "Makola Market — Accra Commercial Epicenter & African Prints" },
+        { image: "assets/images/hero/kejetia_market.jpg", title: "Kejetia Market — Kumasi Ultra-Modern Trading Complex & Stalls" },
+        { image: "assets/images/hero/fresh_produce.jpg", title: "Techiman & Agbogbloshie — Farm-Fresh Commodities & Spices" },
+        { image: "assets/images/hero/kente_heritage.jpg", title: "Bonwire & Ashanti — Handwoven Heritage Kente Textiles" },
+        { image: "assets/images/hero/tamale_crafts.jpg", title: "Tamale Central Market — Authentic Northern Fugu & Shea" },
+        { image: "assets/images/hero/takoradi_fisheries.jpg", title: "Takoradi Market Circle — Coastal Fisheries & Smoked Seafood" }
+      ]
+    };
+    persistContentSync();
+  }
+}
+
 function persistSync() {
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
   const tmp = DATA_FILE + '.tmp';
@@ -98,6 +199,29 @@ function persistOrdersSync() {
   const tmp = ORDERS_FILE + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(orders, null, 2), 'utf8');
   fs.renameSync(tmp, ORDERS_FILE);
+}
+
+function persistVendorsSync() {
+  const dir = path.dirname(VENDORS_FILE);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const tmp = VENDORS_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(vendors, null, 2), 'utf8');
+  fs.renameSync(tmp, VENDORS_FILE);
+}
+
+function persistGallerySync() {
+  const dir = path.dirname(GALLERY_FILE);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const tmp = GALLERY_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(gallery, null, 2), 'utf8');
+  fs.renameSync(tmp, GALLERY_FILE);
+}
+
+function persistContentSync() {
+  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = CONTENT_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(siteContent, null, 2), 'utf8');
+  fs.renameSync(tmp, CONTENT_FILE);
 }
 
 function persist() {
@@ -114,6 +238,30 @@ function persistOrders() {
     catch (err) { console.error('Failed to persist orders:', err.message); }
   });
   return ordersWriteQueue;
+}
+
+function persistVendors() {
+  vendorsWriteQueue = vendorsWriteQueue.then(() => {
+    try { persistVendorsSync(); }
+    catch (err) { console.error('Failed to persist vendors:', err.message); }
+  });
+  return vendorsWriteQueue;
+}
+
+function persistGallery() {
+  galleryWriteQueue = galleryWriteQueue.then(() => {
+    try { persistGallerySync(); }
+    catch (err) { console.error('Failed to persist gallery:', err.message); }
+  });
+  return galleryWriteQueue;
+}
+
+function persistContent() {
+  contentWriteQueue = contentWriteQueue.then(() => {
+    try { persistContentSync(); }
+    catch (err) { console.error('Failed to persist content:', err.message); }
+  });
+  return contentWriteQueue;
 }
 
 function makeReference(type) {
@@ -559,6 +707,312 @@ async function handleApi(req, res, pathname) {
     return;
   }
 
+  // ==========================================
+  // IMAGE UPLOAD & REMOVE API
+  // ==========================================
+  if (method === 'POST' && pathname === '/api/admin/upload') {
+    if (!requireAdmin(req, res)) return;
+    const body = await readBody(req, 15 * 1024 * 1024); // Up to 15MB
+    let { filename, data } = body;
+    if (!data || typeof data !== 'string') {
+      sendJson(res, 400, { ok: false, error: 'Missing image payload' });
+      return;
+    }
+
+    let base64Content = data;
+    let ext = '';
+    const match = data.match(/^data:image\/([a-zA-Z0-9\+\-]+);base64,(.+)$/);
+    if (match) {
+      let mimeSub = match[1].toLowerCase();
+      if (mimeSub === 'jpeg') ext = '.jpg';
+      else if (mimeSub === 'svg+xml') ext = '.svg';
+      else ext = '.' + mimeSub;
+      base64Content = match[2];
+    }
+
+    if (!ext && filename) {
+      ext = path.extname(filename).toLowerCase();
+    }
+    if (!ext) ext = '.jpg';
+
+    const allowedExts = ['.jpg', '.jpeg', '.png', '.webp', '.svg', '.gif', '.avif', '.ico'];
+    if (!allowedExts.includes(ext)) {
+      sendJson(res, 400, { ok: false, error: 'Unsupported image format. Allowed: ' + allowedExts.join(', ') });
+      return;
+    }
+
+    const buffer = Buffer.from(base64Content, 'base64');
+    if (buffer.length > 12 * 1024 * 1024) {
+      sendJson(res, 400, { ok: false, error: 'Image file size exceeds 12MB limit' });
+      return;
+    }
+
+    const cleanBase = (filename || 'img').replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_\-]/g, '_').slice(0, 30);
+    const finalFilename = `upload_${Date.now()}_${crypto.randomBytes(3).toString('hex')}_${cleanBase}${ext}`;
+    const targetPath = path.join(UPLOADS_DIR, finalFilename);
+
+    fs.writeFileSync(targetPath, buffer);
+    const relativeUrl = `assets/images/uploads/${finalFilename}`;
+
+    sendJson(res, 201, {
+      ok: true,
+      url: relativeUrl,
+      filename: finalFilename,
+      size: buffer.length
+    });
+    return;
+  }
+
+  if (method === 'DELETE' && pathname === '/api/admin/images') {
+    if (!requireAdmin(req, res)) return;
+    const url = new URL(req.url, 'http://localhost');
+    let imgPath = url.searchParams.get('path');
+    if (!imgPath) {
+      const body = await readBody(req);
+      imgPath = body.path;
+    }
+    if (!imgPath || typeof imgPath !== 'string') {
+      sendJson(res, 400, { ok: false, error: 'Missing image path' });
+      return;
+    }
+
+    const norm = imgPath.replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!norm.startsWith('assets/images/uploads/')) {
+      sendJson(res, 403, { ok: false, error: 'Only uploaded images in assets/images/uploads/ can be deleted' });
+      return;
+    }
+
+    const fullPath = path.join(PUBLIC_DIR, norm);
+    if (fs.existsSync(fullPath)) {
+      try {
+        fs.unlinkSync(fullPath);
+        sendJson(res, 200, { ok: true, message: 'Image deleted from server' });
+        return;
+      } catch (e) {
+        sendJson(res, 500, { ok: false, error: 'Failed to delete file: ' + e.message });
+        return;
+      }
+    } else {
+      sendJson(res, 200, { ok: true, message: 'Image was already removed' });
+      return;
+    }
+  }
+
+  // ==========================================
+  // WEBSITE CONTENT CMS API
+  // ==========================================
+  if (method === 'GET' && (pathname === '/api/content' || pathname === '/api/admin/content')) {
+    sendJson(res, 200, { ok: true, content: siteContent });
+    return;
+  }
+
+  if ((method === 'POST' || method === 'PUT') && pathname === '/api/admin/content') {
+    if (!requireAdmin(req, res)) return;
+    const body = await readBody(req, 2 * 1024 * 1024);
+    if (body.branding) siteContent.branding = { ...siteContent.branding, ...body.branding };
+    if (body.hero) siteContent.hero = { ...siteContent.hero, ...body.hero };
+    if (body.contact) siteContent.contact = { ...siteContent.contact, ...body.contact };
+    if (body.stats) siteContent.stats = { ...siteContent.stats, ...body.stats };
+    if (Array.isArray(body.heroSlides)) siteContent.heroSlides = body.heroSlides;
+    siteContent.updatedAt = new Date().toISOString();
+    await persistContent();
+    sendJson(res, 200, { ok: true, content: siteContent });
+    return;
+  }
+
+  // ==========================================
+  // VENDORS MANAGEMENT API
+  // ==========================================
+  if (method === 'GET' && (pathname === '/api/vendors' || pathname === '/api/admin/vendors')) {
+    const url = new URL(req.url, 'http://localhost');
+    const market = url.searchParams.get('market');
+    const category = url.searchParams.get('category');
+    const search = (url.searchParams.get('search') || '').toLowerCase().trim();
+
+    let list = vendors;
+    if (market && market !== 'all') {
+      list = list.filter(v => (v.market || '').toLowerCase() === market.toLowerCase());
+    }
+    if (category && category !== 'all') {
+      list = list.filter(v => 
+        (v.category || '').toLowerCase() === category.toLowerCase() || 
+        (v.categoryName || '').toLowerCase() === category.toLowerCase()
+      );
+    }
+    if (search) {
+      list = list.filter(v =>
+        (v.name && v.name.toLowerCase().includes(search)) ||
+        (v.product && v.product.toLowerCase().includes(search)) ||
+        (v.location && v.location.toLowerCase().includes(search)) ||
+        (v.phone && v.phone.includes(search)) ||
+        (v.altPhone && v.altPhone.includes(search)) ||
+        (v.contactPerson && v.contactPerson.toLowerCase().includes(search))
+      );
+    }
+
+    sendJson(res, 200, {
+      ok: true,
+      total: vendors.length,
+      filtered: list.length,
+      vendors: list
+    });
+    return;
+  }
+
+  if (method === 'POST' && pathname === '/api/admin/vendors') {
+    if (!requireAdmin(req, res)) return;
+    const body = await readBody(req, 2 * 1024 * 1024);
+    if (!body.name || !body.phone) {
+      sendJson(res, 400, { ok: false, error: 'Vendor name and phone number are required' });
+      return;
+    }
+
+    const marketKey = (body.market || 'makola').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const id = body.id || `${marketKey}-${crypto.randomInt(100, 999)}`;
+    const rawPrice = typeof body.rawPrice === 'number' ? body.rawPrice : (parseFloat(String(body.price || '').replace(/[^\d.]/g, '')) || 0);
+
+    const cleanPhone = String(body.phone).replace(/\D/g, '');
+    const intlPhone = cleanPhone.startsWith('0') ? '233' + cleanPhone.slice(1) : (cleanPhone.startsWith('233') ? cleanPhone : '233' + cleanPhone);
+    const defaultWaMsg = `Hello ${body.name}, I found your stall ${body.location || ''} at ${body.marketName || body.market || ''} on Ghana Local Markets. I would like to order: ${body.product || 'items'}.`;
+    const waUrl = body.whatsappUrl || `https://wa.me/${intlPhone}?text=${encodeURIComponent(defaultWaMsg)}`;
+
+    const newVendor = {
+      id,
+      name: String(body.name).trim(),
+      market: body.market || 'makola',
+      marketName: body.marketName || 'Makola Market (Accra)',
+      location: body.location || 'Central Lane',
+      category: body.category || 'produce',
+      categoryName: body.categoryName || 'Fresh Produce',
+      product: body.product || 'Standard Item',
+      price: body.price || `GH₵ ${rawPrice}`,
+      rawPrice,
+      unit: body.unit || 'per piece',
+      phone: body.phone,
+      whatsappUrl: waUrl,
+      rating: Number(body.rating) || 5,
+      reviews: Number(body.reviews) || 1,
+      verified: body.verified !== false,
+      logo: body.logo || 'assets/images/logo.png',
+      description: body.description || '',
+      tags: Array.isArray(body.tags) ? body.tags : (body.tags ? String(body.tags).split(',').map(s=>s.trim()) : [body.market, body.category]),
+      image: body.image || 'assets/images/products/produce_fresh_tomatoes.jpg',
+      hours: body.hours || 'Mon – Sat: 6:30 AM – 6:30 PM',
+      contactPerson: body.contactPerson || body.name,
+      altPhone: body.altPhone || '',
+      paymentMethods: Array.isArray(body.paymentMethods) && body.paymentMethods.length ? body.paymentMethods : ['MTN Mobile Money', 'Cash at Stall'],
+      deliveryOptions: body.deliveryOptions || 'Same-day courier within municipality • Inter-city dispatch via Lorry Station',
+      established: body.established || `Est. ${new Date().getFullYear()}`,
+      catalog: Array.isArray(body.catalog) && body.catalog.length ? body.catalog : [
+        {
+          name: body.product || 'Featured Stall Product',
+          price: body.price || `GH₵ ${rawPrice}`,
+          unit: body.unit || 'per piece',
+          image: body.image || 'assets/images/products/produce_fresh_tomatoes.jpg',
+          status: 'In Stock • Stall Verified',
+          orderUrl: waUrl
+        }
+      ]
+    };
+
+    vendors.unshift(newVendor);
+    await persistVendors();
+    sendJson(res, 201, { ok: true, vendor: newVendor });
+    return;
+  }
+
+  const vendorMatch = pathname.match(/^\/api\/admin\/vendors\/([a-zA-Z0-9_\-]+)$/);
+  if ((method === 'PUT' || method === 'PATCH') && vendorMatch) {
+    if (!requireAdmin(req, res)) return;
+    const vId = vendorMatch[1];
+    const idx = vendors.findIndex(v => v.id === vId);
+    if (idx === -1) { sendJson(res, 404, { ok: false, error: 'Vendor not found' }); return; }
+
+    const body = await readBody(req, 2 * 1024 * 1024);
+    const curr = vendors[idx];
+
+    Object.keys(body).forEach(k => {
+      if (k !== 'id') curr[k] = body[k];
+    });
+
+    if (body.price && typeof body.rawPrice !== 'number') {
+      curr.rawPrice = parseFloat(String(body.price).replace(/[^\d.]/g, '')) || 0;
+    }
+
+    if (body.phone && (!body.whatsappUrl || body.whatsappUrl.includes('wa.me'))) {
+      const cleanPhone = String(curr.phone).replace(/\D/g, '');
+      const intlPhone = cleanPhone.startsWith('0') ? '233' + cleanPhone.slice(1) : (cleanPhone.startsWith('233') ? cleanPhone : '233' + cleanPhone);
+      curr.whatsappUrl = `https://wa.me/${intlPhone}?text=${encodeURIComponent(`Hello ${curr.name}, I found your stall ${curr.location} on Ghana Local Markets. I would like to order: ${curr.product || 'items'}.`)}`;
+    }
+
+    await persistVendors();
+    sendJson(res, 200, { ok: true, vendor: curr });
+    return;
+  }
+
+  if (method === 'DELETE' && vendorMatch) {
+    if (!requireAdmin(req, res)) return;
+    const vId = vendorMatch[1];
+    const idx = vendors.findIndex(v => v.id === vId);
+    if (idx === -1) { sendJson(res, 404, { ok: false, error: 'Vendor not found' }); return; }
+    vendors.splice(idx, 1);
+    await persistVendors();
+    sendJson(res, 200, { ok: true, message: 'Vendor removed successfully' });
+    return;
+  }
+
+  // ==========================================
+  // GALLERY MANAGEMENT API
+  // ==========================================
+  if (method === 'GET' && (pathname === '/api/gallery' || pathname === '/api/admin/gallery')) {
+    sendJson(res, 200, { ok: true, total: gallery.length, gallery });
+    return;
+  }
+
+  if (method === 'POST' && pathname === '/api/admin/gallery') {
+    if (!requireAdmin(req, res)) return;
+    const body = await readBody(req, 1024 * 1024);
+    if (!body.src || !body.title) {
+      sendJson(res, 400, { ok: false, error: 'Image source and title are required' });
+      return;
+    }
+
+    const item = {
+      id: 'gal_' + Date.now() + '_' + crypto.randomBytes(3).toString('hex'),
+      src: body.src,
+      title: body.title.trim(),
+      year: String(body.year || new Date().getFullYear()),
+      category: body.category || 'celebration',
+      caption: body.caption || body.title.trim()
+    };
+
+    gallery.unshift(item);
+    await persistGallery();
+    sendJson(res, 201, { ok: true, item });
+    return;
+  }
+
+  const galMatch = pathname.match(/^\/api\/admin\/gallery\/([a-zA-Z0-9_\-]+)$/);
+  if (method === 'DELETE' && galMatch) {
+    if (!requireAdmin(req, res)) return;
+    const gId = galMatch[1];
+    const idx = gallery.findIndex(g => String(g.id) === String(gId));
+    if (idx === -1) { sendJson(res, 404, { ok: false, error: 'Gallery item not found' }); return; }
+
+    const item = gallery[idx];
+    if (item.src && item.src.startsWith('assets/images/uploads/')) {
+      const p = path.join(PUBLIC_DIR, item.src);
+      if (fs.existsSync(p)) {
+        try { fs.unlinkSync(p); } catch (e) {}
+      }
+    }
+
+    gallery.splice(idx, 1);
+    await persistGallery();
+    sendJson(res, 200, { ok: true, message: 'Gallery item deleted' });
+    return;
+  }
+
   sendJson(res, 404, { ok: false, error: 'Unknown API endpoint' });
 }
 
@@ -635,6 +1089,9 @@ function serveStatic(req, res, pathname) {
 
 loadStore();
 loadOrdersStore();
+loadVendorsStore();
+loadGalleryStore();
+loadContentStore();
 
 const server = http.createServer(async (req, res) => {
   // Handle CORS preflight
