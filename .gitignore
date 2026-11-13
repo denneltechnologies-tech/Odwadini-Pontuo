@@ -3,3 +3,5 @@ data/*.tmp
 .env
 .DS_Store
 Thumbs.db
+*.tar.gz
+__pycache__/
