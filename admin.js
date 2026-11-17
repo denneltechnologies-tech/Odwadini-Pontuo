@@ -954,7 +954,11 @@ function filteredVendorsList() {
     // Market filter
     if (activeVendorMarket !== 'all') {
       const vMarket = (v.market || '').toLowerCase();
-      if (vMarket !== activeVendorMarket.toLowerCase()) return false;
+      if (activeVendorMarket === 'night-market') {
+        if (!vMarket.includes('night') && !v.isNightMarket) return false;
+      } else {
+        if (vMarket !== activeVendorMarket.toLowerCase()) return false;
+      }
     }
 
     // Category filter
@@ -1027,6 +1031,7 @@ function renderVendorsTable() {
             <div class="admin-vendor-name">
               ${esc(v.name)}
               ${v.verified ? `<span class="badge-verified-sm" title="Verified Trader Stall">&#10003;</span>` : ''}
+              ${((v.market || '').toLowerCase().includes('night') || v.isNightMarket) ? `<span style="background:#0f172a; color:#fbbf24; border:1px solid #d97706; padding:1px 6px; border-radius:6px; font-size:0.68rem; font-weight:800; margin-left:4px;" title="Night Market Trader">🌙 Night</span>` : ''}
             </div>
             <span class="admin-cat-pill">${esc(v.categoryName || v.category || 'General')}</span>
           </div>
@@ -1113,6 +1118,7 @@ function openVendorModal(vId = null) {
     $('vCategoryName').value = v.categoryName || 'Fresh Produce';
     $('vEstablished').value = v.established || '';
     $('vVerified').checked = v.verified !== false;
+    if ($('vIsNightMarket')) $('vIsNightMarket').checked = !!v.isNightMarket || (v.market || '').toLowerCase().includes('night');
     $('vContactPerson').value = v.contactPerson || '';
     $('vPhone').value = v.phone || '';
     $('vAltPhone').value = v.altPhone || '';
@@ -1140,6 +1146,7 @@ function openVendorModal(vId = null) {
     $('vMarketName').value = 'Makola Market (Accra)';
     $('vCategoryName').value = 'Fresh Produce';
     $('vVerified').checked = true;
+    if ($('vIsNightMarket')) $('vIsNightMarket').checked = false;
 
     $('vPhotoPreview').src = 'assets/images/products/produce_fresh_tomatoes.jpg';
     $('vPhotoUrl').value = 'assets/images/products/produce_fresh_tomatoes.jpg';
@@ -1177,7 +1184,8 @@ function updateMarketNameFromKey(key) {
     'tamale': 'Tamale Central Market (Tamale)',
     'agbogbloshie': 'Agbogbloshie Market (Accra)',
     'techiman': 'Techiman Central Market (Techiman)',
-    'kotokuraba': 'Kotokuraba Market (Cape Coast)'
+    'kotokuraba': 'Kotokuraba Market (Cape Coast)',
+    'night-market': 'The Night Market (Anadwo Dwa)'
   };
   if ($('vMarketName')) $('vMarketName').value = map[key] || (key.toUpperCase() + ' Market');
 }
@@ -1348,6 +1356,7 @@ async function handleVendorFormSubmit(e) {
       categoryName: $('vCategoryName').value,
       established: $('vEstablished').value.trim(),
       verified: $('vVerified').checked,
+      isNightMarket: $('vIsNightMarket') ? $('vIsNightMarket').checked : false,
       contactPerson: $('vContactPerson').value.trim(),
       phone: $('vPhone').value.trim(),
       altPhone: $('vAltPhone').value.trim(),

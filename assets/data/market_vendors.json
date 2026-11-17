@@ -3507,7 +3507,8 @@
         "status": "Premium Grade",
         "orderUrl": "https://wa.me/233204473577?text=Hello%20Asantehemaa%20Spices%20%26%20Dry%20Fish%2C%20I%20want%20to%20order%20Premium%20Selected%20Smoked%20Kejetia%20Herrings%20%26%20Dry%20Catfish%20from%20your%20stall%20Zone%202%2C%20Stall%20F-54%20at%20Kejetia%20Market%20%28Kumasi%29."
       }
-    ]
+    ],
+    "isNightMarket": true
   },
   {
     "id": "kejetia-05",
@@ -4287,7 +4288,8 @@
         "status": "Premium Grade",
         "orderUrl": "https://wa.me/233204473577?text=Hello%20Tafo%20Yam%20%26%20Cassava%20Connection%2C%20I%20want%20to%20order%20Premium%20Selected%20Fresh%20Pona%20Yam%20%285%20Giant%20Tubers%29%20from%20your%20stall%20Zone%201%2C%20Shed%20Y-15%20at%20Kejetia%20Market%20%28Kumasi%29."
       }
-    ]
+    ],
+    "isNightMarket": true
   },
   {
     "id": "kejetia-17",
@@ -5847,7 +5849,8 @@
         "status": "Premium Grade",
         "orderUrl": "https://wa.me/233204473577?text=Hello%20Atwima%20Farm%20Produce%20Depot%20Branch%20%2340%2C%20I%20want%20to%20order%20Premium%20Selected%20Green%20Plantains%20%26%20Apem%20%28Bunch%29%20from%20your%20stall%20Zone%201%2C%20Stall%20A-80%20at%20Kejetia%20Market%20%28Kumasi%29."
       }
-    ]
+    ],
+    "isNightMarket": true
   },
   {
     "id": "kejetia-41",
@@ -7017,7 +7020,8 @@
         "status": "Premium Grade",
         "orderUrl": "https://wa.me/233204473577?text=Hello%20Mama%20Mercy%20Vegetable%20Counter%2C%20I%20want%20to%20order%20Premium%20Selected%20Fresh%20Bird-Eye%20Pepper%20%26%20Garden%20Eggs%20from%20your%20stall%20Ground%20Floor%2C%20Stall%20V-05%20at%20Kaneshie%20Market%20Complex%20%28Accra%29."
       }
-    ]
+    ],
+    "isNightMarket": true
   },
   {
     "id": "kaneshie-09",
@@ -7277,7 +7281,8 @@
         "status": "Premium Grade",
         "orderUrl": "https://wa.me/233204473577?text=Hello%20Odorkor%20Plantain%20Wholesale%20Kaneshie%2C%20I%20want%20to%20order%20Premium%20Selected%20Apantu%20Sweet%20Ripe%20Plantain%20Bunch%20from%20your%20stall%20Ground%20Floor%2C%20Plantain%20Line%2002%20at%20Kaneshie%20Market%20Complex%20%28Accra%29."
       }
-    ]
+    ],
+    "isNightMarket": true
   },
   {
     "id": "kaneshie-13",
@@ -10007,7 +10012,8 @@
         "status": "Premium Grade",
         "orderUrl": "https://wa.me/233204473577?text=Hello%20Western%20Palms%20Agro%20Processing%2C%20I%20want%20to%20order%20Premium%20Selected%20Mpohor%20Red%20Palm%20Oil%2020L%20Jerrycan%20from%20your%20stall%20Circle%20Line%204%2C%20Stall%2034%20at%20Takoradi%20Market%20Circle%20%28Takoradi%29."
       }
-    ]
+    ],
+    "isNightMarket": true
   },
   {
     "id": "takoradi-05",
@@ -10787,7 +10793,8 @@
         "status": "Premium Grade",
         "orderUrl": "https://wa.me/233204473577?text=Hello%20Elubo%20Border%20Yam%20%26%20Plantain%2C%20I%20want%20to%20order%20Premium%20Selected%20Fresh%20Western%20Forest%20Yams%20%283%20Tubers%29%20from%20your%20stall%20Produce%20Row%2C%20Stall%2025%20at%20Takoradi%20Market%20Circle%20%28Takoradi%29."
       }
-    ]
+    ],
+    "isNightMarket": true
   },
   {
     "id": "takoradi-17",
@@ -11827,7 +11834,8 @@
         "status": "Premium Grade",
         "orderUrl": "https://wa.me/233204473577?text=Hello%20Uncle%20Fiifi%20Cold%20Stores%20Branch%20%2332%2C%20I%20want%20to%20order%20Premium%20Selected%20Frozen%20Barracuda%20%26%20Cassava%20Fish%2010kg%20from%20your%20stall%20Zone%201%2C%20Stall%20A-64%20at%20Takoradi%20Market%20Circle%20%28Takoradi%29."
       }
-    ]
+    ],
+    "isNightMarket": true
   },
   {
     "id": "takoradi-33",
@@ -17027,7 +17035,8 @@
         "status": "Premium Grade",
         "orderUrl": "https://wa.me/233204473577?text=Hello%20Somanya%20Plantain%20Bulk%20Market%2C%20I%20want%20to%20order%20Premium%20Selected%20Apem%20Cooking%20Green%20Plantains%20%28Carton%29%20from%20your%20stall%20Produce%20Yard%2C%20Shed%2006%20at%20Agbogbloshie%20Market%20%28Accra%29."
       }
-    ]
+    ],
+    "isNightMarket": true
   },
   {
     "id": "agbogbloshie-13",
@@ -19757,7 +19766,8 @@
         "status": "Premium Grade",
         "orderUrl": "https://wa.me/233204473577?text=Hello%20Tuobodom%20Pepper%20%26%20Tomato%20Hub%2C%20I%20want%20to%20order%20Premium%20Selected%20Tuobodom%20Dried%20Red%20Hot%20Pepper%2025kg%20from%20your%20stall%20Vegetable%20Bay%2C%20Stall%2006%20at%20Techiman%20Central%20Market%20%28Techiman%29."
       }
-    ]
+    ],
+    "isNightMarket": true
   },
   {
     "id": "techiman-05",
@@ -22357,7 +22367,8 @@
         "status": "Premium Grade",
         "orderUrl": "https://wa.me/233204473577?text=Hello%20Techiman%20Red%20Palm%20Oil%20Depot%20Branch%20%2344%2C%20I%20want%20to%20order%20Premium%20Selected%20Pure%20Techiman%20Red%20Palm%20Oil%2025L%20Drum%20from%20your%20stall%20Zone%201%2C%20Stall%20E-88%20at%20Techiman%20Central%20Market%20%28Techiman%29."
       }
-    ]
+    ],
+    "isNightMarket": true
   },
   {
     "id": "techiman-45",
@@ -23527,7 +23538,8 @@
         "status": "Premium Grade",
         "orderUrl": "https://wa.me/233204473577?text=Hello%20Cape%20Coast%20Traditional%20Palm%20Kernel%20Oil%2C%20I%20want%20to%20order%20Premium%20Selected%20Pure%20Black%20Palm%20Kernel%20Oil%20%28Manyanga%29%205L%20from%20your%20stall%20Oils%20Lane%2C%20Stall%2005%20at%20Kotokuraba%20Market%20%28Cape%20Coast%29."
       }
-    ]
+    ],
+    "isNightMarket": true
   },
   {
     "id": "kotokuraba-13",
@@ -25996,6 +26008,934 @@
         "image": "assets/images/products/hardware_cutlass_farming_tools.jpg",
         "status": "Premium Grade",
         "orderUrl": "https://wa.me/233204473577?text=Hello%20Cape%20Coast%20Heritage%20Books%20%26%20Stationery%20Branch%20%2350%2C%20I%20want%20to%20order%20Premium%20Selected%20School%20Registers%20%26%20Notebooks%20Pack%20from%20your%20stall%20Zone%203%2C%20Stall%20C-100%20at%20Kotokuraba%20Market%20%28Cape%20Coast%29."
+      }
+    ]
+  },
+  {
+    "id": "night-01",
+    "name": "Osu Night Market Kenkey & Fried Red Fish",
+    "market": "night-market",
+    "marketName": "The Night Market (Anadwo Dwa)",
+    "location": "Shed 12, Osu Night Market, Oxford St, Accra",
+    "category": "food",
+    "categoryName": "Night Delicacies & Meals",
+    "product": "Authentic Ga Kenkey with Hot Pepper & Crispy Fried Snapper",
+    "price": "GH₵ 35",
+    "rawPrice": 35,
+    "unit": "per combo pack",
+    "phone": "0244102931",
+    "whatsappUrl": "https://wa.me/233244102931?text=Hello%20Osu%20Night%20Market%20Kenkey%20%26%20Fried%20Red%20Fish%2C%20I%20found%20your%20listing%20on%20Ghana%20Local%20Markets%20%28The%20Night%20Market%29.%20I%20would%20like%20to%20order%20Authentic%20Ga%20Kenkey%20with%20Fried%20Snapper.%20Is%20it%20ready%20for%20delivery%3F",
+    "rating": 5,
+    "reviews": 84,
+    "verified": true,
+    "isNightMarket": true,
+    "logo": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\">\n  <defs>\n    <linearGradient id=\"g_night\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#0f172a\" />\n      <stop offset=\"100%\" stop-color=\"#1e293b\" />\n    </linearGradient>\n  </defs>\n  <rect width=\"200\" height=\"200\" rx=\"32\" fill=\"url(#g_night)\" />\n  <circle cx=\"100\" cy=\"95\" r=\"72\" fill=\"none\" stroke=\"rgba(217,119,6,0.3)\" stroke-width=\"2.5\" stroke-dasharray=\"5,5\" />\n  <text x=\"100\" y=\"80\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-size=\"38\" text-anchor=\"middle\">🌙</text>\n  <text x=\"100\" y=\"132\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#ffffff\" text-anchor=\"middle\" letter-spacing=\"1\">OSU</text>\n  <rect x=\"25\" y=\"148\" width=\"150\" height=\"24\" rx=\"12\" fill=\"rgba(217,119,6,0.25)\" />\n  <text x=\"100\" y=\"164\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"700\" font-size=\"10\" fill=\"#f59e0b\" text-anchor=\"middle\" letter-spacing=\"1\">NIGHT KENKEY</text>\n</svg>",
+    "description": "Legendary Ga kenkey steamed hot throughout the night. Served with spicy grounded black shito, fresh red pepper, fried red snapper and sardines.",
+    "tags": [
+      "night-market",
+      "food",
+      "kenkey",
+      "fried fish",
+      "osu",
+      "accra",
+      "shito"
+    ],
+    "image": "assets/images/vendors/night-01.jpg",
+    "hours": "Daily: 5:00 PM – 4:00 AM (Dawn)",
+    "contactPerson": "Auntie Korkor (Head Night Cook)",
+    "altPhone": "050 334 1920",
+    "paymentMethods": [
+      "MTN Mobile Money",
+      "Telecel Cash",
+      "Cash at Stall",
+      "Night Courier"
+    ],
+    "deliveryOptions": "Late night motorbike delivery across Osu, Cantonments, Ridge, and Central Accra",
+    "established": "Est. 1998",
+    "catalog": [
+      {
+        "name": "Authentic Ga Kenkey with Hot Pepper & Crispy Fried Snapper",
+        "price": "GH₵ 35",
+        "unit": "per combo pack",
+        "image": "assets/images/vendors/night-01.jpg",
+        "status": "Ready Hot • Night Fresh",
+        "orderUrl": "https://wa.me/233244102931?text=I%20want%20to%20order%20Ga%20Kenkey%20with%20Fried%20Snapper%20%28GH%E2%82%B5%2035%29"
+      },
+      {
+        "name": "Double Portion Kenkey + Fried Sardines & Shito",
+        "price": "GH₵ 45",
+        "unit": "per pack",
+        "image": "assets/images/vendors/night-01.jpg",
+        "status": "In Stock",
+        "orderUrl": "https://wa.me/233244102931?text=I%20want%20to%20order%20Double%20Kenkey%20%26%20Sardines%20%28GH%E2%82%B5%2045%29"
+      },
+      {
+        "name": "Family Night Kenkey Banquet (4 Balls, Fried Fish & Calamari)",
+        "price": "GH₵ 120",
+        "unit": "family pack",
+        "image": "assets/images/vendors/night-01.jpg",
+        "status": "Popular Night Order",
+        "orderUrl": "https://wa.me/233244102931?text=I%20want%20to%20order%20Family%20Night%20Kenkey%20Banquet%20%28GH%E2%82%B5%20120%29"
+      }
+    ]
+  },
+  {
+    "id": "night-02",
+    "name": "Alhaji Baba Suya & Chichinga Grills",
+    "market": "night-market",
+    "marketName": "The Night Market (Anadwo Dwa)",
+    "location": "Kejetia Night Food Arena, Gate 2, Kumasi",
+    "category": "food",
+    "categoryName": "Night Delicacies & Meals",
+    "product": "Fire-Grilled Beef Chichinga & Spicy Suya Skewers",
+    "price": "GH₵ 50",
+    "rawPrice": 50,
+    "unit": "per 5 skewers",
+    "phone": "0244102932",
+    "whatsappUrl": "https://wa.me/233244102932?text=Hello%20Alhaji%20Baba%20Suya%20%26%20Chichinga%20Grills%2C%20I%20found%20your%20listing%20on%20Ghana%20Local%20Markets%20%28The%20Night%20Market%29.%20I%20would%20like%20to%20order%20fresh%20hot%20Suya%20skewers.",
+    "rating": 5,
+    "reviews": 92,
+    "verified": true,
+    "isNightMarket": true,
+    "logo": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\">\n  <defs>\n    <linearGradient id=\"g_night\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#0f172a\" />\n      <stop offset=\"100%\" stop-color=\"#1e293b\" />\n    </linearGradient>\n  </defs>\n  <rect width=\"200\" height=\"200\" rx=\"32\" fill=\"url(#g_night)\" />\n  <circle cx=\"100\" cy=\"95\" r=\"72\" fill=\"none\" stroke=\"rgba(217,119,6,0.3)\" stroke-width=\"2.5\" stroke-dasharray=\"5,5\" />\n  <text x=\"100\" y=\"80\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-size=\"38\" text-anchor=\"middle\">🌙</text>\n  <text x=\"100\" y=\"132\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#ffffff\" text-anchor=\"middle\" letter-spacing=\"1\">BABA</text>\n  <rect x=\"25\" y=\"148\" width=\"150\" height=\"24\" rx=\"12\" fill=\"rgba(217,119,6,0.25)\" />\n  <text x=\"100\" y=\"164\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"700\" font-size=\"10\" fill=\"#f59e0b\" text-anchor=\"middle\" letter-spacing=\"1\">KEJETIA SUYA</text>\n</svg>",
+    "description": "Authentic Northern-recipe charcoal grilled tender beef suya and chichinga, coated with premium ground kuli-kuli yaji pepper, fresh red onions, and sliced tomatoes.",
+    "tags": [
+      "night-market",
+      "food",
+      "suya",
+      "chichinga",
+      "beef",
+      "kumasi",
+      "kejetia"
+    ],
+    "image": "assets/images/vendors/night-02.jpg",
+    "hours": "Daily: 4:30 PM – 3:30 AM",
+    "contactPerson": "Alhaji Baba Yakubu",
+    "altPhone": "027 889 0144",
+    "paymentMethods": [
+      "MTN Mobile Money",
+      "Telecel Cash",
+      "Cash at Stall"
+    ],
+    "deliveryOptions": "Fast night dispatch across Kumasi (Adum, Bantama, KNUST, Ahodwo)",
+    "established": "Est. 2005",
+    "catalog": [
+      {
+        "name": "Fire-Grilled Beef Chichinga & Spicy Suya Skewers",
+        "price": "GH₵ 50",
+        "unit": "per 5 skewers",
+        "image": "assets/images/vendors/night-02.jpg",
+        "status": "Fresh Off Grill",
+        "orderUrl": "https://wa.me/233244102932?text=I%20want%20to%20order%20Beef%20Suya%205%20skewers%20%28GH%E2%82%B5%2050%29"
+      },
+      {
+        "name": "Spicy Grilled Gizzard & Kidney Skewers",
+        "price": "GH₵ 40",
+        "unit": "per 4 skewers",
+        "image": "assets/images/vendors/night-02.jpg",
+        "status": "In Stock",
+        "orderUrl": "https://wa.me/233244102932?text=I%20want%20to%20order%20Gizzard%20Suya%20Skewers%20%28GH%E2%82%B5%2040%29"
+      },
+      {
+        "name": "Jumbo Party Suya Platter with Extra Yaji & Onions",
+        "price": "GH₵ 150",
+        "unit": "platter",
+        "image": "assets/images/vendors/night-02.jpg",
+        "status": "Popular Night Platter",
+        "orderUrl": "https://wa.me/233244102932?text=I%20want%20to%20order%20Jumbo%20Party%20Suya%20Platter%20%28GH%E2%82%B5%20150%29"
+      }
+    ]
+  },
+  {
+    "id": "night-03",
+    "name": "Agbogbloshie Midnight Produce Offloading Hub",
+    "market": "night-market",
+    "marketName": "The Night Market (Anadwo Dwa)",
+    "location": "Agbogbloshie Gate 4 Overnight Cargo Bay, Accra",
+    "category": "food",
+    "categoryName": "Wholesale Night Produce",
+    "product": "Midnight Wholesale Farm Fresh Plantain & Yam Crates",
+    "price": "GH₵ 320",
+    "rawPrice": 320,
+    "unit": "per wholesale crate",
+    "phone": "0244102933",
+    "whatsappUrl": "https://wa.me/233244102933?text=Hello%20Agbogbloshie%20Midnight%20Produce%20Hub%2C%20I%20found%20your%20listing%20on%20Ghana%20Local%20Markets%20%28The%20Night%20Market%29.%20I%20need%20overnight%20fresh%20produce%20crates.",
+    "rating": 5,
+    "reviews": 67,
+    "verified": true,
+    "isNightMarket": true,
+    "logo": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\">\n  <defs>\n    <linearGradient id=\"g_night\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#0f172a\" />\n      <stop offset=\"100%\" stop-color=\"#1e293b\" />\n    </linearGradient>\n  </defs>\n  <rect width=\"200\" height=\"200\" rx=\"32\" fill=\"url(#g_night)\" />\n  <circle cx=\"100\" cy=\"95\" r=\"72\" fill=\"none\" stroke=\"rgba(217,119,6,0.3)\" stroke-width=\"2.5\" stroke-dasharray=\"5,5\" />\n  <text x=\"100\" y=\"80\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-size=\"38\" text-anchor=\"middle\">🌙</text>\n  <text x=\"100\" y=\"132\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#ffffff\" text-anchor=\"middle\" letter-spacing=\"1\">AGBOG</text>\n  <rect x=\"25\" y=\"148\" width=\"150\" height=\"24\" rx=\"12\" fill=\"rgba(217,119,6,0.25)\" />\n  <text x=\"100\" y=\"164\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"700\" font-size=\"10\" fill=\"#f59e0b\" text-anchor=\"middle\" letter-spacing=\"1\">MIDNIGHT HUB</text>\n</svg>",
+    "description": "Direct offloading point for midnight long-haul cargo trucks arriving from Bono, Ashanti, and Eastern regions. Guaranteed lowest farm-gate prices for wholesale buyers and restaurants.",
+    "tags": [
+      "night-market",
+      "produce",
+      "food",
+      "yam",
+      "plantain",
+      "wholesale",
+      "agbogbloshie"
+    ],
+    "image": "assets/images/vendors/night-03.jpg",
+    "hours": "Daily: 8:00 PM – 6:00 AM (Overnight Offloading)",
+    "contactPerson": "Chairman Kwadwo Baah",
+    "altPhone": "054 220 9011",
+    "paymentMethods": [
+      "MTN Mobile Money",
+      "Telecel Cash",
+      "Bank Transfer"
+    ],
+    "deliveryOptions": "Bulk truck loading & midnight courier van dispatch throughout Greater Accra",
+    "established": "Est. 2008",
+    "catalog": [
+      {
+        "name": "Midnight Wholesale Farm Fresh Plantain & Yam Crates",
+        "price": "GH₵ 320",
+        "unit": "per wholesale crate",
+        "image": "assets/images/vendors/night-03.jpg",
+        "status": "Direct Farm Offload",
+        "orderUrl": "https://wa.me/233244102933?text=I%20want%20to%20order%20Midnight%20Plantain%20%26%20Yam%20Crate%20%28GH%E2%82%B5%20320%29"
+      },
+      {
+        "name": "Bawku Dry Red Onions Wholesale Maxi Bag",
+        "price": "GH₵ 480",
+        "unit": "maxi bag",
+        "image": "assets/images/products/produce_wholesale_yam_depot.jpg",
+        "status": "In Stock",
+        "orderUrl": "https://wa.me/233244102933?text=I%20want%20to%20order%20Bawku%20Red%20Onions%20Maxi%20Bag%20%28GH%E2%82%B5%20480%29"
+      },
+      {
+        "name": "Fresh Derma Tomato Night Crate",
+        "price": "GH₵ 250",
+        "unit": "wooden crate",
+        "image": "assets/images/products/produce_wholesale_yam_depot.jpg",
+        "status": "Fresh Night Arrival",
+        "orderUrl": "https://wa.me/233244102933?text=I%20want%20to%20order%20Derma%20Tomato%20Night%20Crate%20%28GH%E2%82%B5%20250%29"
+      }
+    ]
+  },
+  {
+    "id": "night-04",
+    "name": "Takoradi Market Circle Night Kelewele Spot",
+    "market": "night-market",
+    "marketName": "The Night Market (Anadwo Dwa)",
+    "location": "Takoradi Market Circle, Outer Ring Gate 3, Takoradi",
+    "category": "food",
+    "categoryName": "Night Delicacies & Meals",
+    "product": "Spicy Night Kelewele with Roasted Peanuts",
+    "price": "GH₵ 25",
+    "rawPrice": 25,
+    "unit": "per pack",
+    "phone": "0244102934",
+    "whatsappUrl": "https://wa.me/233244102934?text=Hello%20Takoradi%20Night%20Kelewele%20Spot%2C%20I%20found%20your%20listing%20on%20Ghana%20Local%20Markets%20%28The%20Night%20Market%29.%20I%20want%20spicy%20hot%20kelewele%20with%20peanuts.",
+    "rating": 5,
+    "reviews": 76,
+    "verified": true,
+    "isNightMarket": true,
+    "logo": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\">\n  <defs>\n    <linearGradient id=\"g_night\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#0f172a\" />\n      <stop offset=\"100%\" stop-color=\"#1e293b\" />\n    </linearGradient>\n  </defs>\n  <rect width=\"200\" height=\"200\" rx=\"32\" fill=\"url(#g_night)\" />\n  <circle cx=\"100\" cy=\"95\" r=\"72\" fill=\"none\" stroke=\"rgba(217,119,6,0.3)\" stroke-width=\"2.5\" stroke-dasharray=\"5,5\" />\n  <text x=\"100\" y=\"80\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-size=\"38\" text-anchor=\"middle\">🌙</text>\n  <text x=\"100\" y=\"132\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#ffffff\" text-anchor=\"middle\" letter-spacing=\"1\">TADI</text>\n  <rect x=\"25\" y=\"148\" width=\"150\" height=\"24\" rx=\"12\" fill=\"rgba(217,119,6,0.25)\" />\n  <text x=\"100\" y=\"164\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"700\" font-size=\"10\" fill=\"#f59e0b\" text-anchor=\"middle\" letter-spacing=\"1\">NIGHT KELEWELE</text>\n</svg>",
+    "description": "Golden diced sweet ripe plantains marinated in freshly pounded ginger, hot chili peppers, cloves, and indigenous Western Region spices, fried crisp and served with crunchy roasted groundnuts.",
+    "tags": [
+      "night-market",
+      "food",
+      "kelewele",
+      "plantain",
+      "takoradi",
+      "western"
+    ],
+    "image": "assets/images/vendors/night-04.jpg",
+    "hours": "Daily: 5:00 PM – 2:00 AM",
+    "contactPerson": "Sister Ekua Mansa",
+    "altPhone": "024 119 4432",
+    "paymentMethods": [
+      "MTN Mobile Money",
+      "Telecel Cash",
+      "Cash at Stall"
+    ],
+    "deliveryOptions": "Motorbike delivery across Takoradi, Sekondi, Effiakuma, and Beach Road",
+    "established": "Est. 2014",
+    "catalog": [
+      {
+        "name": "Spicy Night Kelewele with Roasted Peanuts",
+        "price": "GH₵ 25",
+        "unit": "per pack",
+        "image": "assets/images/vendors/night-04.jpg",
+        "status": "Fried to Order Hot",
+        "orderUrl": "https://wa.me/233244102934?text=I%20want%20to%20order%20Spicy%20Kelewele%20%28GH%E2%82%B5%2025%29"
+      },
+      {
+        "name": "Jumbo Kelewele Combo with Grilled Chicken Wing",
+        "price": "GH₵ 55",
+        "unit": "combo pack",
+        "image": "assets/images/vendors/night-04.jpg",
+        "status": "Popular Late Night",
+        "orderUrl": "https://wa.me/233244102934?text=I%20want%20to%20order%20Jumbo%20Kelewele%20Combo%20%28GH%E2%82%B5%2055%29"
+      },
+      {
+        "name": "Crispy Plantain Chips Night Pack (Sweet / Salted)",
+        "price": "GH₵ 15",
+        "unit": "pack",
+        "image": "assets/images/vendors/night-04.jpg",
+        "status": "In Stock",
+        "orderUrl": "https://wa.me/233244102934?text=I%20want%20to%20order%20Plantain%20Chips%20%28GH%E2%82%B5%2015%29"
+      }
+    ]
+  },
+  {
+    "id": "night-05",
+    "name": "Tamale Central Night Roasted Guinea Fowl Spot",
+    "market": "night-market",
+    "marketName": "The Night Market (Anadwo Dwa)",
+    "location": "Tamale Central Night Arena, Commercial Road, Tamale",
+    "category": "food",
+    "categoryName": "Night Delicacies & Meals",
+    "product": "Charcoal Grilled Savanna Guinea Fowl with Yaji Pepper",
+    "price": "GH₵ 85",
+    "rawPrice": 85,
+    "unit": "per whole grilled fowl",
+    "phone": "0244102935",
+    "whatsappUrl": "https://wa.me/233244102935?text=Hello%20Tamale%20Night%20Roasted%20Guinea%20Fowl%20Spot%2C%20I%20found%20your%20listing%20on%20Ghana%20Local%20Markets%20%28The%20Night%20Market%29.%20I%20would%20like%20to%20order%20Charcoal%20Grilled%20Guinea%20Fowl.",
+    "rating": 5,
+    "reviews": 110,
+    "verified": true,
+    "isNightMarket": true,
+    "logo": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\">\n  <defs>\n    <linearGradient id=\"g_night\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#0f172a\" />\n      <stop offset=\"100%\" stop-color=\"#1e293b\" />\n    </linearGradient>\n  </defs>\n  <rect width=\"200\" height=\"200\" rx=\"32\" fill=\"url(#g_night)\" />\n  <circle cx=\"100\" cy=\"95\" r=\"72\" fill=\"none\" stroke=\"rgba(217,119,6,0.3)\" stroke-width=\"2.5\" stroke-dasharray=\"5,5\" />\n  <text x=\"100\" y=\"80\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-size=\"38\" text-anchor=\"middle\">🌙</text>\n  <text x=\"100\" y=\"132\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#ffffff\" text-anchor=\"middle\" letter-spacing=\"1\">TAMALE</text>\n  <rect x=\"25\" y=\"148\" width=\"150\" height=\"24\" rx=\"12\" fill=\"rgba(217,119,6,0.25)\" />\n  <text x=\"100\" y=\"164\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"700\" font-size=\"10\" fill=\"#f59e0b\" text-anchor=\"middle\" letter-spacing=\"1\">NIGHT FOWL</text>\n</svg>",
+    "description": "Authentic Northern Ghana free-range guinea fowl, seasoned with aromatic dawa-dawa, roasted over slow shea wood charcoal embers and dusted with sharp kan-kan yaji spice.",
+    "tags": [
+      "night-market",
+      "food",
+      "guinea fowl",
+      "tamale",
+      "northern",
+      "grill"
+    ],
+    "image": "assets/images/vendors/night-05.jpg",
+    "hours": "Daily: 5:00 PM – 3:00 AM",
+    "contactPerson": "Master Iddrisu Fuseini",
+    "altPhone": "020 994 5821",
+    "paymentMethods": [
+      "MTN Mobile Money",
+      "Telecel Cash",
+      "Cash at Stall"
+    ],
+    "deliveryOptions": "Fast tricycle and motorbike night drop-off across Tamale Central, Lamashegu, and Vittin",
+    "established": "Est. 2007",
+    "catalog": [
+      {
+        "name": "Charcoal Grilled Savanna Guinea Fowl with Yaji Pepper",
+        "price": "GH₵ 85",
+        "unit": "per whole grilled fowl",
+        "image": "assets/images/vendors/night-05.jpg",
+        "status": "Fresh Off Embers",
+        "orderUrl": "https://wa.me/233244102935?text=I%20want%20to%20order%20Whole%20Charcoal%20Grilled%20Guinea%20Fowl%20%28GH%E2%82%B5%2085%29"
+      },
+      {
+        "name": "Half Roasted Guinea Fowl with Sliced Onions & Yaji",
+        "price": "GH₵ 45",
+        "unit": "half portion",
+        "image": "assets/images/vendors/night-05.jpg",
+        "status": "In Stock",
+        "orderUrl": "https://wa.me/233244102935?text=I%20want%20to%20order%20Half%20Guinea%20Fowl%20%28GH%E2%82%B5%2045%29"
+      },
+      {
+        "name": "Special Northern Spiced Charcoal Gizzard Sticks",
+        "price": "GH₵ 30",
+        "unit": "per 3 sticks",
+        "image": "assets/images/vendors/night-05.jpg",
+        "status": "Popular",
+        "orderUrl": "https://wa.me/233244102935?text=I%20want%20to%20order%20Gizzard%20Sticks%20%28GH%E2%82%B5%2030%29"
+      }
+    ]
+  },
+  {
+    "id": "night-06",
+    "name": "Kaneshie Night Ocean Catch & Smoked Catfish",
+    "market": "night-market",
+    "marketName": "The Night Market (Anadwo Dwa)",
+    "location": "Kaneshie Footbridge Night Market Arcade, Accra West",
+    "category": "fish",
+    "categoryName": "Fish & Seafood",
+    "product": "Fresh Smoked Catfish & Barracuda Overnight Slices",
+    "price": "GH₵ 75",
+    "rawPrice": 75,
+    "unit": "per cluster basket",
+    "phone": "0244102936",
+    "whatsappUrl": "https://wa.me/233244102936?text=Hello%20Kaneshie%20Night%20Fish%20Depot%2C%20I%20found%20your%20listing%20on%20Ghana%20Local%20Markets%20%28The%20Night%20Market%29.%20I%20want%20to%20order%20smoked%20catfish.",
+    "rating": 5,
+    "reviews": 58,
+    "verified": true,
+    "isNightMarket": true,
+    "logo": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\">\n  <defs>\n    <linearGradient id=\"g_night\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#0f172a\" />\n      <stop offset=\"100%\" stop-color=\"#1e293b\" />\n    </linearGradient>\n  </defs>\n  <rect width=\"200\" height=\"200\" rx=\"32\" fill=\"url(#g_night)\" />\n  <circle cx=\"100\" cy=\"95\" r=\"72\" fill=\"none\" stroke=\"rgba(217,119,6,0.3)\" stroke-width=\"2.5\" stroke-dasharray=\"5,5\" />\n  <text x=\"100\" y=\"80\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-size=\"38\" text-anchor=\"middle\">🌙</text>\n  <text x=\"100\" y=\"132\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#ffffff\" text-anchor=\"middle\" letter-spacing=\"1\">KAN</text>\n  <rect x=\"25\" y=\"148\" width=\"150\" height=\"24\" rx=\"12\" fill=\"rgba(217,119,6,0.25)\" />\n  <text x=\"100\" y=\"164\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"700\" font-size=\"10\" fill=\"#f59e0b\" text-anchor=\"middle\" letter-spacing=\"1\">NIGHT FISH</text>\n</svg>",
+    "description": "Evening cured smoked catfish, giant ocean barracuda, and salted fish prepared by traditional Ga and Fante fish smokers. Essential for rich evening groundnut soup, palm nut soup, and light soup.",
+    "tags": [
+      "night-market",
+      "fish",
+      "smoked fish",
+      "catfish",
+      "kaneshie",
+      "accra"
+    ],
+    "image": "assets/images/vendors/night-06.jpg",
+    "hours": "Daily: 6:00 PM – 5:00 AM",
+    "contactPerson": "Naa Dromo (Fish Mother)",
+    "altPhone": "024 812 3901",
+    "paymentMethods": [
+      "MTN Mobile Money",
+      "Telecel Cash",
+      "Cash at Stall"
+    ],
+    "deliveryOptions": "Overnight delivery to food joints, chop bars, and homes in Accra West & Circle",
+    "established": "Est. 2003",
+    "catalog": [
+      {
+        "name": "Fresh Smoked Catfish & Barracuda Overnight Slices",
+        "price": "GH₵ 75",
+        "unit": "per cluster basket",
+        "image": "assets/images/vendors/night-06.jpg",
+        "status": "Rich Wood Smoked",
+        "orderUrl": "https://wa.me/233244102936?text=I%20want%20to%20order%20Smoked%20Catfish%20%26%20Barracuda%20%28GH%E2%82%B5%2075%29"
+      },
+      {
+        "name": "Smoked Atlantic Salmon Fillets for Soups",
+        "price": "GH₵ 90",
+        "unit": "per pack of 4",
+        "image": "assets/images/products/fish_smoked_catfish_basket.jpg",
+        "status": "In Stock",
+        "orderUrl": "https://wa.me/233244102936?text=I%20want%20to%20order%20Smoked%20Salmon%20Fillets%20%28GH%E2%82%B5%2090%29"
+      },
+      {
+        "name": "Crispy Fried Red Snapper Night Pack with Shito",
+        "price": "GH₵ 60",
+        "unit": "per pack",
+        "image": "assets/images/products/fish_herring_coastal_tray.jpg",
+        "status": "Hot Fried",
+        "orderUrl": "https://wa.me/233244102936?text=I%20want%20to%20order%20Fried%20Red%20Snapper%20%28GH%E2%82%B5%2060%29"
+      }
+    ]
+  },
+  {
+    "id": "night-07",
+    "name": "Kotokuraba Night Wharf Fresh Fried Fish",
+    "market": "night-market",
+    "marketName": "The Night Market (Anadwo Dwa)",
+    "location": "Kotokuraba Circle Promenade, Cape Coast",
+    "category": "fish",
+    "categoryName": "Fish & Seafood",
+    "product": "Coastal Deep-Fried Red Fish with Shito & Hot Corn Kenkey",
+    "price": "GH₵ 40",
+    "rawPrice": 40,
+    "unit": "per portion",
+    "phone": "0244102937",
+    "whatsappUrl": "https://wa.me/233244102937?text=Hello%20Kotokuraba%20Night%20Fish%2C%20I%20found%20your%20stall%20on%20Ghana%20Local%20Markets%20%28The%20Night%20Market%29.%20I%20want%20to%20order%20coastal%20fried%20fish%20and%20Fante%20kenkey.",
+    "rating": 5,
+    "reviews": 49,
+    "verified": true,
+    "isNightMarket": true,
+    "logo": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\">\n  <defs>\n    <linearGradient id=\"g_night\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#0f172a\" />\n      <stop offset=\"100%\" stop-color=\"#1e293b\" />\n    </linearGradient>\n  </defs>\n  <rect width=\"200\" height=\"200\" rx=\"32\" fill=\"url(#g_night)\" />\n  <circle cx=\"100\" cy=\"95\" r=\"72\" fill=\"none\" stroke=\"rgba(217,119,6,0.3)\" stroke-width=\"2.5\" stroke-dasharray=\"5,5\" />\n  <text x=\"100\" y=\"80\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-size=\"38\" text-anchor=\"middle\">🌙</text>\n  <text x=\"100\" y=\"132\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#ffffff\" text-anchor=\"middle\" letter-spacing=\"1\">KOTO</text>\n  <rect x=\"25\" y=\"148\" width=\"150\" height=\"24\" rx=\"12\" fill=\"rgba(217,119,6,0.25)\" />\n  <text x=\"100\" y=\"164\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"700\" font-size=\"10\" fill=\"#f59e0b\" text-anchor=\"middle\" letter-spacing=\"1\">NIGHT WHARF</text>\n</svg>",
+    "description": "Authentic coastal Cape Coast fish stall serving freshly landed Atlantic sea fish, deep-fried in seasoned vegetable oil and served hot with aromatic Fante shito and warm plantain leaves kenkey.",
+    "tags": [
+      "night-market",
+      "fish",
+      "fried fish",
+      "kenkey",
+      "kotokuraba",
+      "cape coast"
+    ],
+    "image": "assets/images/vendors/night-07.jpg",
+    "hours": "Daily: 5:30 PM – 2:00 AM",
+    "contactPerson": "Auntie Araba Esuon",
+    "altPhone": "020 541 7890",
+    "paymentMethods": [
+      "MTN Mobile Money",
+      "Telecel Cash",
+      "Cash at Stall"
+    ],
+    "deliveryOptions": "Fast night bike dispatch across Cape Coast, UCC campus, and Elmina",
+    "established": "Est. 2010",
+    "catalog": [
+      {
+        "name": "Coastal Deep-Fried Red Fish with Shito & Hot Corn Kenkey",
+        "price": "GH₵ 40",
+        "unit": "per portion",
+        "image": "assets/images/vendors/night-07.jpg",
+        "status": "Hot Fried",
+        "orderUrl": "https://wa.me/233244102937?text=I%20want%20to%20order%20Coastal%20Fried%20Fish%20%28GH%E2%82%B5%2040%29"
+      },
+      {
+        "name": "Fante Dorkunu (Wrapped Kenkey) 5 Balls Pack",
+        "price": "GH₵ 25",
+        "unit": "pack of 5",
+        "image": "assets/images/vendors/night-07.jpg",
+        "status": "In Stock",
+        "orderUrl": "https://wa.me/233244102937?text=I%20want%20to%20order%20Fante%20Dorkunu%205%20balls%20%28GH%E2%82%B5%2025%29"
+      },
+      {
+        "name": "Smoked Herring Coastal Basket for Night Cooking",
+        "price": "GH₵ 50",
+        "unit": "basket",
+        "image": "assets/images/products/fish_herring_coastal_tray.jpg",
+        "status": "Fresh Smoked",
+        "orderUrl": "https://wa.me/233244102937?text=I%20want%20to%20order%20Smoked%20Herring%20Basket%20%28GH%E2%82%B5%2050%29"
+      }
+    ]
+  },
+  {
+    "id": "night-08",
+    "name": "Techiman Midnight Yam & Onion Truck Terminal",
+    "market": "night-market",
+    "marketName": "The Night Market (Anadwo Dwa)",
+    "location": "Techiman Central Overnight Depot, Bono East",
+    "category": "food",
+    "categoryName": "Wholesale Night Produce",
+    "product": "Direct-from-Farm Overnight Pona Yam Tubers (Wholesale Crate)",
+    "price": "GH₵ 280",
+    "rawPrice": 280,
+    "unit": "per 50 tubers crate",
+    "phone": "0244102938",
+    "whatsappUrl": "https://wa.me/233244102938?text=Hello%20Techiman%20Overnight%20Terminal%2C%20I%20found%20your%20listing%20on%20Ghana%20Local%20Markets%20%28The%20Night%20Market%29.%20I%20need%20wholesale%20Pona%20yams.",
+    "rating": 5,
+    "reviews": 88,
+    "verified": true,
+    "isNightMarket": true,
+    "logo": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\">\n  <defs>\n    <linearGradient id=\"g_night\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#0f172a\" />\n      <stop offset=\"100%\" stop-color=\"#1e293b\" />\n    </linearGradient>\n  </defs>\n  <rect width=\"200\" height=\"200\" rx=\"32\" fill=\"url(#g_night)\" />\n  <circle cx=\"100\" cy=\"95\" r=\"72\" fill=\"none\" stroke=\"rgba(217,119,6,0.3)\" stroke-width=\"2.5\" stroke-dasharray=\"5,5\" />\n  <text x=\"100\" y=\"80\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-size=\"38\" text-anchor=\"middle\">🌙</text>\n  <text x=\"100\" y=\"132\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#ffffff\" text-anchor=\"middle\" letter-spacing=\"1\">TECHI</text>\n  <rect x=\"25\" y=\"148\" width=\"150\" height=\"24\" rx=\"12\" fill=\"rgba(217,119,6,0.25)\" />\n  <text x=\"100\" y=\"164\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"700\" font-size=\"10\" fill=\"#f59e0b\" text-anchor=\"middle\" letter-spacing=\"1\">NIGHT DEPOT</text>\n</svg>",
+    "description": "Techiman is the agricultural food crossroad of Ghana. Our midnight terminal receives fresh harvest yams, maize, and onions from farmers and coordinates overnight transport to southern markets.",
+    "tags": [
+      "night-market",
+      "produce",
+      "food",
+      "yam",
+      "techiman",
+      "wholesale"
+    ],
+    "image": "assets/images/vendors/night-08.jpg",
+    "hours": "Daily: 7:00 PM – 5:30 AM",
+    "contactPerson": "Opanin Kwaku Mensah",
+    "altPhone": "054 661 0293",
+    "paymentMethods": [
+      "MTN Mobile Money",
+      "Telecel Cash",
+      "Bank Waybill"
+    ],
+    "deliveryOptions": "Overnight haulage truck loading to Accra, Kumasi, Cape Coast, and Takoradi",
+    "established": "Est. 1995",
+    "catalog": [
+      {
+        "name": "Direct-from-Farm Overnight Pona Yam Tubers (Wholesale Crate)",
+        "price": "GH₵ 280",
+        "unit": "per 50 tubers crate",
+        "image": "assets/images/vendors/night-08.jpg",
+        "status": "Harvest Fresh",
+        "orderUrl": "https://wa.me/233244102938?text=I%20want%20to%20order%20Pona%20Yam%20Crate%20%28GH%E2%82%B5%20280%29"
+      },
+      {
+        "name": "Techiman Yellow Ginger Overnight Sacks",
+        "price": "GH₵ 190",
+        "unit": "sack",
+        "image": "assets/images/products/pona_yams.jpg",
+        "status": "In Stock",
+        "orderUrl": "https://wa.me/233244102938?text=I%20want%20to%20order%20Yellow%20Ginger%20Sack%20%28GH%E2%82%B5%20190%29"
+      },
+      {
+        "name": "Dried Red Cayenne Peppers Maxi Sack",
+        "price": "GH₵ 220",
+        "unit": "maxi sack",
+        "image": "assets/images/products/fresh_peppers.jpg",
+        "status": "Wholesale Direct",
+        "orderUrl": "https://wa.me/233244102938?text=I%20want%20to%20order%20Dried%20Peppers%20Sack%20%28GH%E2%82%B5%20220%29"
+      }
+    ]
+  },
+  {
+    "id": "night-09",
+    "name": "Mama Esi 24/7 Provisions & Emergency Groceries",
+    "market": "night-market",
+    "marketName": "The Night Market (Anadwo Dwa)",
+    "location": "Makola Night Arcade, Barnes Road, Accra Central",
+    "category": "food",
+    "categoryName": "Provisions & Groceries",
+    "product": "Late Night Essential Groceries & Emergency Provisions Pack",
+    "price": "GH₵ 65",
+    "rawPrice": 65,
+    "unit": "per bundle",
+    "phone": "0244102939",
+    "whatsappUrl": "https://wa.me/233244102939?text=Hello%20Mama%20Esi%2024/7%20Provisions%2C%20I%20found%20your%20shop%20on%20Ghana%20Local%20Markets%20%28The%20Night%20Market%29.%20I%20need%20late%20night%20groceries%20delivery.",
+    "rating": 5,
+    "reviews": 63,
+    "verified": true,
+    "isNightMarket": true,
+    "logo": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\">\n  <defs>\n    <linearGradient id=\"g_night\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#0f172a\" />\n      <stop offset=\"100%\" stop-color=\"#1e293b\" />\n    </linearGradient>\n  </defs>\n  <rect width=\"200\" height=\"200\" rx=\"32\" fill=\"url(#g_night)\" />\n  <circle cx=\"100\" cy=\"95\" r=\"72\" fill=\"none\" stroke=\"rgba(217,119,6,0.3)\" stroke-width=\"2.5\" stroke-dasharray=\"5,5\" />\n  <text x=\"100\" y=\"80\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-size=\"38\" text-anchor=\"middle\">🌙</text>\n  <text x=\"100\" y=\"132\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#ffffff\" text-anchor=\"middle\" letter-spacing=\"1\">ESI</text>\n  <rect x=\"25\" y=\"148\" width=\"150\" height=\"24\" rx=\"12\" fill=\"rgba(217,119,6,0.25)\" />\n  <text x=\"100\" y=\"164\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"700\" font-size=\"10\" fill=\"#f59e0b\" text-anchor=\"middle\" letter-spacing=\"1\">24/7 NIGHT</text>\n</svg>",
+    "description": "Never run out of essential home provisions at night. Stocked with dairy, canned goods, tea, oats, cooking oils, emergency toiletries, and instant meals, open throughout the night.",
+    "tags": [
+      "night-market",
+      "provisions",
+      "food",
+      "groceries",
+      "makola",
+      "accra"
+    ],
+    "image": "assets/images/vendors/night-09.jpg",
+    "hours": "Open 24 Hours / Night Shift Active",
+    "contactPerson": "Mama Esi Quarshie",
+    "altPhone": "020 188 4721",
+    "paymentMethods": [
+      "MTN Mobile Money",
+      "Telecel Cash",
+      "Cash at Counter"
+    ],
+    "deliveryOptions": "Fast night courier delivery within 30 minutes in Accra",
+    "established": "Est. 2016",
+    "catalog": [
+      {
+        "name": "Late Night Essential Groceries & Emergency Provisions Pack",
+        "price": "GH₵ 65",
+        "unit": "per bundle",
+        "image": "assets/images/vendors/night-09.jpg",
+        "status": "In Stock 24/7",
+        "orderUrl": "https://wa.me/233244102939?text=I%20want%20to%20order%20Essential%20Groceries%20Pack%20%28GH%E2%82%B5%2065%29"
+      },
+      {
+        "name": "Peak Evaporated Milk (Carton of 24 Tins)",
+        "price": "GH₵ 180",
+        "unit": "carton",
+        "image": "assets/images/vendors/night-09.jpg",
+        "status": "Wholesale Price",
+        "orderUrl": "https://wa.me/233244102939?text=I%20want%20to%20order%20Peak%20Milk%20Carton%20%28GH%E2%82%B5%20180%29"
+      },
+      {
+        "name": "Pure Sunflower Cooking Oil 5L Gallon",
+        "price": "GH₵ 110",
+        "unit": "gallon",
+        "image": "assets/images/products/food_canned_provisions_milk.jpg",
+        "status": "In Stock",
+        "orderUrl": "https://wa.me/233244102939?text=I%20want%20to%20order%20Sunflower%20Cooking%20Oil%20%28GH%E2%82%B5%20110%29"
+      }
+    ]
+  },
+  {
+    "id": "night-10",
+    "name": "Abeka Lapaz Night Waakye & Shito Station",
+    "market": "night-market",
+    "marketName": "The Night Market (Anadwo Dwa)",
+    "location": "Lapaz Night Junction, George Walker Bush Hwy, Accra West",
+    "category": "food",
+    "categoryName": "Night Delicacies & Meals",
+    "product": "Midnight Rich Brown Waakye with Wele, Egg & Talalia",
+    "price": "GH₵ 30",
+    "rawPrice": 30,
+    "unit": "per leaf pack",
+    "phone": "0244102940",
+    "whatsappUrl": "https://wa.me/233244102940?text=Hello%20Lapaz%20Night%20Waakye%20Station%2C%20I%20found%20your%20listing%20on%20Ghana%20Local%20Markets%20%28The%20Night%20Market%29.%20I%20want%20to%20order%20night%20waakye%20with%20wele%20and%20egg.",
+    "rating": 5,
+    "reviews": 125,
+    "verified": true,
+    "isNightMarket": true,
+    "logo": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\">\n  <defs>\n    <linearGradient id=\"g_night\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#0f172a\" />\n      <stop offset=\"100%\" stop-color=\"#1e293b\" />\n    </linearGradient>\n  </defs>\n  <rect width=\"200\" height=\"200\" rx=\"32\" fill=\"url(#g_night)\" />\n  <circle cx=\"100\" cy=\"95\" r=\"72\" fill=\"none\" stroke=\"rgba(217,119,6,0.3)\" stroke-width=\"2.5\" stroke-dasharray=\"5,5\" />\n  <text x=\"100\" y=\"80\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-size=\"38\" text-anchor=\"middle\">🌙</text>\n  <text x=\"100\" y=\"132\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#ffffff\" text-anchor=\"middle\" letter-spacing=\"1\">LAPAZ</text>\n  <rect x=\"25\" y=\"148\" width=\"150\" height=\"24\" rx=\"12\" fill=\"rgba(217,119,6,0.25)\" />\n  <text x=\"100\" y=\"164\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"700\" font-size=\"10\" fill=\"#f59e0b\" text-anchor=\"middle\" letter-spacing=\"1\">NIGHT WAAKYE</text>\n</svg>",
+    "description": "Accra's premier late-night waakye spot. Steaming hot rice and black-eyed beans cooked with organic sorghum leaves, served in genuine katemfe leaves with rich stew, spicy shito, boiled eggs, fried plantain, and soft tender wele.",
+    "tags": [
+      "night-market",
+      "food",
+      "waakye",
+      "lapaz",
+      "accra",
+      "shito"
+    ],
+    "image": "assets/images/vendors/night-10.jpg",
+    "hours": "Daily: 6:00 PM – 4:00 AM",
+    "contactPerson": "Hajia Rashida",
+    "altPhone": "024 902 4410",
+    "paymentMethods": [
+      "MTN Mobile Money",
+      "Telecel Cash",
+      "Cash at Stall"
+    ],
+    "deliveryOptions": "Express midnight motorbike delivery across Lapaz, Dzorwulu, Achimota, and North Kaneshie",
+    "established": "Est. 2011",
+    "catalog": [
+      {
+        "name": "Midnight Rich Brown Waakye with Wele, Egg & Talalia",
+        "price": "GH₵ 30",
+        "unit": "per leaf pack",
+        "image": "assets/images/vendors/night-10.jpg",
+        "status": "Piping Hot",
+        "orderUrl": "https://wa.me/233244102940?text=I%20want%20to%20order%20Night%20Waakye%20Combo%20%28GH%E2%82%B5%2030%29"
+      },
+      {
+        "name": "Executive Night Waakye Platter with Beef, Egg, Fish & Salad",
+        "price": "GH₵ 60",
+        "unit": "executive pack",
+        "image": "assets/images/vendors/night-10.jpg",
+        "status": "Bestseller",
+        "orderUrl": "https://wa.me/233244102940?text=I%20want%20to%20order%20Executive%20Waakye%20Platter%20%28GH%E2%82%B5%2060%29"
+      },
+      {
+        "name": "Spicy Beef & Wele Sauce Extra Bowl",
+        "price": "GH₵ 25",
+        "unit": "extra side",
+        "image": "assets/images/vendors/night-10.jpg",
+        "status": "In Stock",
+        "orderUrl": "https://wa.me/233244102940?text=I%20want%20to%20order%20Extra%20Beef%20%26%20Wele%20Sauce%20%28GH%E2%82%B5%2025%29"
+      }
+    ]
+  },
+  {
+    "id": "night-11",
+    "name": "Kumasi Bantama Night Grilled Tilapia & Banku",
+    "market": "night-market",
+    "marketName": "The Night Market (Anadwo Dwa)",
+    "location": "Bantama High Street Night Arena, Kumasi",
+    "category": "fish",
+    "categoryName": "Fish & Seafood",
+    "product": "Jumbo Spiced Charcoal Grilled Tilapia with Hot Banku",
+    "price": "GH₵ 70",
+    "rawPrice": 70,
+    "unit": "per meal combo",
+    "phone": "0244102941",
+    "whatsappUrl": "https://wa.me/233244102941?text=Hello%20Kumasi%20Bantama%20Night%20Tilapia%2C%20I%20found%20your%20listing%20on%20Ghana%20Local%20Markets%20%28The%20Night%20Market%29.%20I%20want%20to%20order%20Grilled%20Tilapia%20with%20Banku.",
+    "rating": 5,
+    "reviews": 105,
+    "verified": true,
+    "isNightMarket": true,
+    "logo": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\">\n  <defs>\n    <linearGradient id=\"g_night\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#0f172a\" />\n      <stop offset=\"100%\" stop-color=\"#1e293b\" />\n    </linearGradient>\n  </defs>\n  <rect width=\"200\" height=\"200\" rx=\"32\" fill=\"url(#g_night)\" />\n  <circle cx=\"100\" cy=\"95\" r=\"72\" fill=\"none\" stroke=\"rgba(217,119,6,0.3)\" stroke-width=\"2.5\" stroke-dasharray=\"5,5\" />\n  <text x=\"100\" y=\"80\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-size=\"38\" text-anchor=\"middle\">🌙</text>\n  <text x=\"100\" y=\"132\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#ffffff\" text-anchor=\"middle\" letter-spacing=\"1\">BANTA</text>\n  <rect x=\"25\" y=\"148\" width=\"150\" height=\"24\" rx=\"12\" fill=\"rgba(217,119,6,0.25)\" />\n  <text x=\"100\" y=\"164\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"700\" font-size=\"10\" fill=\"#f59e0b\" text-anchor=\"middle\" letter-spacing=\"1\">NIGHT TILAPIA</text>\n</svg>",
+    "description": "Bantama's most famous night spot for Volta freshwater tilapia, seasoned in indigenous ginger, garlic, and fresh ground green pepper blend, charcoal grilled fresh to order and served with two piping hot balls of soft banku.",
+    "tags": [
+      "night-market",
+      "fish",
+      "tilapia",
+      "banku",
+      "bantama",
+      "kumasi"
+    ],
+    "image": "assets/images/vendors/night-11.jpg",
+    "hours": "Daily: 5:00 PM – 3:30 AM",
+    "contactPerson": "Chef Kofi Agyeman",
+    "altPhone": "020 711 0932",
+    "paymentMethods": [
+      "MTN Mobile Money",
+      "Telecel Cash",
+      "Cash at Stall"
+    ],
+    "deliveryOptions": "Fast night bike courier to all Kumasi suburbs",
+    "established": "Est. 2009",
+    "catalog": [
+      {
+        "name": "Jumbo Spiced Charcoal Grilled Tilapia with Hot Banku",
+        "price": "GH₵ 70",
+        "unit": "per meal combo",
+        "image": "assets/images/vendors/night-11.jpg",
+        "status": "Fresh Off Charcoal",
+        "orderUrl": "https://wa.me/233244102941?text=I%20want%20to%20order%20Grilled%20Tilapia%20with%20Banku%20%28GH%E2%82%B5%2070%29"
+      },
+      {
+        "name": "Medium Grilled Tilapia with Fresh Pepper & Sliced Onions",
+        "price": "GH₵ 50",
+        "unit": "per piece",
+        "image": "assets/images/vendors/night-11.jpg",
+        "status": "In Stock",
+        "orderUrl": "https://wa.me/233244102941?text=I%20want%20to%20order%20Medium%20Grilled%20Tilapia%20%28GH%E2%82%B5%2050%29"
+      },
+      {
+        "name": "Fresh Corn & Cassava Banku (Set of 4 Balls)",
+        "price": "GH₵ 20",
+        "unit": "set of 4",
+        "image": "assets/images/vendors/night-11.jpg",
+        "status": "Steaming Hot",
+        "orderUrl": "https://wa.me/233244102941?text=I%20want%20to%20order%20Banku%20Balls%20Set%20%28GH%E2%82%B5%2020%29"
+      }
+    ]
+  },
+  {
+    "id": "night-12",
+    "name": "Sekondi Night Fishermen Landing Depot",
+    "market": "night-market",
+    "marketName": "The Night Market (Anadwo Dwa)",
+    "location": "Sekondi Fishing Harbour & Night Wharf, Sekondi",
+    "category": "fish",
+    "categoryName": "Fish & Seafood",
+    "product": "Midnight Landed Ocean Snapper & Atlantic Mackerel (Fresh Catch)",
+    "price": "GH₵ 110",
+    "rawPrice": 110,
+    "unit": "per freshly iced tray",
+    "phone": "0244102942",
+    "whatsappUrl": "https://wa.me/233244102942?text=Hello%20Sekondi%20Fishermen%20Landing%20Depot%2C%20I%20found%20your%20listing%20on%20Ghana%20Local%20Markets%20%28The%20Night%20Market%29.%20I%20want%20to%20order%20freshly%20landed%20ocean%20catch.",
+    "rating": 5,
+    "reviews": 43,
+    "verified": true,
+    "isNightMarket": true,
+    "logo": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\">\n  <defs>\n    <linearGradient id=\"g_night\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#0f172a\" />\n      <stop offset=\"100%\" stop-color=\"#1e293b\" />\n    </linearGradient>\n  </defs>\n  <rect width=\"200\" height=\"200\" rx=\"32\" fill=\"url(#g_night)\" />\n  <circle cx=\"100\" cy=\"95\" r=\"72\" fill=\"none\" stroke=\"rgba(217,119,6,0.3)\" stroke-width=\"2.5\" stroke-dasharray=\"5,5\" />\n  <text x=\"100\" y=\"80\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-size=\"38\" text-anchor=\"middle\">🌙</text>\n  <text x=\"100\" y=\"132\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#ffffff\" text-anchor=\"middle\" letter-spacing=\"1\">SEKON</text>\n  <rect x=\"25\" y=\"148\" width=\"150\" height=\"24\" rx=\"12\" fill=\"rgba(217,119,6,0.25)\" />\n  <text x=\"100\" y=\"164\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"700\" font-size=\"10\" fill=\"#f59e0b\" text-anchor=\"middle\" letter-spacing=\"1\">NIGHT WHARF</text>\n</svg>",
+    "description": "Canoes returning under the stars directly unload Atlantic catch at our Sekondi landing bay. We pack iced fresh red snapper, kingfish, lobsters, and mackerel for chefs and night customers.",
+    "tags": [
+      "night-market",
+      "fish",
+      "fresh fish",
+      "seafood",
+      "sekondi",
+      "western"
+    ],
+    "image": "assets/images/vendors/night-12.jpg",
+    "hours": "Daily: 9:00 PM – 6:00 AM",
+    "contactPerson": "Chief Fisherman Nana Kwesi",
+    "altPhone": "024 330 8129",
+    "paymentMethods": [
+      "MTN Mobile Money",
+      "Telecel Cash",
+      "Cash at Harbor"
+    ],
+    "deliveryOptions": "Iced cool-box delivery across Twin City (Sekondi-Takoradi)",
+    "established": "Est. 1992",
+    "catalog": [
+      {
+        "name": "Midnight Landed Ocean Snapper & Atlantic Mackerel (Fresh Catch)",
+        "price": "GH₵ 110",
+        "unit": "per freshly iced tray",
+        "image": "assets/images/vendors/night-12.jpg",
+        "status": "Landed Tonight",
+        "orderUrl": "https://wa.me/233244102942?text=I%20want%20to%20order%20Fresh%20Landed%20Snapper%20Tray%20%28GH%E2%82%B5%20110%29"
+      },
+      {
+        "name": "Fresh Coastal Atlantic Blue Sea Crabs (Basket of 10)",
+        "price": "GH₵ 80",
+        "unit": "basket of 10",
+        "image": "assets/images/vendors/night-12.jpg",
+        "status": "Alive & Fresh",
+        "orderUrl": "https://wa.me/233244102942?text=I%20want%20to%20order%20Fresh%20Sea%20Crabs%20%28GH%E2%82%B5%2080%29"
+      },
+      {
+        "name": "Fresh Giant Tiger Prawns (1kg Pack)",
+        "price": "GH₵ 140",
+        "unit": "kg",
+        "image": "assets/images/products/fish_fresh_crabs_lobsters.jpg",
+        "status": "Premium Seafood",
+        "orderUrl": "https://wa.me/233244102942?text=I%20want%20to%20order%20Tiger%20Prawns%201kg%20%28GH%E2%82%B5%20140%29"
+      }
+    ]
+  },
+  {
+    "id": "night-13",
+    "name": "Madina Zongo Junction Night Suya & Shawarma",
+    "market": "night-market",
+    "marketName": "The Night Market (Anadwo Dwa)",
+    "location": "Madina Zongo Junction Night Market, Greater Accra",
+    "category": "food",
+    "categoryName": "Night Delicacies & Meals",
+    "product": "Tender Shredded Beef Shawarma & Grilled Gizzard Skewers",
+    "price": "GH₵ 45",
+    "rawPrice": 45,
+    "unit": "per jumbo wrap",
+    "phone": "0244102943",
+    "whatsappUrl": "https://wa.me/233244102943?text=Hello%20Madina%20Night%20Suya%20%26%20Shawarma%2C%20I%20found%20your%20listing%20on%20Ghana%20Local%20Markets%20%28The%20Night%20Market%29.%20I%20want%20to%20order%20beef%20shawarma%20and%20skewers.",
+    "rating": 5,
+    "reviews": 89,
+    "verified": true,
+    "isNightMarket": true,
+    "logo": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\">\n  <defs>\n    <linearGradient id=\"g_night\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#0f172a\" />\n      <stop offset=\"100%\" stop-color=\"#1e293b\" />\n    </linearGradient>\n  </defs>\n  <rect width=\"200\" height=\"200\" rx=\"32\" fill=\"url(#g_night)\" />\n  <circle cx=\"100\" cy=\"95\" r=\"72\" fill=\"none\" stroke=\"rgba(217,119,6,0.3)\" stroke-width=\"2.5\" stroke-dasharray=\"5,5\" />\n  <text x=\"100\" y=\"80\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-size=\"38\" text-anchor=\"middle\">🌙</text>\n  <text x=\"100\" y=\"132\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#ffffff\" text-anchor=\"middle\" letter-spacing=\"1\">MADINA</text>\n  <rect x=\"25\" y=\"148\" width=\"150\" height=\"24\" rx=\"12\" fill=\"rgba(217,119,6,0.25)\" />\n  <text x=\"100\" y=\"164\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"700\" font-size=\"10\" fill=\"#f59e0b\" text-anchor=\"middle\" letter-spacing=\"1\">NIGHT SUYA</text>\n</svg>",
+    "description": "Buzzing late night spot at Madina Zongo Junction. Known for spiced shredded grilled beef shawarmas, chicken wraps with homemade garlic sauce, and flame-grilled beef skewers.",
+    "tags": [
+      "night-market",
+      "food",
+      "suya",
+      "shawarma",
+      "madina",
+      "accra"
+    ],
+    "image": "assets/images/vendors/night-13.jpg",
+    "hours": "Daily: 5:00 PM – 3:00 AM",
+    "contactPerson": "Brother Mohammed Salifu",
+    "altPhone": "050 621 9901",
+    "paymentMethods": [
+      "MTN Mobile Money",
+      "Telecel Cash",
+      "Cash at Stall"
+    ],
+    "deliveryOptions": "Night bike courier across Madina, Legon, Adenta, and Haatso",
+    "established": "Est. 2015",
+    "catalog": [
+      {
+        "name": "Tender Shredded Beef Shawarma & Grilled Gizzard Skewers",
+        "price": "GH₵ 45",
+        "unit": "per jumbo wrap",
+        "image": "assets/images/vendors/night-13.jpg",
+        "status": "Freshly Toasted",
+        "orderUrl": "https://wa.me/233244102943?text=I%20want%20to%20order%20Beef%20Shawarma%20%28GH%E2%82%B5%2045%29"
+      },
+      {
+        "name": "Flame-Kissed Chicken Suya Skewers (5 sticks)",
+        "price": "GH₵ 40",
+        "unit": "5 sticks",
+        "image": "assets/images/vendors/night-13.jpg",
+        "status": "In Stock",
+        "orderUrl": "https://wa.me/233244102943?text=I%20want%20to%20order%20Chicken%20Suya%20Skewers%20%28GH%E2%82%B5%2040%29"
+      },
+      {
+        "name": "Late Night Combo: Shawarma + Suya Stick + Chilled Drink",
+        "price": "GH₵ 65",
+        "unit": "combo",
+        "image": "assets/images/vendors/night-13.jpg",
+        "status": "Bestseller",
+        "orderUrl": "https://wa.me/233244102943?text=I%20want%20to%20order%20Shawarma%20Combo%20%28GH%E2%82%B5%2065%29"
+      }
+    ]
+  },
+  {
+    "id": "night-14",
+    "name": "Tema Community 1 Night Harbour Fish Fry",
+    "market": "night-market",
+    "marketName": "The Night Market (Anadwo Dwa)",
+    "location": "Tema Community 1 Night Market, Site 2, Tema",
+    "category": "food",
+    "categoryName": "Night Delicacies & Meals",
+    "product": "Deep Crispy Fried Cassava Fish & Fried Yam Chips with Hot Green Pepper",
+    "price": "GH₵ 40",
+    "rawPrice": 40,
+    "unit": "per meal pack",
+    "phone": "0244102944",
+    "whatsappUrl": "https://wa.me/233244102944?text=Hello%20Tema%20Night%20Fish%20Fry%2C%20I%20found%20your%20listing%20on%20Ghana%20Local%20Markets%20%28The%20Night%20Market%29.%20I%20want%20to%20order%20fried%20cassava%20fish%20with%20fried%20yam%20chips.",
+    "rating": 5,
+    "reviews": 71,
+    "verified": true,
+    "isNightMarket": true,
+    "logo": "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\">\n  <defs>\n    <linearGradient id=\"g_night\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#0f172a\" />\n      <stop offset=\"100%\" stop-color=\"#1e293b\" />\n    </linearGradient>\n  </defs>\n  <rect width=\"200\" height=\"200\" rx=\"32\" fill=\"url(#g_night)\" />\n  <circle cx=\"100\" cy=\"95\" r=\"72\" fill=\"none\" stroke=\"rgba(217,119,6,0.3)\" stroke-width=\"2.5\" stroke-dasharray=\"5,5\" />\n  <text x=\"100\" y=\"80\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-size=\"38\" text-anchor=\"middle\">🌙</text>\n  <text x=\"100\" y=\"132\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"900\" font-size=\"20\" fill=\"#ffffff\" text-anchor=\"middle\" letter-spacing=\"1\">TEMA</text>\n  <rect x=\"25\" y=\"148\" width=\"150\" height=\"24\" rx=\"12\" fill=\"rgba(217,119,6,0.25)\" />\n  <text x=\"100\" y=\"164\" font-family=\"-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\" font-weight=\"700\" font-size=\"10\" fill=\"#f59e0b\" text-anchor=\"middle\" letter-spacing=\"1\">NIGHT FRY</text>\n</svg>",
+    "description": "The quintessential Tema night food experience. Crispy golden fried yam chips, sweet potato wedges, fried red fish and cassava fish accompanied by fiery freshly crushed green chili sauce and shito.",
+    "tags": [
+      "night-market",
+      "food",
+      "fried yam",
+      "fish",
+      "tema",
+      "harbour"
+    ],
+    "image": "assets/images/vendors/night-14.jpg",
+    "hours": "Daily: 5:00 PM – 2:30 AM",
+    "contactPerson": "Auntie Mary Darko",
+    "altPhone": "024 455 1209",
+    "paymentMethods": [
+      "MTN Mobile Money",
+      "Telecel Cash",
+      "Cash at Stall"
+    ],
+    "deliveryOptions": "Fast night motorcycle delivery throughout Tema Comm 1-12, Sakumono, and Spintex",
+    "established": "Est. 2013",
+    "catalog": [
+      {
+        "name": "Deep Crispy Fried Cassava Fish & Fried Yam Chips with Hot Green Pepper",
+        "price": "GH₵ 40",
+        "unit": "per meal pack",
+        "image": "assets/images/vendors/night-14.jpg",
+        "status": "Hot Fried to Order",
+        "orderUrl": "https://wa.me/233244102944?text=I%20want%20to%20order%20Fried%20Cassava%20Fish%20%26%20Yam%20Chips%20%28GH%E2%82%B5%2040%29"
+      },
+      {
+        "name": "Fried Yam Chips with Spicy Grilled Pork & Shito",
+        "price": "GH₵ 50",
+        "unit": "per pack",
+        "image": "assets/images/vendors/night-14.jpg",
+        "status": "In Stock",
+        "orderUrl": "https://wa.me/233244102944?text=I%20want%20to%20order%20Fried%20Yam%20%26%20Pork%20%28GH%E2%82%B5%2050%29"
+      },
+      {
+        "name": "Crispy Fried Gizzard with Green Chili Pepper",
+        "price": "GH₵ 30",
+        "unit": "per portion",
+        "image": "assets/images/vendors/night-14.jpg",
+        "status": "Crispy Hot",
+        "orderUrl": "https://wa.me/233244102944?text=I%20want%20to%20order%20Fried%20Gizzard%20%28GH%E2%82%B5%2030%29"
       }
     ]
   }

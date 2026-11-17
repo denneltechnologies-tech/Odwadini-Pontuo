@@ -231,6 +231,7 @@
             <button class="chip" data-market="agbogbloshie" onclick="filterVendorsByMarket('agbogbloshie', this)">Agbogbloshie</button>
             <button class="chip" data-market="techiman" onclick="filterVendorsByMarket('techiman', this)">Techiman</button>
             <button class="chip" data-market="kotokuraba" onclick="filterVendorsByMarket('kotokuraba', this)">Kotokuraba</button>
+            <button class="chip" data-market="night-market" onclick="filterVendorsByMarket('night-market', this)">🌙 The Night Market</button>
           </div>
           <div class="filter-right">
             <select class="status-select" id="vendorCategoryFilter" onchange="filterVendorsByCategory(this.value)">
@@ -834,6 +835,7 @@
                   <option value="agbogbloshie">Agbogbloshie Market (Accra)</option>
                   <option value="techiman">Techiman Central Market (Techiman)</option>
                   <option value="kotokuraba">Kotokuraba Market (Cape Coast)</option>
+                  <option value="night-market">🌙 The Night Market (Anadwo Dwa - Cross-Market)</option>
                 </select>
                 <input type="hidden" id="vMarketName" value="Makola Market (Accra)">
               </div>
@@ -869,6 +871,12 @@
               <input type="checkbox" id="vVerified" checked style="width:18px; height:18px; accent-color:var(--green-rich);">
               <label for="vVerified" style="font-size:0.85rem; font-weight:700; color:var(--green-rich); cursor:pointer;">
                 Stall Verified &amp; Certified by Ground Operations Team
+              </label>
+            </div>
+            <div style="display:flex; align-items:center; gap:0.5rem; margin-top:0.5rem;">
+              <input type="checkbox" id="vIsNightMarket" style="width:18px; height:18px; accent-color:var(--gold-warm);">
+              <label for="vIsNightMarket" style="font-size:0.85rem; font-weight:700; color:var(--gold-warm); cursor:pointer;">
+                🌙 Operates in The Night Market (Anadwo Dwa / Evening &amp; Night Trading)
               </label>
             </div>
           </div>

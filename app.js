@@ -1042,7 +1042,8 @@ function performMarketSearch() {
     const cardText = card.textContent.toLowerCase();
 
     const matchesProduct = !productQuery || cardProduct.includes(productQuery) || cardText.includes(productQuery);
-    const matchesMarket = !marketQuery || cardMarket.includes(marketQuery);
+    const cardIsNight = card.getAttribute('data-is-night') === 'true' || cardMarket.includes('night');
+    const matchesMarket = !marketQuery || (marketQuery.includes('night') ? cardIsNight : cardMarket.includes(marketQuery));
 
     if (matchesProduct && matchesMarket) {
       card.style.display = 'flex';
@@ -1320,9 +1321,12 @@ function switchMarketTab(marketKey, btnElement, containerId) {
     // Dedicated products page: Filter products by market
     const productCards = document.querySelectorAll('#dedicatedProductsGrid .product-card');
     let visible = 0;
+    const isNightTab = marketKey.toLowerCase().includes('night');
     productCards.forEach(card => {
       const cardMarket = card.getAttribute('data-market') || '';
-      if (marketKey === 'all' || cardMarket.toLowerCase() === marketKey.toLowerCase()) {
+      const cardIsNight = card.getAttribute('data-is-night') === 'true' || cardMarket.toLowerCase().includes('night');
+      const matches = marketKey === 'all' || (isNightTab ? cardIsNight : cardMarket.toLowerCase() === marketKey.toLowerCase());
+      if (matches) {
         card.style.display = 'flex';
         visible++;
       } else {
@@ -1331,9 +1335,10 @@ function switchMarketTab(marketKey, btnElement, containerId) {
     });
     const countEl = document.getElementById('prodPageCount');
     if (countEl) {
+      const label = isNightTab ? 'The Night Market (Anadwo Dwa)' : `${marketKey} Market`;
       countEl.textContent = marketKey === 'all' ? 
         `Showing all ${visible} verified business listings` : 
-        `Showing ${visible} verified businesses in ${marketKey} Market`;
+        `Showing ${visible} verified businesses in ${label}`;
     }
   } else if (containerId === 'dirPage') {
     // Dedicated markets page: Filter market detailed profile blocks
@@ -1349,7 +1354,8 @@ function switchMarketTab(marketKey, btnElement, containerId) {
 
     // If specific market selected, scroll to it smoothly
     if (marketKey !== 'all') {
-      const targetBlock = document.getElementById(`market-detail-${marketKey}`);
+      const targetId = marketKey.toLowerCase().includes('night') ? 'market-detail-NightMarket' : `market-detail-${marketKey}`;
+      const targetBlock = document.getElementById(targetId);
       if (targetBlock) {
         targetBlock.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
@@ -1625,8 +1631,14 @@ function getFilteredVendors() {
 
   return window.MARKET_VENDORS.filter(v => {
     // Market filter
-    if (window.activeMarketFilter !== 'all' && v.market.toLowerCase() !== window.activeMarketFilter.toLowerCase()) {
-      return false;
+    if (window.activeMarketFilter !== 'all') {
+      const activeM = window.activeMarketFilter.toLowerCase();
+      const vMarket = (v.market || '').toLowerCase();
+      if (activeM.includes('night')) {
+        if (!vMarket.includes('night') && !v.isNightMarket) return false;
+      } else {
+        if (vMarket !== activeM) return false;
+      }
     }
     // Category filter
     if (window.activeCategoryFilter !== 'all') {
@@ -1895,17 +1907,25 @@ window.marketplaceFilters = {
   tamale: { query: '', category: 'all' },
   agbogbloshie: { query: '', category: 'all' },
   techiman: { query: '', category: 'all' },
-  kotokuraba: { query: '', category: 'all' }
+  kotokuraba: { query: '', category: 'all' },
+  'night-market': { query: '', category: 'all' }
 };
 
 function renderBusinessCard(v) {
+  const isNight = (v.market || '').toLowerCase().includes('night') || !!v.isNightMarket;
+  const nightBadge = isNight ? `
+        <span class="night-badge" style="position:absolute; top:12px; right:12px; background:linear-gradient(135deg,#0f172a,#1e293b); border:1px solid rgba(245,158,11,0.6); color:#f59e0b; padding:4px 10px; border-radius:8px; font-size:0.7rem; font-weight:800; display:flex; align-items:center; gap:4px; z-index:3; backdrop-filter:blur(4px); box-shadow:0 2px 6px rgba(0,0,0,0.4);">
+          <i class="fa fa-moon"></i> Night Trader
+        </span>
+  ` : '';
   return `
-    <div class="product-card" data-market="${v.market}" data-category="${v.category}" data-product="${v.product}" data-trader="${v.name}" data-id="${v.id}">
+    <div class="product-card" data-market="${v.market}" data-category="${v.category}" data-product="${v.product}" data-trader="${v.name}" data-id="${v.id}" data-is-night="${isNight ? 'true' : 'false'}">
       <div class="product-card-img-wrap">
         <img src="${v.image || 'assets/images/products/wax_prints.jpg'}" alt="${v.product}" loading="lazy">
         <span class="product-category-tag" style="position:absolute; top:12px; left:12px; background:rgba(0,0,0,0.7); color:#fff; padding:4px 10px; border-radius:8px; font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; backdrop-filter:blur(4px); z-index:2;">
           ${v.categoryName}
         </span>
+        ${nightBadge}
         <span style="position:absolute; bottom:12px; right:12px; background:rgba(41,176,84,0.92); color:#fff; padding:4px 10px; border-radius:8px; font-size:0.7rem; font-weight:700; display:flex; align-items:center; gap:4px; z-index:2;">
           <span style="width:6px; height:6px; background:#fff; border-radius:50%; display:inline-block;"></span> Verified
         </span>
@@ -1960,14 +1980,19 @@ function renderBusinessCard(v) {
 function renderAllMarketPlaces() {
   if (!window.MARKET_VENDORS || !window.MARKET_VENDORS.length) return;
 
-  const marketKeys = ['makola', 'kejetia', 'kaneshie', 'takoradi', 'tamale', 'agbogbloshie', 'techiman', 'kotokuraba'];
+  const marketKeys = ['makola', 'kejetia', 'kaneshie', 'takoradi', 'tamale', 'agbogbloshie', 'techiman', 'kotokuraba', 'night-market'];
 
   marketKeys.forEach(mKey => {
     const grid = document.getElementById(`marketGrid-${mKey}`);
     if (!grid) return;
 
     const state = window.marketplaceFilters[mKey] || { query: '', category: 'all' };
-    const marketVendors = window.MARKET_VENDORS.filter(v => v.market.toLowerCase() === mKey.toLowerCase());
+    const marketVendors = window.MARKET_VENDORS.filter(v => {
+      if (mKey === 'night-market') {
+        return (v.market || '').toLowerCase().includes('night') || !!v.isNightMarket;
+      }
+      return (v.market || '').toLowerCase() === mKey.toLowerCase();
+    });
 
     const filtered = marketVendors.filter(v => {
       // Category filter
@@ -2034,7 +2059,8 @@ window.resetMarketplaceFilter = function(marketKey) {
     window.marketplaceFilters[marketKey].query = '';
     window.marketplaceFilters[marketKey].category = 'all';
   }
-  const section = document.getElementById(`market-detail-${marketKey.charAt(0).toUpperCase() + marketKey.slice(1)}`);
+  const secId = marketKey === 'night-market' ? 'market-detail-NightMarket' : `market-detail-${marketKey.charAt(0).toUpperCase() + marketKey.slice(1)}`;
+  const section = document.getElementById(secId);
   if (section) {
     const input = section.querySelector('.marketplace-search-input');
     if (input) input.value = '';
