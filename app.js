@@ -2177,6 +2177,25 @@ window.marketplaceFilters = {
   'night-market': { query: '', category: 'all' }
 };
 
+function renderCardBasketControlHtml(vendorId) {
+  const existing = (window.CART || []).find(i => i.vendorId === vendorId);
+  const qty = existing ? (existing.quantity || 1) : 0;
+  if (qty > 0) {
+    return `
+      <div class="card-qty-bar">
+        <button type="button" class="card-qty-btn minus" onclick="changeCardCartQty('${vendorId}', -1)" title="Remove 1">&minus;</button>
+        <span class="card-qty-label" onclick="openCartDrawer()" title="Open Market Basket">${qty} in Basket &bull; View</span>
+        <button type="button" class="card-qty-btn plus" onclick="changeCardCartQty('${vendorId}', 1)" title="Add 1 more">&plus;</button>
+      </div>
+    `;
+  }
+  return `
+    <button type="button" class="btn btn-gold btn-sm" onclick="addToCart('${vendorId}')" style="width:100%; font-size:0.82rem; padding:0.6rem; display:flex; align-items:center; justify-content:center; gap:0.4rem; font-weight:800;">
+      <i class="fa fa-shopping-bag"></i> Add to Basket (Order)
+    </button>
+  `;
+}
+
 function renderBusinessCard(v) {
   const isNight = (v.market || '').toLowerCase().includes('night') || (v.market || '').toLowerCase().includes('24') || !!v.isNightMarket;
   const nightBadge = isNight ? `
@@ -2226,16 +2245,16 @@ function renderBusinessCard(v) {
         </div>
 
         <div style="display:flex; flex-direction:column; gap:0.45rem; margin-top:auto;">
-          <button class="btn btn-gold btn-sm" onclick="addToCart('${v.id}')" style="width:100%; font-size:0.82rem; padding:0.6rem; display:flex; align-items:center; justify-content:center; gap:0.4rem; font-weight:800;">
-            <i class="fa fa-shopping-bag"></i> Add to Basket (Order)
-          </button>
+          <div class="card-basket-slot" data-vendor-id="${v.id}">
+            ${renderCardBasketControlHtml(v.id)}
+          </div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem;">
-            <button class="btn btn-outline btn-sm" onclick="openBusinessDirectoryModal('${v.id}')" style="font-size:0.75rem; padding:0.5rem 0.2rem; display:flex; align-items:center; justify-content:center; gap:0.25rem;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="openBusinessDirectoryModal('${v.id}')" style="font-size:0.75rem; padding:0.5rem 0.2rem; display:flex; align-items:center; justify-content:center; gap:0.25rem;">
               <i class="fa fa-store"></i> Full Profile
             </button>
-            <a href="${v.whatsappUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="text-align:center; padding:0.5rem 0.2rem; font-size:0.75rem; display:flex; align-items:center; justify-content:center; gap:0.25rem;">
+            <button type="button" onclick="orderDirectViaWhatsApp('${v.id}')" class="btn btn-primary btn-sm" style="text-align:center; padding:0.5rem 0.2rem; font-size:0.75rem; display:flex; align-items:center; justify-content:center; gap:0.25rem;">
               <i class="fab fa-whatsapp"></i> WhatsApp
-            </a>
+            </button>
           </div>
         </div>
       </div>
@@ -2361,12 +2380,12 @@ window.openBusinessDirectoryModal = function(businessId) {
           <span style="font-size:0.72rem; color:var(--color-ink-muted);">/ ${item.unit}</span>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.35rem; margin-top:0.6rem;">
-          <button class="btn btn-gold btn-sm" onclick="addToCart('${v.id}', '${item.name.replace(/'/g, "\\'")}', '${item.price}')" style="font-size:0.75rem; padding:0.45rem; text-align:center; display:flex; align-items:center; justify-content:center; gap:0.25rem; font-weight:800;">
+          <button type="button" class="btn btn-gold btn-sm" onclick="addToCart('${v.id}', '${item.name.replace(/'/g, "\\'")}', '${item.price}')" style="font-size:0.75rem; padding:0.45rem; text-align:center; display:flex; align-items:center; justify-content:center; gap:0.25rem; font-weight:800;">
             <i class="fa fa-shopping-bag"></i> Basket
           </button>
-          <a href="${item.orderUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="font-size:0.75rem; padding:0.45rem; text-align:center; display:flex; align-items:center; justify-content:center; gap:0.25rem;">
+          <button type="button" onclick="orderDirectViaWhatsApp('${v.id}', '${item.name.replace(/'/g, "\\'")}', '${item.price}')" class="btn btn-primary btn-sm" style="font-size:0.75rem; padding:0.45rem; text-align:center; display:flex; align-items:center; justify-content:center; gap:0.25rem;">
             <i class="fab fa-whatsapp"></i> WhatsApp
-          </a>
+          </button>
         </div>
       </div>
     </div>
@@ -2394,9 +2413,9 @@ window.openBusinessDirectoryModal = function(businessId) {
         <div class="modal-body">
           <!-- Primary Actions -->
           <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1.5rem;">
-            <a href="${v.whatsappUrl}" target="_blank" rel="noopener" class="btn btn-primary" style="flex:1; min-width:200px; display:flex; align-items:center; justify-content:center; gap:0.5rem; padding:0.8rem 1rem;">
+            <button type="button" onclick="orderDirectViaWhatsApp('${v.id}')" class="btn btn-primary" style="flex:1; min-width:200px; display:flex; align-items:center; justify-content:center; gap:0.5rem; padding:0.8rem 1rem;">
               <i class="fab fa-whatsapp" style="font-size:1.2rem;"></i> WhatsApp Business (${v.phone})
-            </a>
+            </button>
             <a href="tel:0547652091" class="btn btn-outline" style="flex:1; min-width:180px; display:flex; align-items:center; justify-content:center; gap:0.5rem; padding:0.8rem 1rem;">
               <i class="fa fa-phone"></i> Call Stall Helpline (054 765 2091)
             </a>
@@ -2499,23 +2518,64 @@ function initCart() {
   window.addEventListener('online', syncPendingOrders);
 }
 
+function getStaticCardVendorId(card) {
+  const productName = (card.querySelector('.product-name')?.textContent || card.getAttribute('data-product') || 'Market Item').trim();
+  return 'static-' + productName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 28);
+}
+
 /**
- * Add an "Add to Basket" button to static featured cards on Home so customers can cart any item
+ * Add live Basket stepper & middleware-logged WhatsApp hook to static featured cards on Home
  */
 function enhanceStaticProductCardsWithBasket() {
   document.querySelectorAll('#homeProductsGrid .product-card').forEach(card => {
     const actions = card.querySelector('.product-card-actions');
-    if (!actions || actions.querySelector('.static-add-basket-btn')) return;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'btn btn-gold btn-sm static-add-basket-btn';
-    btn.style.cssText = 'width:100%; margin-bottom:0.45rem; font-size:0.82rem; padding:0.6rem; font-weight:800; display:flex; align-items:center; justify-content:center; gap:0.4rem;';
-    btn.innerHTML = '<i class="fa fa-shopping-bag"></i> Add to Basket (Order)';
-    btn.addEventListener('click', () => addStaticCardToCart(card));
+    if (!actions || actions.querySelector('.static-basket-slot')) return;
+    const staticId = getStaticCardVendorId(card);
+    card.setAttribute('data-static-vendor-id', staticId);
+
+    const slot = document.createElement('div');
+    slot.className = 'card-basket-slot static-basket-slot';
+    slot.setAttribute('data-static-id', staticId);
+    slot.style.cssText = 'width:100%; margin-bottom:0.45rem;';
     actions.style.display = 'flex';
     actions.style.flexDirection = 'column';
-    actions.insertBefore(btn, actions.firstChild);
+    actions.insertBefore(slot, actions.firstChild);
+
+    // Ensure direct "Chat on WhatsApp" on static featured cards also sends a copy to middleware
+    const waLink = actions.querySelector('.product-wa-btn');
+    if (waLink && !waLink.dataset.mwHooked) {
+      waLink.dataset.mwHooked = '1';
+      waLink.addEventListener('click', () => {
+        const productName = (card.querySelector('.product-name')?.textContent || 'Market Item').trim();
+        const priceVal = parsePrice(card.querySelector('.product-price-val')?.textContent || '0');
+        const marketTag = (card.querySelector('.product-category-tag')?.textContent || 'Ghana Market').trim();
+        const traderRaw = (card.querySelector('.trader-name')?.textContent || 'Verified Trader').trim();
+        const stallRaw = (card.querySelector('.trader-stall-loc')?.textContent || 'Main Market Alley').replace(/📍/g, '').trim();
+        fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify({
+            clientOrderId: 'wa_static_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            channel: 'direct-whatsapp',
+            customerName: 'WhatsApp Direct Inquiry',
+            customerPhone: 'Via WhatsApp Chat',
+            deliveryCity: 'To be confirmed on WhatsApp',
+            deliveryAddress: 'Customer ordering directly via WhatsApp',
+            deliverySpeed: 'Direct WhatsApp Assist',
+            paymentMethod: 'To be confirmed on WhatsApp',
+            customerNotes: `Direct WhatsApp click from Home featured card for ${productName}`,
+            items: [{ vendorId: staticId, vendorName: traderRaw, vendorPhone: '0204473577', market: marketTag, stall: stallRaw, product: productName, price: priceVal, quantity: 1 }],
+            subtotal: priceVal,
+            packagingFee: 0,
+            deliveryFee: 0,
+            totalAmount: priceVal
+          })
+        }).catch(() => {});
+      });
+    }
   });
+  syncAllCardBasketButtons();
 }
 
 window.addStaticCardToCart = function(card) {
@@ -2528,13 +2588,7 @@ window.addStaticCardToCart = function(card) {
   const stallRaw = (card.querySelector('.trader-stall-loc')?.textContent || 'Main Market Alley').replace(/📍/g, '').trim();
   const imgSrc = card.querySelector('img')?.getAttribute('src') || 'assets/images/products/wax_prints.jpg';
 
-  // Try matching to a full vendor record if loaded
-  const matchedVendor = (window.MARKET_VENDORS || []).find(v =>
-    v.name.toLowerCase().includes(traderRaw.split('—')[0].trim().toLowerCase()) &&
-    (v.marketName || '').toLowerCase().includes((card.getAttribute('data-market') || '').toLowerCase())
-  );
-
-  const vendorId = matchedVendor ? matchedVendor.id : ('static-' + productName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 28));
+  const vendorId = getStaticCardVendorId(card);
   const existingIdx = window.CART.findIndex(i => i.vendorId === vendorId && i.product === productName);
 
   if (existingIdx > -1) {
@@ -2542,27 +2596,27 @@ window.addStaticCardToCart = function(card) {
   } else {
     window.CART.push({
       vendorId,
-      vendorName: matchedVendor ? matchedVendor.name : traderRaw,
-      vendorPhone: matchedVendor ? (matchedVendor.phone || '0204473577') : '0204473577',
-      contactPerson: matchedVendor ? (matchedVendor.contactPerson || matchedVendor.name) : traderRaw.split('—')[0].trim(),
-      market: matchedVendor ? matchedVendor.marketName : marketTag,
-      stall: matchedVendor ? matchedVendor.location : stallRaw,
-      registeredByAgent: matchedVendor ? (matchedVendor.registeredByAgent || null) : null,
+      vendorName: traderRaw,
+      vendorPhone: '0204473577',
+      contactPerson: traderRaw.split('—')[0].trim(),
+      market: marketTag,
+      stall: stallRaw,
+      registeredByAgent: null,
       product: productName,
       price: priceVal,
       displayPrice: priceText,
-      unit: matchedVendor ? (matchedVendor.unit || 'unit') : 'unit',
+      unit: 'unit',
       image: imgSrc,
       quantity: 1,
       note: ''
     });
   }
 
+  const newQty = existingIdx > -1 ? window.CART[existingIdx].quantity : 1;
   saveCart();
   if (typeof showToast === 'function') {
-    showToast(`✓ Added "${productName}" to your Market Basket!`, 'green');
+    showToast(`✓ "${productName}" — Qty in basket: ${newQty}`, 'green');
   }
-  openCartDrawer();
 };
 
 function saveCart() {
@@ -2575,11 +2629,157 @@ function saveCart() {
 
 function updateCartBadge() {
   const badge = document.getElementById('floatingCartBadge');
+  const headerCount = document.getElementById('cartHeaderCount');
+  const clearBtn = document.getElementById('cartClearAllBtn');
   const totalCount = (window.CART || []).reduce((sum, item) => sum + (item.quantity || 1), 0);
   if (badge) {
     badge.textContent = totalCount;
   }
+  if (headerCount) {
+    headerCount.textContent = `${totalCount} ${totalCount === 1 ? 'item' : 'items'}`;
+  }
+  if (clearBtn) {
+    clearBtn.style.display = totalCount > 0 ? 'inline-block' : 'none';
+  }
+  syncAllCardBasketButtons();
 }
+
+function syncAllCardBasketButtons() {
+  document.querySelectorAll('.card-basket-slot[data-vendor-id]').forEach(slot => {
+    const vId = slot.getAttribute('data-vendor-id');
+    if (vId) slot.innerHTML = renderCardBasketControlHtml(vId);
+  });
+  document.querySelectorAll('.static-basket-slot[data-static-id]').forEach(slot => {
+    const sId = slot.getAttribute('data-static-id');
+    const card = slot.closest('.product-card');
+    const existing = (window.CART || []).find(i => i.vendorId === sId);
+    const qty = existing ? (existing.quantity || 1) : 0;
+    if (qty > 0) {
+      slot.innerHTML = `
+        <div class="card-qty-bar">
+          <button type="button" class="card-qty-btn minus" onclick="changeCardCartQty('${sId}', -1)" title="Remove 1">&minus;</button>
+          <span class="card-qty-label" onclick="openCartDrawer()" title="Open Market Basket">${qty} in Basket &bull; View</span>
+          <button type="button" class="card-qty-btn plus" onclick="changeCardCartQty('${sId}', 1)" title="Add 1 more">&plus;</button>
+        </div>
+      `;
+    } else {
+      slot.innerHTML = `
+        <button type="button" class="btn btn-gold btn-sm" style="width:100%; font-size:0.82rem; padding:0.6rem; font-weight:800; display:flex; align-items:center; justify-content:center; gap:0.4rem;">
+          <i class="fa fa-shopping-bag"></i> Add to Basket (Order)
+        </button>
+      `;
+      const b = slot.querySelector('button');
+      if (b && card) b.addEventListener('click', () => addStaticCardToCart(card));
+    }
+  });
+}
+
+window.changeCardCartQty = function(vendorId, delta) {
+  const idx = (window.CART || []).findIndex(i => i.vendorId === vendorId);
+  if (idx === -1) {
+    if (delta > 0) window.addToCart(vendorId);
+    return;
+  }
+  window.updateCartQty(idx, delta);
+};
+
+window.clearCart = function() {
+  if (!window.CART || !window.CART.length) return;
+  if (!confirm('Remove all items from your Market Basket?')) return;
+  window.CART = [];
+  saveCart();
+  if (typeof showToast === 'function') {
+    showToast('Market Basket cleared.', 'default');
+  }
+};
+
+/**
+ * Direct WhatsApp order from a vendor card or catalog item:
+ * ALWAYS logs a copy to POST /api/orders middleware (with seller & agent/general routing)
+ * AND opens WhatsApp with the full seller/item details.
+ */
+window.orderDirectViaWhatsApp = function(vendorId, customProduct, customPrice) {
+  const v = (window.MARKET_VENDORS || []).find(item => item.id === vendorId);
+  if (!v) return;
+
+  const productName = customProduct || v.product || 'Market Item';
+  const unitPrice = customPrice ? parsePrice(customPrice) : (v.rawPrice || parsePrice(v.price));
+  const clientOrderId = 'wa_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+  const tempRef = `WA-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`;
+
+  const itemObj = {
+    vendorId: v.id,
+    vendorName: v.name,
+    vendorPhone: v.phone || '',
+    contactPerson: v.contactPerson || v.name || '',
+    market: v.marketName || v.market,
+    stall: v.location || 'Main Market Alley',
+    registeredByAgent: v.registeredByAgent || null,
+    product: productName,
+    unit: v.unit || 'piece',
+    price: unitPrice,
+    quantity: 1,
+    note: 'Initiated directly via WhatsApp button'
+  };
+
+  const payload = {
+    clientOrderId,
+    channel: 'direct-whatsapp',
+    customerName: 'WhatsApp Direct Inquiry',
+    customerPhone: 'Via WhatsApp Chat',
+    deliveryCity: 'To be confirmed on WhatsApp',
+    deliveryAddress: 'Customer ordering directly via WhatsApp',
+    deliverySpeed: 'Direct WhatsApp Assist',
+    paymentMethod: 'To be confirmed on WhatsApp',
+    customerNotes: `Direct WhatsApp click (${tempRef}) for ${productName} from ${v.name}`,
+    items: [itemObj],
+    subtotal: unitPrice,
+    packagingFee: 0,
+    deliveryFee: 0,
+    totalAmount: unitPrice
+  };
+
+  // Persist to local pending queue first, then log to middleware with keepalive so it never gets lost
+  const pending = getPendingSyncOrders();
+  pending.push(payload);
+  savePendingSyncOrders(pending);
+
+  fetch('/api/orders', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    keepalive: true
+  }).then(r => r.json()).then(json => {
+    if (json && json.ok) {
+      savePendingSyncOrders(getPendingSyncOrders().filter(p => p.clientOrderId !== clientOrderId));
+    }
+  }).catch(() => {});
+
+  const agentLine = v.registeredByAgent && v.registeredByAgent.name
+    ? `Assigned Agent: ${v.registeredByAgent.name}${v.registeredByAgent.phone ? ` (${v.registeredByAgent.phone})` : ''}`
+    : 'Middleware Routing: General Operations Queue';
+
+  const msg =
+    `*DIRECT WHATSAPP ORDER — GHANA LOCAL MARKETS*\n` +
+    `*Tracking Ref:* ${tempRef} (Logged in Operations Middleware)\n` +
+    `*${agentLine}*\n\n` +
+    `*SELECTED ITEM & SELLER DETAILS*\n` +
+    `• Product: ${productName}\n` +
+    `• Listed Price: GH₵ ${unitPrice.toFixed(2)} / ${v.unit || 'unit'}\n` +
+    `• Seller: ${v.name}${v.contactPerson && v.contactPerson !== v.name ? ` (${v.contactPerson})` : ''}\n` +
+    `• Seller Phone: ${v.phone || 'Hub Verified'}\n` +
+    `• Market: ${v.marketName || v.market}\n` +
+    `• Stall: ${v.location || ''}\n\n` +
+    `Hello! I would like to order this item. Please assist.`;
+
+  const targetPhone = formatWaPhone('0204473577');
+  const waUrl = `https://wa.me/${targetPhone}?text=${encodeURIComponent(msg)}`;
+  window.open(waUrl, '_blank', 'noopener');
+
+  if (typeof showToast === 'function') {
+    showToast('✓ Order copy logged in Operations Hub & opening WhatsApp...', 'green');
+  }
+};
 
 function parsePrice(priceStr) {
   if (typeof priceStr === 'number') return priceStr;
@@ -2620,11 +2820,11 @@ window.addToCart = function(vendorId, customProduct, customPrice) {
     });
   }
 
+  const newQty = existingIdx > -1 ? window.CART[existingIdx].quantity : 1;
   saveCart();
   if (typeof showToast === 'function') {
-    showToast(`✓ Added "${productName}" to your Market Basket!`, 'green');
+    showToast(`✓ "${productName}" — Qty in basket: ${newQty}`, 'green');
   }
-  openCartDrawer();
 };
 
 window.removeFromCart = function(index) {
@@ -2739,16 +2939,19 @@ window.renderCartDrawer = function() {
               <img src="${it.image}" alt="${it.product}" class="cart-item-thumb">
               <div class="cart-item-info">
                 <h5 class="cart-item-name" title="${it.product}">${it.product}</h5>
-                <div class="cart-item-price">GH₵ ${(it.price * it.quantity).toFixed(2)} <span style="font-size:0.75rem; color:var(--color-ink-muted); font-weight:normal;">(GH₵ ${it.price.toFixed(2)} / ${it.unit})</span></div>
-                <input type="text" placeholder="Runner note: e.g. ripe, size 12..." value="${it.note || ''}" onchange="updateCartItemNote(${it.originalIndex}, this.value)" style="width:100%; font-size:0.75rem; padding:0.35rem 0.5rem; margin-top:0.4rem; border:1px solid var(--border-hairline); border-radius:6px; background:var(--color-canvas-pure);">
-                <div class="cart-item-controls">
-                  <div class="qty-control">
-                    <button class="qty-btn" onclick="updateCartQty(${it.originalIndex}, -1)">&minus;</button>
-                    <span class="qty-val">${it.quantity}</span>
-                    <button class="qty-btn" onclick="updateCartQty(${it.originalIndex}, 1)">&plus;</button>
-                  </div>
-                  <button class="cart-item-remove" onclick="removeFromCart(${it.originalIndex})">Remove</button>
+                <div class="cart-item-price">
+                  GH₵ ${(it.price * it.quantity).toFixed(2)}
+                  <span style="font-size:0.74rem; color:var(--color-ink-muted); font-weight:600;">(${it.quantity} &times; GH₵ ${it.price.toFixed(2)} / ${it.unit})</span>
                 </div>
+                <div class="cart-item-controls">
+                  <div class="qty-control" aria-label="Item quantity">
+                    <button type="button" class="qty-btn" onclick="updateCartQty(${it.originalIndex}, -1)" title="Decrease quantity">&minus;</button>
+                    <span class="qty-val">${it.quantity}</span>
+                    <button type="button" class="qty-btn" onclick="updateCartQty(${it.originalIndex}, 1)" title="Increase quantity">&plus;</button>
+                  </div>
+                  <button type="button" class="cart-item-remove" onclick="removeFromCart(${it.originalIndex})" title="Remove item from basket">🗑 Remove</button>
+                </div>
+                <input type="text" placeholder="Note for seller/runner: e.g. ripe, size 12..." value="${it.note || ''}" onchange="updateCartItemNote(${it.originalIndex}, this.value)" style="width:100%; font-size:0.75rem; padding:0.35rem 0.5rem; margin-top:0.5rem; border:1px solid var(--border-hairline); border-radius:6px; background:var(--color-canvas-pure);">
               </div>
             </div>
           `).join('')}
