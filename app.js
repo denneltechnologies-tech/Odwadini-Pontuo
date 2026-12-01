@@ -3027,6 +3027,13 @@ function buildWhatsAppOrderSlip(order) {
   }).join('\n\n');
 
   const extraNotes = order.customer?.notes ? `\n• Instructions: ${order.customer.notes}` : '';
+  const distInfo = order.deliveryDistanceKm
+    ? ` (~${Number(order.deliveryDistanceKm).toFixed(1)} km from ${order.deliveryOriginMarket || 'Market'})`
+    : '';
+  const deliveryOptionLabel = order.deliveryOptionLabel || order.deliveryOption || 'Dispatch Rider (Motorbike)';
+  const speedAdjLine = order.speedFee
+    ? `\n• Speed Adjustment: ${order.speedFee > 0 ? '+' : '-'}GH₵ ${Math.abs(Number(order.speedFee)).toFixed(2)}`
+    : '';
 
   return (
     `*NEW ORDER — GHANA LOCAL MARKETS*\n` +
@@ -3035,16 +3042,17 @@ function buildWhatsAppOrderSlip(order) {
     `*CUSTOMER DETAILS*\n` +
     `• Name: ${order.customer?.name || 'Customer'}\n` +
     `• Phone: ${order.customer?.phone || ''}\n` +
-    `• Delivery Area: ${order.customer?.city || ''}\n` +
-    `• Address: ${order.customer?.address || ''}\n` +
-    `• Speed: ${order.deliverySpeed || 'Standard Same-Day'}\n` +
+    `• Delivery Location: ${order.customer?.city || ''}${distInfo}\n` +
+    `• Address / Landmark: ${order.customer?.address || ''}\n` +
+    `• Delivery Option: ${deliveryOptionLabel}\n` +
+    `• Delivery Speed: ${order.deliverySpeed || 'Standard Same-Day'}\n` +
     `• Payment: ${order.paymentMethod || 'Mobile Money'}${extraNotes}\n\n` +
     `*SELECTED ITEMS & SELLER DETAILS*\n` +
     `${itemsText}\n\n` +
     `*ORDER SUMMARY*\n` +
     `• Items Subtotal: GH₵ ${Number(order.subtotal || 0).toFixed(2)}\n` +
-    `• Packaging: GH₵ ${Number(order.packagingFee || 5).toFixed(2)}\n` +
-    `• Delivery: GH₵ ${Number(order.deliveryFee || 0).toFixed(2)}\n` +
+    `• Packaging: GH₵ ${Number(order.packagingFee != null ? order.packagingFee : 5).toFixed(2)}\n` +
+    `• Delivery (${deliveryOptionLabel}): GH₵ ${Number(order.deliveryFee || 0).toFixed(2)}${speedAdjLine}\n` +
     `• *TOTAL PAYABLE: GH₵ ${Number(order.totalAmount || 0).toFixed(2)}*\n\n` +
     `Please assist to confirm availability and fulfill this order.`
   );
@@ -3156,23 +3164,375 @@ function showOrderConfirmedModal(order, hubWhatsapp, syncedToServer) {
   openModal('modal-order-confirmed');
 }
 
-window.updateDeliveryFee = function() {
-  const zoneSelect = document.getElementById('checkoutZone');
-  const subtotalEl = document.getElementById('checkoutModalSubtotal');
-  const deliveryEl = document.getElementById('checkoutModalDelivery');
-  const totalEl = document.getElementById('checkoutModalTotal');
-  if (!zoneSelect) return;
+/* ==========================================================================
+   BOLT-STYLE LIVE GHANA LOCATION AUTOCOMPLETE & DISTANCE PRICING ENGINE
+   ========================================================================== */
 
-  const selectedOption = zoneSelect.options[zoneSelect.selectedIndex];
-  const fee = parseFloat(selectedOption?.getAttribute('data-fee') || '35');
+const GHANA_MARKET_COORDS = {
+  makola: { name: 'Makola Market (Accra)', lat: 5.5480, lng: -0.2072 },
+  kaneshie: { name: 'Kaneshie Market (Accra)', lat: 5.5695, lng: -0.2330 },
+  agbogbloshie: { name: 'Agbogbloshie Market (Accra)', lat: 5.5508, lng: -0.2238 },
+  kejetia: { name: 'Kejetia Market (Kumasi)', lat: 6.6975, lng: -1.6227 },
+  takoradi: { name: 'Takoradi Market Circle', lat: 4.8975, lng: -1.7580 },
+  tamale: { name: 'Tamale Central Market', lat: 9.4034, lng: -0.8424 },
+  techiman: { name: 'Techiman Central Market', lat: 7.5831, lng: -1.9344 },
+  kotokuraba: { name: 'Kotokuraba Market (Cape Coast)', lat: 5.1072, lng: -1.2466 },
+  '24hour': { name: 'Accra Central Hub (24 Hour Market)', lat: 5.5560, lng: -0.1969 }
+};
 
+const GHANA_PLACES_GAZETTEER = [
+  { name: 'Madina / UPSA / Zongo Junction, Accra', keywords: ['madina', 'upsa', 'zongo junction', 'madina market', 'madina shell'], lat: 5.6685, lng: -0.1680 },
+  { name: 'East Legon / American House / A&C Mall, Accra', keywords: ['east legon', 'american house', 'a&c', 'starbites', 'shiashie'], lat: 5.6358, lng: -0.1614 },
+  { name: 'Legon / University of Ghana, Accra', keywords: ['legon', 'ug', 'university of ghana', 'okponglo'], lat: 5.6506, lng: -0.1870 },
+  { name: 'Adenta / Frafraha / Lakeside, Accra', keywords: ['adenta', 'frafraha', 'lakeside', 'ashaley botwe'], lat: 5.7069, lng: -0.1620 },
+  { name: 'Haatso / Atomic Junction / Dome, Accra', keywords: ['haatso', 'atomic', 'dome', 'kwabenya', 'ashongman'], lat: 5.6644, lng: -0.2143 },
+  { name: 'Airport Residential / Accra Mall / Tetteh Quarshie', keywords: ['airport', 'accra mall', 'tetteh quarshie', 'villagio', 'kotoka'], lat: 5.6052, lng: -0.1718 },
+  { name: 'Dzorwulu / Abelemkpe / Roman Ridge, Accra', keywords: ['dzorwulu', 'abelemkpe', 'roman ridge'], lat: 5.6095, lng: -0.1986 },
+  { name: 'Osu / Oxford Street / Labone / Cantonments, Accra', keywords: ['osu', 'oxford street', 'labone', 'cantonments', 'ridge'], lat: 5.5600, lng: -0.1800 },
+  { name: 'Accra Central / Circle / Adabraka / Asylum Down', keywords: ['accra central', 'circle', 'kwame nkrumah circle', 'adabraka', 'asylum down', 'kokomlemle'], lat: 5.5680, lng: -0.2116 },
+  { name: 'Kaneshie / North Kaneshie / Bubuashie, Accra', keywords: ['kaneshie', 'bubuashie', 'odorkor', 'awoshie'], lat: 5.5732, lng: -0.2410 },
+  { name: 'Dansoman / Mamprobi / Korle Bu / Laterbiokorshie', keywords: ['dansoman', 'mamprobi', 'korle bu', 'laterbiokorshie', 'chorkor'], lat: 5.5450, lng: -0.2640 },
+  { name: 'Achimota / Lapaz / Abeka / Tesano, Accra', keywords: ['achimota', 'lapaz', 'abeka', 'tesano', 'nima', 'maamobi'], lat: 5.6111, lng: -0.2369 },
+  { name: 'Spintex Road / Baatsona / Lashibi, Accra', keywords: ['spintex', 'baatsona', 'lashibi', 'manet', 'community 18'], lat: 5.6350, lng: -0.0950 },
+  { name: 'Labadi / Teshie / Nungua, Accra', keywords: ['labadi', 'la ', 'teshie', 'nungua', 'junction mall'], lat: 5.5880, lng: -0.1050 },
+  { name: 'Sakumono / Tema Community 1–12 / Harbour', keywords: ['sakumono', 'tema', 'community 1', 'community 11', 'ashaiman'], lat: 5.6698, lng: -0.0166 },
+  { name: 'Weija / Mallam / Gbawe / McCarthy Hill, Accra', keywords: ['weija', 'mallam', 'gbawe', 'mccarthy', 'west hills'], lat: 5.5630, lng: -0.3050 },
+  { name: 'Kasoa / Amanfrom / Buduburam, Central', keywords: ['kasoa', 'amanfrom', 'nyanyano', 'millennium city'], lat: 5.5345, lng: -0.4244 },
+  { name: 'Pokuase / Amasaman / Ofankor / Taifa, Accra', keywords: ['pokuase', 'amasaman', 'ofankor', 'taifa', 'sowutuom'], lat: 5.6895, lng: -0.2830 },
+  { name: 'Oyibi / Dodowa / Abokobi / Pantang', keywords: ['oyibi', 'dodowa', 'abokobi', 'pantang', 'ojar'], lat: 5.7920, lng: -0.1180 },
+  { name: 'Kumasi Adum / Kejetia / Asafo / Bantama', keywords: ['adum', 'kumasi', 'asafo', 'bantama', 'suame', 'tafo'], lat: 6.6915, lng: -1.6244 },
+  { name: 'Kumasi KNUST / Ayigya / Tech Junction / Kentinkrono', keywords: ['knust', 'ayigya', 'tech junction', 'kentinkrono', 'ejisu'], lat: 6.6745, lng: -1.5716 },
+  { name: 'Kumasi Ahodwo / Santasi / Asokwa / Danyame', keywords: ['ahodwo', 'santasi', 'asokwa', 'danyame', 'nhyiaeso', 'abuakwa'], lat: 6.6660, lng: -1.6280 },
+  { name: 'Takoradi / Sekondi / Anaji / Beach Road', keywords: ['takoradi', 'sekondi', 'anaji', 'effiakuma', 'kwesimintsim'], lat: 4.9016, lng: -1.7831 },
+  { name: 'Cape Coast / UCC / Pedu / Elmina', keywords: ['cape coast', 'ucc', 'elmina', 'pedu', 'abura'], lat: 5.1053, lng: -1.2466 },
+  { name: 'Tamale Central / Choggu / Vittin / UDS', keywords: ['tamale', 'choggu', 'vittin', 'uds', 'sagnarigu'], lat: 9.4075, lng: -0.8533 },
+  { name: 'Techiman / Sunyani / Kintampo', keywords: ['techiman', 'sunyani', 'kintampo', 'wenchi'], lat: 7.5831, lng: -1.9344 },
+  { name: 'Koforidua / Aburi / Nsawam, Eastern', keywords: ['koforidua', 'aburi', 'nsawam', 'suhum'], lat: 6.0941, lng: -0.2591 },
+  { name: 'Ho / Hohoe / Sogakope, Volta', keywords: ['ho ', 'hohoe', 'sogakope', 'keta', 'aflao'], lat: 6.6008, lng: 0.4713 },
+  { name: 'Winneba / Swedru / Mankessim, Central', keywords: ['winneba', 'swedru', 'mankessim', 'apam'], lat: 5.3511, lng: -0.6231 }
+];
+
+window.__selectedDeliveryPlace = null;
+window.__lastCalculatedPricing = {
+  originMarket: 'Makola Market (Accra)',
+  distanceKm: null,
+  deliveryOption: 'motorbike',
+  deliveryOptionLabel: 'Dispatch Rider (Motorbike)',
+  baseDeliveryFee: 30,
+  speedFee: 0,
+  deliveryFee: 30,
+  packagingFee: 5,
+  subtotal: 0,
+  totalAmount: 35
+};
+let __locationSearchTimer = null;
+
+function haversineRoadKm(lat1, lon1, lat2, lon2) {
+  const toRad = d => (d * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  const straight = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  // Ghana urban/highway road factor (~1.32x straight-line distance)
+  return Math.max(1.2, straight * 1.32);
+}
+
+function getCartOriginMarket() {
+  const firstItem = (window.CART || [])[0];
+  const mText = ((firstItem && firstItem.market) || '').toLowerCase();
+  if (mText.includes('kaneshie')) return GHANA_MARKET_COORDS.kaneshie;
+  if (mText.includes('kejetia') || mText.includes('kumasi')) return GHANA_MARKET_COORDS.kejetia;
+  if (mText.includes('takoradi')) return GHANA_MARKET_COORDS.takoradi;
+  if (mText.includes('tamale')) return GHANA_MARKET_COORDS.tamale;
+  if (mText.includes('agbogbloshie')) return GHANA_MARKET_COORDS.agbogbloshie;
+  if (mText.includes('techiman')) return GHANA_MARKET_COORDS.techiman;
+  if (mText.includes('kotokuraba') || mText.includes('cape coast')) return GHANA_MARKET_COORDS.kotokuraba;
+  if (mText.includes('24 hour') || mText.includes('night')) return GHANA_MARKET_COORDS['24hour'];
+  return GHANA_MARKET_COORDS.makola;
+}
+
+function matchGazetteerPlaces(query) {
+  const q = (query || '').toLowerCase().trim();
+  if (!q) return GHANA_PLACES_GAZETTEER.slice(0, 6);
+  return GHANA_PLACES_GAZETTEER.filter(p =>
+    p.name.toLowerCase().includes(q) ||
+    p.keywords.some(k => q.includes(k) || k.includes(q))
+  ).slice(0, 6);
+}
+
+window.handleLocationSearchInput = function(rawVal, silentFromAddress) {
+  const q = (rawVal || '').trim();
+  const dropdown = document.getElementById('checkoutLocationSuggestions');
+  const locInput = document.getElementById('checkoutLocationInput');
+
+  // If user edits location manually, try instant gazetteer match for immediate price feedback
+  const localMatches = matchGazetteerPlaces(q);
+  if (q.length >= 3 && localMatches.length > 0) {
+    const best = localMatches[0];
+    if (!silentFromAddress || !window.__selectedDeliveryPlace) {
+      window.__selectedDeliveryPlace = {
+        name: q.length > best.name.length ? q : best.name,
+        lat: best.lat,
+        lng: best.lng,
+        source: 'ghana-directory'
+      };
+      if (silentFromAddress && locInput && !locInput.value.trim()) {
+        locInput.value = best.name;
+      }
+      updateDeliveryFee();
+    }
+  } else if (!q && !silentFromAddress) {
+    window.__selectedDeliveryPlace = null;
+    updateDeliveryFee();
+  }
+
+  if (silentFromAddress || !dropdown) return;
+
+  renderLocationSuggestions(localMatches, q);
+
+  // Also query live OpenStreetMap Photon API (free, no key) for exact filling stations / streets in Ghana
+  if (__locationSearchTimer) clearTimeout(__locationSearchTimer);
+  if (q.length >= 3) {
+    __locationSearchTimer = setTimeout(async () => {
+      try {
+        const origin = getCartOriginMarket();
+        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q + ' Ghana')}&lat=${origin.lat}&lon=${origin.lng}&limit=5`;
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const json = await res.json();
+        const remote = (json.features || [])
+          .filter(f => f.geometry && Array.isArray(f.geometry.coordinates))
+          .filter(f => {
+            const c = (f.properties?.country || '').toLowerCase();
+            return !c || c.includes('ghana');
+          })
+          .map(f => {
+            const p = f.properties || {};
+            const labelParts = [p.name, p.street, p.district || p.suburb, p.city || p.county].filter(Boolean);
+            const uniqueParts = Array.from(new Set(labelParts));
+            return {
+              name: uniqueParts.join(', ') || q,
+              lat: f.geometry.coordinates[1],
+              lng: f.geometry.coordinates[0],
+              source: 'live-map'
+            };
+          });
+
+        if (remote.length && document.activeElement === locInput) {
+          const combined = [...remote, ...localMatches].slice(0, 7);
+          renderLocationSuggestions(combined, q);
+        }
+      } catch (e) {}
+    }, 350);
+  }
+};
+
+function renderLocationSuggestions(places, query) {
+  const dropdown = document.getElementById('checkoutLocationSuggestions');
+  if (!dropdown) return;
+  if (!places || !places.length) {
+    dropdown.style.display = 'none';
+    return;
+  }
+  const origin = getCartOriginMarket();
+  dropdown.innerHTML = places.map((p, idx) => {
+    const km = haversineRoadKm(origin.lat, origin.lng, p.lat, p.lng);
+    const estFare = km > 45 ? 55 : Math.max(20, Math.round(15 + km * 2));
+    return `
+      <button type="button" class="location-suggestion-item" data-idx="${idx}">
+        <div style="min-width:0;">
+          <div style="font-size:0.83rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">📍 ${p.name}</div>
+          <div style="font-size:0.71rem; color:var(--color-ink-muted);">~${km.toFixed(1)} km from ${origin.name}${km > 45 ? ' • Inter-City Cargo' : ''}</div>
+        </div>
+        <span style="font-size:0.78rem; font-weight:800; color:var(--color-green-deep); white-space:nowrap;">GH₵ ${estFare}</span>
+      </button>
+    `;
+  }).join('');
+
+  dropdown.querySelectorAll('.location-suggestion-item').forEach((btn, idx) => {
+    btn.addEventListener('mousedown', (ev) => {
+      ev.preventDefault();
+      selectDeliveryPlace(places[idx]);
+    });
+  });
+
+  dropdown.style.display = 'block';
+}
+
+function selectDeliveryPlace(place) {
+  window.__selectedDeliveryPlace = place;
+  const input = document.getElementById('checkoutLocationInput');
+  const dropdown = document.getElementById('checkoutLocationSuggestions');
+  if (input) input.value = place.name;
+  if (dropdown) dropdown.style.display = 'none';
+
+  // Auto-select Inter-City Cargo if > 45 km and currently on motorbike
+  const origin = getCartOriginMarket();
+  const km = haversineRoadKm(origin.lat, origin.lng, place.lat, place.lng);
+  const optSel = document.getElementById('checkoutDeliveryOption');
+  if (optSel && km > 45 && optSel.value === 'motorbike') {
+    optSel.value = 'cargo';
+  }
+  updateDeliveryFee();
+}
+
+document.addEventListener('click', (e) => {
+  const dropdown = document.getElementById('checkoutLocationSuggestions');
+  const input = document.getElementById('checkoutLocationInput');
+  if (dropdown && input && !dropdown.contains(e.target) && e.target !== input) {
+    dropdown.style.display = 'none';
+  }
+});
+
+window.detectUserDeliveryLocation = function() {
+  const btn = document.getElementById('checkoutGpsBtn');
+  if (!navigator.geolocation) {
+    if (typeof showToast === 'function') showToast('GPS is not supported on this browser. Please type your area.', 'default');
+    return;
+  }
+  if (btn) btn.textContent = '⏳ Locating...';
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      let label = `My GPS Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+        if (res.ok) {
+          const data = await res.json();
+          const addr = data.address || {};
+          const parts = [addr.road, addr.suburb || addr.neighbourhood, addr.city || addr.town || addr.state].filter(Boolean);
+          if (parts.length) label = parts.join(', ');
+        }
+      } catch (e) {}
+      selectDeliveryPlace({ name: label, lat, lng, source: 'gps' });
+      if (btn) btn.textContent = '📍 GPS Locked';
+      if (typeof showToast === 'function') showToast('✓ Location detected & delivery price updated!', 'green');
+    },
+    () => {
+      if (btn) btn.textContent = '📍 Use My GPS';
+      if (typeof showToast === 'function') showToast('Could not access GPS — just type your neighborhood above.', 'default');
+    },
+    { enableHighAccuracy: true, timeout: 8000 }
+  );
+};
+
+window.computeCheckoutPricing = function() {
   const subtotal = (window.CART || []).reduce((sum, it) => sum + (it.price * it.quantity), 0);
-  const packagingFee = 5.00;
-  const grandTotal = subtotal + packagingFee + fee;
+  const optSel = document.getElementById('checkoutDeliveryOption');
+  const speedSel = document.getElementById('checkoutSpeed');
 
-  if (subtotalEl) subtotalEl.textContent = `GH₵ ${subtotal.toFixed(2)}`;
-  if (deliveryEl) deliveryEl.textContent = `GH₵ ${fee.toFixed(2)}`;
-  if (totalEl) totalEl.textContent = `GH₵ ${grandTotal.toFixed(2)}`;
+  const deliveryOption = optSel ? optSel.value : 'motorbike';
+  const deliveryOptionLabel = optSel ? optSel.options[optSel.selectedIndex].text.split('(')[0].trim() : 'Dispatch Rider (Motorbike)';
+  const speedOpt = speedSel ? speedSel.options[speedSel.selectedIndex] : null;
+  const rawSpeedFee = speedOpt ? parseFloat(speedOpt.getAttribute('data-speed-fee') || '0') : 0;
+
+  const origin = getCartOriginMarket();
+  let distanceKm = null;
+  let baseDistanceFee = 30; // default Accra estimate before typing location
+
+  if (window.__selectedDeliveryPlace && typeof window.__selectedDeliveryPlace.lat === 'number') {
+    distanceKm = haversineRoadKm(origin.lat, origin.lng, window.__selectedDeliveryPlace.lat, window.__selectedDeliveryPlace.lng);
+    if (distanceKm <= 45) {
+      baseDistanceFee = Math.max(20, Math.round(15 + distanceKm * 2));
+    } else {
+      baseDistanceFee = Math.round(55 + Math.min(45, (distanceKm - 45) * 0.12));
+    }
+  }
+
+  let packagingFee = 5.00;
+  let deliveryFee = baseDistanceFee;
+  let speedFee = rawSpeedFee;
+
+  if (deliveryOption === 'pickup') {
+    packagingFee = 0;
+    deliveryFee = 0;
+    speedFee = 0;
+  } else if (deliveryOption === 'car') {
+    deliveryFee = baseDistanceFee + 25;
+  } else if (deliveryOption === 'cargo') {
+    deliveryFee = distanceKm && distanceKm > 250 ? 65 : 55;
+  } else {
+    // motorbike
+    deliveryFee = baseDistanceFee;
+  }
+
+  // Ensure saver discount never drops paid delivery below GH₵ 15
+  if (deliveryOption !== 'pickup' && (deliveryFee + speedFee) < 15) {
+    speedFee = 15 - deliveryFee;
+  }
+
+  const finalDeliveryTotal = Math.max(0, deliveryFee + speedFee);
+  const totalAmount = subtotal + packagingFee + finalDeliveryTotal;
+
+  window.__lastCalculatedPricing = {
+    originMarket: origin.name,
+    distanceKm,
+    deliveryOption,
+    deliveryOptionLabel,
+    baseDeliveryFee: deliveryFee,
+    speedFee,
+    deliveryFee: finalDeliveryTotal,
+    packagingFee,
+    subtotal,
+    totalAmount
+  };
+  return window.__lastCalculatedPricing;
+};
+
+window.updateDeliveryFee = function() {
+  const p = computeCheckoutPricing();
+  const subtotalEl = document.getElementById('checkoutModalSubtotal');
+  const pkgEl = document.getElementById('checkoutModalPackaging');
+  const delLabelEl = document.getElementById('checkoutModalDeliveryLabel');
+  const deliveryEl = document.getElementById('checkoutModalDelivery');
+  const speedRowEl = document.getElementById('checkoutModalSpeedRow');
+  const speedLabelEl = document.getElementById('checkoutModalSpeedLabel');
+  const speedFeeEl = document.getElementById('checkoutModalSpeedFee');
+  const totalEl = document.getElementById('checkoutModalTotal');
+  const bannerEl = document.getElementById('checkoutDistanceBanner');
+
+  if (subtotalEl) subtotalEl.textContent = `GH₵ ${p.subtotal.toFixed(2)}`;
+  if (pkgEl) pkgEl.textContent = p.packagingFee === 0 ? 'GH₵ 0.00 (Free Pickup)' : `GH₵ ${p.packagingFee.toFixed(2)}`;
+
+  if (delLabelEl) {
+    if (p.deliveryOption === 'pickup') {
+      delLabelEl.textContent = 'Self Pickup at Stall / Hub:';
+    } else if (p.distanceKm != null) {
+      delLabelEl.textContent = `Delivery (${p.deliveryOptionLabel} • ~${p.distanceKm.toFixed(1)} km):`;
+    } else {
+      delLabelEl.textContent = `Delivery (${p.deliveryOptionLabel}):`;
+    }
+  }
+  if (deliveryEl) {
+    deliveryEl.textContent = p.deliveryOption === 'pickup' ? 'FREE' : `GH₵ ${p.baseDeliveryFee.toFixed(2)}`;
+  }
+
+  if (speedRowEl && speedLabelEl && speedFeeEl) {
+    if (p.speedFee !== 0 && p.deliveryOption !== 'pickup') {
+      speedRowEl.style.display = 'flex';
+      speedLabelEl.textContent = p.speedFee > 0 ? 'Express 2-Hour Priority:' : 'Scheduled Morning Saver:';
+      speedFeeEl.textContent = p.speedFee > 0 ? `+GH₵ ${p.speedFee.toFixed(2)}` : `-GH₵ ${Math.abs(p.speedFee).toFixed(2)}`;
+      speedFeeEl.style.color = p.speedFee > 0 ? '#b45309' : 'var(--color-green-deep)';
+      speedFeeEl.style.fontWeight = '700';
+    } else {
+      speedRowEl.style.display = 'none';
+    }
+  }
+
+  if (totalEl) totalEl.textContent = `GH₵ ${p.totalAmount.toFixed(2)}`;
+
+  if (bannerEl) {
+    if (p.deliveryOption === 'pickup') {
+      bannerEl.innerHTML = `🏪 <strong>Self Pickup Selected:</strong> Pick up directly from <strong>${p.originMarket}</strong> — Delivery &amp; Packaging are <strong>FREE (GH₵ 0.00)</strong>.`;
+    } else if (p.distanceKm != null) {
+      const placeName = window.__selectedDeliveryPlace?.name || 'Your Location';
+      bannerEl.innerHTML = `📍 <strong>${p.originMarket}</strong> &rarr; <strong>${placeName}</strong> • ~<strong>${p.distanceKm.toFixed(1)} km</strong> • Delivery Total: <strong>GH₵ ${p.deliveryFee.toFixed(2)}</strong>`;
+    } else {
+      bannerEl.innerHTML = `📍 Origin: <strong>${p.originMarket}</strong> — Type your neighborhood or tap <strong>Use My GPS</strong> for instant distance-based pricing.`;
+    }
+  }
 };
 
 window.handleCheckoutSubmit = async function(e) {
@@ -3188,12 +3548,9 @@ window.handleCheckoutSubmit = async function(e) {
     btn.textContent = 'Saving Order to Hub...';
   }
 
-  const zoneSelect = document.getElementById('checkoutZone');
-  const selectedOption = zoneSelect.options[zoneSelect.selectedIndex];
-  const deliveryFee = parseFloat(selectedOption?.getAttribute('data-fee') || '35');
-  const subtotal = window.CART.reduce((sum, it) => sum + (it.price * it.quantity), 0);
-  const packagingFee = 5.00;
-  const totalAmount = subtotal + packagingFee + deliveryFee;
+  const pricing = computeCheckoutPricing();
+  const locInputVal = (document.getElementById('checkoutLocationInput')?.value || '').trim();
+  const deliveryLocation = (window.__selectedDeliveryPlace && window.__selectedDeliveryPlace.name) || locInputVal || 'Accra';
   const clientOrderId = 'cli_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
 
   const payload = {
@@ -3201,16 +3558,21 @@ window.handleCheckoutSubmit = async function(e) {
     channel: 'web-basket-whatsapp',
     customerName: document.getElementById('checkoutName').value.trim(),
     customerPhone: document.getElementById('checkoutPhone').value.trim(),
-    deliveryCity: zoneSelect.options[zoneSelect.selectedIndex].text.split('(')[0].trim(),
+    deliveryCity: deliveryLocation,
     deliveryAddress: document.getElementById('checkoutAddress').value.trim(),
+    deliveryOption: pricing.deliveryOption,
+    deliveryOptionLabel: pricing.deliveryOptionLabel,
+    deliveryOriginMarket: pricing.originMarket,
+    deliveryDistanceKm: pricing.distanceKm,
     deliverySpeed: document.getElementById('checkoutSpeed').value,
+    speedFee: pricing.speedFee,
     paymentMethod: document.getElementById('checkoutPayment').value,
     customerNotes: document.getElementById('checkoutNotes').value.trim(),
     items: JSON.parse(JSON.stringify(window.CART)),
-    subtotal,
-    packagingFee,
-    deliveryFee,
-    totalAmount
+    subtotal: pricing.subtotal,
+    packagingFee: pricing.packagingFee,
+    deliveryFee: pricing.deliveryFee,
+    totalAmount: pricing.totalAmount
   };
 
   // Persist locally BEFORE network call so the order can never be lost
@@ -3258,13 +3620,18 @@ window.handleCheckoutSubmit = async function(e) {
         address: payload.deliveryAddress,
         notes: payload.customerNotes
       },
+      deliveryOption: payload.deliveryOption,
+      deliveryOptionLabel: payload.deliveryOptionLabel,
+      deliveryOriginMarket: payload.deliveryOriginMarket,
+      deliveryDistanceKm: payload.deliveryDistanceKm,
       deliverySpeed: payload.deliverySpeed,
+      speedFee: payload.speedFee,
       paymentMethod: payload.paymentMethod,
       items: payload.items,
-      subtotal,
-      packagingFee,
-      deliveryFee,
-      totalAmount
+      subtotal: payload.subtotal,
+      packagingFee: payload.packagingFee,
+      deliveryFee: payload.deliveryFee,
+      totalAmount: payload.totalAmount
     };
   }
 

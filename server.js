@@ -776,7 +776,12 @@ async function handleApi(req, res, pathname) {
         address: String(customer.address || body.deliveryAddress || '').trim(),
         notes: String(customer.notes || body.customerNotes || '').trim()
       },
+      deliveryOption: String(body.deliveryOption || 'motorbike'),
+      deliveryOptionLabel: String(body.deliveryOptionLabel || 'Dispatch Rider (Motorbike)'),
+      deliveryOriginMarket: String(body.deliveryOriginMarket || ''),
+      deliveryDistanceKm: body.deliveryDistanceKm != null ? Number(body.deliveryDistanceKm) : null,
       deliverySpeed: String(body.deliverySpeed || 'Standard Same-Day'),
+      speedFee: Number(body.speedFee || 0),
       paymentMethod: String(body.paymentMethod || 'Mobile Money (MoMo)'),
       items: enrichedItems,
       subtotal,

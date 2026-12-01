@@ -17,7 +17,7 @@
     href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css?v=2026.42">
+  <link rel="stylesheet" href="styles.css?v=2026.43">
 
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32.png">
@@ -4707,8 +4707,10 @@
         <button class="btn btn-primary cart-checkout-btn" onclick="openCheckoutModal()">
           <span>Complete Order &amp; Push to WhatsApp</span> &rarr;
         </button>
-        <p style="font-size:0.72rem; color:var(--color-ink-muted); text-align:center; margin:0.45rem 0 0 0; line-height:1.35;">
-          Saved securely to our Operations Hub &amp; routed to the stall's Field Agent (or General Desk) with full seller details.
+        <p
+          style="font-size:0.72rem; color:var(--color-ink-muted); text-align:center; margin:0.45rem 0 0 0; line-height:1.35;">
+          Saved securely to our Operations Hub &amp; routed to the stall's Field Agent (or General Desk) with full
+          seller details.
         </p>
       </div>
     </div>
@@ -4728,12 +4730,16 @@
             <path d="m9 12 2 2 4-4" />
           </svg>
           <div style="font-size:0.8rem; line-height:1.35;">
-            <strong style="color:var(--color-green-deep); display:block;">Middleware Logged + Direct WhatsApp Assistance</strong>
-            Your order with all selected sellers &amp; stalls is saved first in our Operations Hub (routed to the stall's registering Field Agent or General Desk), then pushed directly to our WhatsApp line for instant assistance.
+            <strong style="color:var(--color-green-deep); display:block;">Middleware Logged + Direct WhatsApp
+              Assistance</strong>
+            Your order with all selected sellers &amp; stalls is saved first in our Operations Hub (routed to the
+            stall's registering Field Agent or General Desk), then pushed directly to our WhatsApp line for instant
+            assistance.
           </div>
         </div>
 
-        <div id="checkoutSellerPreview" style="background:var(--color-surface-subtle); padding:0.75rem 0.9rem; border-radius:10px; border:1px solid var(--border-hairline); margin-bottom:1rem; font-size:0.8rem;">
+        <div id="checkoutSellerPreview"
+          style="background:var(--color-surface-subtle); padding:0.75rem 0.9rem; border-radius:10px; border:1px solid var(--border-hairline); margin-bottom:1rem; font-size:0.8rem;">
           <!-- Selected items, sellers & routing injected via JS -->
         </div>
 
@@ -4752,34 +4758,53 @@
               </div>
             </div>
 
+            <div>
+              <label style="font-size:0.82rem; font-weight:700; display:flex; justify-content:space-between; align-items:center;">
+                <span>Delivery Location (Type Area / Landmark — Like Bolt) *</span>
+                <button type="button" id="checkoutGpsBtn" onclick="detectUserDeliveryLocation()" style="background:rgba(41,176,84,0.12); color:var(--color-green-deep); border:1px solid rgba(41,176,84,0.3); border-radius:999px; padding:2px 9px; font-size:0.72rem; font-weight:800; cursor:pointer;">
+                  📍 Use My GPS
+                </button>
+              </label>
+              <div style="position:relative; margin-top:4px;">
+                <input type="text" id="checkoutLocationInput" autocomplete="off" required
+                  placeholder="Type area or landmark e.g. Madina Shell UPSA, East Legon, Spintex, Tema, KNUST..."
+                  oninput="handleLocationSearchInput(this.value)"
+                  onfocus="handleLocationSearchInput(this.value)"
+                  style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1.5px solid var(--border-medium); font-weight:600;">
+                <div id="checkoutLocationSuggestions" class="location-suggestions-dropdown" style="display:none;"></div>
+              </div>
+              <div id="checkoutDistanceBanner" style="margin-top:0.45rem; font-size:0.76rem; padding:0.45rem 0.7rem; border-radius:8px; background:rgba(41,176,84,0.09); border:1px solid rgba(41,176,84,0.22); color:var(--color-green-deep); font-weight:700;">
+                📍 Type your neighborhood or tap "Use My GPS" for instant distance-based delivery pricing.
+              </div>
+            </div>
+
             <div class="checkout-grid-2">
               <div>
-                <label style="font-size:0.82rem; font-weight:700;">Delivery City / Zone *</label>
-                <select id="checkoutZone" onchange="updateDeliveryFee()"
+                <label style="font-size:0.82rem; font-weight:700;">Delivery Option *</label>
+                <select id="checkoutDeliveryOption" onchange="updateDeliveryFee()"
                   style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-                  <option value="accra-central" data-fee="25">Accra Central / Osu / Ridge (GH₵ 25)</option>
-                  <option value="accra-east" data-fee="35" selected>East Legon / Airport / Dzorwulu (GH₵ 35)</option>
-                  <option value="accra-spintex" data-fee="40">Spintex / Sakumono / Baatsona (GH₵ 40)</option>
-                  <option value="accra-outer" data-fee="45">Tema / Kasoa / Pokuase (GH₵ 45)</option>
-                  <option value="kumasi" data-fee="25">Kumasi Metropolis (Kejetia Hub) (GH₵ 25)</option>
-                  <option value="cargo" data-fee="55">Inter-City Bus Station Cargo (GH₵ 55)</option>
+                  <option value="motorbike" data-extra="0" selected>Dispatch Rider (Motorbike)</option>
+                  <option value="car" data-extra="25">Car / Van — Heavy / Bulk (+GH₵ 25)</option>
+                  <option value="cargo" data-extra="0">Inter-City Bus Cargo (VIP / OA / GPRTU)</option>
+                  <option value="pickup" data-extra="0">Self Pickup at Stall / Hub (FREE)</option>
                 </select>
               </div>
               <div>
                 <label style="font-size:0.82rem; font-weight:700;">Delivery Speed *</label>
-                <select id="checkoutSpeed"
+                <select id="checkoutSpeed" onchange="updateDeliveryFee()"
                   style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-                  <option value="Standard Same-Day">Standard Same-Day (Delivered Today)</option>
-                  <option value="Express 2-Hour (Fresh Perishables)">Express 2-Hour (+GH₵ 15)</option>
-                  <option value="Scheduled Morning Next Day">Scheduled Morning (8 AM - 12 PM)</option>
+                  <option value="Standard Same-Day" data-speed-fee="0" selected>Standard Same-Day (+GH₵ 0)</option>
+                  <option value="Express 2-Hour (Fresh Perishables)" data-speed-fee="15">Express 2-Hour Priority (+GH₵ 15)</option>
+                  <option value="Scheduled Morning (8 AM - 12 PM)" data-speed-fee="-5">Scheduled Morning Saver (-GH₵ 5)</option>
                 </select>
               </div>
             </div>
 
             <div>
-              <label style="font-size:0.82rem; font-weight:700;">Exact Delivery Address &amp; Landmarks *</label>
+              <label style="font-size:0.82rem; font-weight:700;">House Number / Extra Landmarks *</label>
               <textarea id="checkoutAddress" required rows="2"
-                placeholder="e.g. House No. 14, Near Starbites, East Legon, Accra"
+                placeholder="e.g. Shell Filling Station near UPSA gate, House No. 14..."
+                oninput="if(!window.__selectedDeliveryPlace) handleLocationSearchInput(this.value, true)"
                 style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);"></textarea>
             </div>
 
@@ -4810,11 +4835,15 @@
               </div>
               <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:0.25rem;">
                 <span>Packaging Fee:</span>
-                <span>GH₵ 5.00</span>
+                <span id="checkoutModalPackaging">GH₵ 5.00</span>
               </div>
-              <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:0.4rem;">
-                <span>Delivery Fee:</span>
+              <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:0.25rem;">
+                <span id="checkoutModalDeliveryLabel">Delivery Fee:</span>
                 <span id="checkoutModalDelivery">GH₵ 35.00</span>
+              </div>
+              <div id="checkoutModalSpeedRow" style="display:none; justify-content:space-between; font-size:0.85rem; margin-bottom:0.4rem;">
+                <span id="checkoutModalSpeedLabel">Speed Adjustment:</span>
+                <span id="checkoutModalSpeedFee">GH₵ 0.00</span>
               </div>
               <div
                 style="display:flex; justify-content:space-between; font-size:1.1rem; font-weight:900; color:var(--color-green-deep); border-top:1px dashed var(--border-medium); padding-top:0.4rem;">
@@ -4838,35 +4867,46 @@
     <div class="modal-dialog" style="max-width:560px;">
       <div class="modal-header">
         <div>
-          <span style="font-size:0.72rem; font-weight:800; color:var(--color-green-deep); text-transform:uppercase; letter-spacing:0.06em;">✓ Saved in Operations Hub</span>
+          <span
+            style="font-size:0.72rem; font-weight:800; color:var(--color-green-deep); text-transform:uppercase; letter-spacing:0.06em;">✓
+            Saved in Operations Hub</span>
           <h3 class="modal-title" id="confirmedOrderTitle">Order Ready for WhatsApp</h3>
         </div>
         <button class="modal-close-btn" onclick="closeModal('modal-order-confirmed')">&times;</button>
       </div>
       <div class="modal-body">
-        <div id="confirmedOrderRoutingBadge" style="padding:0.75rem 1rem; border-radius:12px; background:rgba(41,176,84,0.1); border:1px solid rgba(41,176,84,0.28); margin-bottom:1rem; font-size:0.85rem;"></div>
+        <div id="confirmedOrderRoutingBadge"
+          style="padding:0.75rem 1rem; border-radius:12px; background:rgba(41,176,84,0.1); border:1px solid rgba(41,176,84,0.28); margin-bottom:1rem; font-size:0.85rem;">
+        </div>
 
         <p style="font-size:0.85rem; color:var(--color-ink-secondary); margin:0 0 0.85rem 0; line-height:1.5;">
-          Your order is safely logged in our system. Tap the button below to push your full itemized slip (with seller details &amp; stall numbers) to our WhatsApp contact so an agent can assist immediately.
+          Your order is safely logged in our system. Tap the button below to push your full itemized slip (with seller
+          details &amp; stall numbers) to our WhatsApp contact so an agent can assist immediately.
         </p>
 
         <div style="display:flex; flex-direction:column; gap:0.6rem; margin-bottom:1rem;">
-          <a id="confirmedWaHubBtn" href="#" target="_blank" rel="noopener" class="btn btn-primary" style="width:100%; padding:0.9rem; font-size:0.98rem; font-weight:800; text-align:center; display:flex; align-items:center; justify-content:center; gap:0.5rem;">
+          <a id="confirmedWaHubBtn" href="#" target="_blank" rel="noopener" class="btn btn-primary"
+            style="width:100%; padding:0.9rem; font-size:0.98rem; font-weight:800; text-align:center; display:flex; align-items:center; justify-content:center; gap:0.5rem;">
             <i class="fab fa-whatsapp" style="font-size:1.25rem;"></i>
             <span>Push Order to WhatsApp Operations Desk</span>
           </a>
-          <a id="confirmedWaAgentBtn" href="#" target="_blank" rel="noopener" class="btn btn-gold" style="display:none; width:100%; padding:0.8rem; font-size:0.9rem; font-weight:800; text-align:center; align-items:center; justify-content:center; gap:0.5rem;">
+          <a id="confirmedWaAgentBtn" href="#" target="_blank" rel="noopener" class="btn btn-gold"
+            style="display:none; width:100%; padding:0.8rem; font-size:0.9rem; font-weight:800; text-align:center; align-items:center; justify-content:center; gap:0.5rem;">
             <i class="fab fa-whatsapp"></i>
             <span id="confirmedWaAgentBtnLabel">Message Assigned Field Agent</span>
           </a>
-          <button type="button" class="btn btn-outline btn-sm" onclick="copyConfirmedOrderSlip()" style="width:100%; padding:0.65rem;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="copyConfirmedOrderSlip()"
+            style="width:100%; padding:0.65rem;">
             📋 Copy Full Order Slip
           </button>
         </div>
 
-        <details style="background:var(--color-surface-subtle); border:1px solid var(--border-hairline); border-radius:10px; padding:0.7rem 0.9rem;">
-          <summary style="cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--color-ink-primary);">View Full WhatsApp Order Slip Preview</summary>
-          <pre id="confirmedOrderSlipPreview" style="white-space:pre-wrap; font-family:inherit; font-size:0.78rem; color:var(--color-ink-secondary); margin:0.65rem 0 0 0; max-height:220px; overflow-y:auto; line-height:1.45;"></pre>
+        <details
+          style="background:var(--color-surface-subtle); border:1px solid var(--border-hairline); border-radius:10px; padding:0.7rem 0.9rem;">
+          <summary style="cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--color-ink-primary);">View Full
+            WhatsApp Order Slip Preview</summary>
+          <pre id="confirmedOrderSlipPreview"
+            style="white-space:pre-wrap; font-family:inherit; font-size:0.78rem; color:var(--color-ink-secondary); margin:0.65rem 0 0 0; max-height:220px; overflow-y:auto; line-height:1.45;"></pre>
         </details>
       </div>
     </div>
@@ -4875,7 +4915,7 @@
   <div id="toastNotification" class="toast-notification"></div>
 
   <!-- Master JavaScript Application -->
-  <script src="app.js?v=2026.46"></script>
+  <script src="app.js?v=2026.47"></script>
 </body>
 
 </html>
