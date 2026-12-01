@@ -1,0 +1,21 @@
+{
+  "name": "Ghana Local Markets — Field & Pickup Agent",
+  "short_name": "GLM Agent",
+  "start_url": "/agent",
+  "display": "standalone",
+  "background_color": "#03140e",
+  "theme_color": "#166534",
+  "description": "Dedicated mobile portal for Ghana Local Markets Field & Pickup Agents to register stores, receive pickup orders, and deliver to Packaging Stores.",
+  "icons": [
+    {
+      "src": "assets/images/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/images/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

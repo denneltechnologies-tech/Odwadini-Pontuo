@@ -25,7 +25,8 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
-  '.csv': 'text/csv; charset=utf-8'
+  '.csv': 'text/csv; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8'
 };
 
 const SUBMISSION_TYPES = {
@@ -200,12 +201,23 @@ function loadOrdersStore() {
   console.log(`Loaded ${orders.length} orders into server memory${replayed ? ` (replayed ${replayed} from journal)` : ''}.`);
 }
 
+function makeAgentCode(name, market) {
+  const prefix = String(market || name || 'GH').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 3) || 'AGT';
+  return `AGT-${prefix}${crypto.randomInt(10, 99)}`;
+}
+
 function loadAgentsStore() {
   try {
     if (fs.existsSync(AGENTS_FILE)) {
       const parsed = JSON.parse(fs.readFileSync(AGENTS_FILE, 'utf8'));
       if (Array.isArray(parsed)) {
-        agents = parsed;
+        let changed = false;
+        agents = parsed.map((a, idx) => {
+          const code = a.code || `AGT-${String(idx + 101)}`;
+          if (!a.code || !a.pin) changed = true;
+          return { ...a, code, pin: a.pin || '1234', role: a.role || 'Field & Pickup Agent' };
+        });
+        if (changed) { try { persistAgentsSync(); } catch (e) {} }
         return;
       }
     }
@@ -213,9 +225,9 @@ function loadAgentsStore() {
     console.error('Failed to load agents store:', err.message);
   }
   agents = [
-    { id: 'agt-makola-01', name: 'Abena Osei (Makola Field Officer)', phone: '0204473577', market: 'Makola Market', active: true },
-    { id: 'agt-kejetia-01', name: 'Kwame Boateng (Kejetia Field Officer)', phone: '0547652091', market: 'Kejetia Market', active: true },
-    { id: 'agt-kaneshie-01', name: 'Esi Mensah (Kaneshie Field Officer)', phone: '0204473577', market: 'Kaneshie Market', active: true }
+    { id: 'agt-makola-01', code: 'AGT-MAK01', name: 'Abena Osei (Makola Field Officer)', phone: '0204473577', pin: '1234', market: 'Makola Market', role: 'Field & Pickup Agent', active: true },
+    { id: 'agt-kejetia-01', code: 'AGT-KEJ01', name: 'Kwame Boateng (Kejetia Field Officer)', phone: '0547652091', pin: '1234', market: 'Kejetia Market', role: 'Field & Pickup Agent', active: true },
+    { id: 'agt-kaneshie-01', code: 'AGT-KAN01', name: 'Esi Mensah (Kaneshie Field Officer)', phone: '0244001122', pin: '1234', market: 'Kaneshie Market', role: 'Field & Pickup Agent', active: true }
   ];
   try { persistAgentsSync(); } catch (e) {}
 }
@@ -398,7 +410,40 @@ function makeReference(type) {
 /* ------------------------------ Auth Layer ------------------------------- */
 
 const activeTokens = new Map(); // token -> expiresAt
+const activeAgentTokens = new Map(); // token -> { agentId, expiresAt }
 const loginAttempts = new Map(); // ip -> { count, resetAt }
+
+function normalizePhoneDigits(phone) {
+  const d = String(phone || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('233') && d.length >= 12) return '0' + d.slice(3);
+  return d;
+}
+
+function issueAgentToken(agentId) {
+  const token = 'agt_' + crypto.randomBytes(28).toString('hex');
+  activeAgentTokens.set(token, { agentId, expiresAt: Date.now() + 24 * 60 * 60 * 1000 });
+  return token;
+}
+
+function getAuthenticatedAgent(req) {
+  const header = req.headers['authorization'] || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  if (!token || !activeAgentTokens.has(token)) return null;
+  const session = activeAgentTokens.get(token);
+  if (Date.now() > session.expiresAt) {
+    activeAgentTokens.delete(token);
+    return null;
+  }
+  return agents.find(a => a.id === session.agentId && a.active !== false) || null;
+}
+
+function requireAgent(req, res) {
+  const agent = getAuthenticatedAgent(req);
+  if (agent) return agent;
+  sendJson(res, 401, { ok: false, error: 'Agent session expired. Please sign in again.' });
+  return null;
+}
 
 function issueToken() {
   const token = crypto.randomBytes(32).toString('hex');
@@ -575,10 +620,27 @@ async function handleApi(req, res, pathname) {
     return;
   }
 
-  // GET /api/agents  (Public — list active Field Agents for vendor/partner onboarding forms)
+  // GET /api/agents/verify/:code  (Public — verify an Agent Referral Code without exposing phone numbers)
+  const verifyAgentMatch = pathname.match(/^\/api\/agents\/verify\/([A-Za-z0-9\-_]+)$/);
+  if (method === 'GET' && verifyAgentMatch) {
+    const qCode = verifyAgentMatch[1].trim().toUpperCase();
+    const matched = agents.find(a => a.active !== false && String(a.code || '').toUpperCase() === qCode);
+    if (!matched) {
+      sendJson(res, 404, { ok: false, error: 'Agent code not found' });
+      return;
+    }
+    sendJson(res, 200, {
+      ok: true,
+      agent: { id: matched.id, code: matched.code, name: matched.name, market: matched.market || 'All Markets' }
+    });
+    return;
+  }
+
+  // GET /api/agents  (Public — list active Field Agents)
   if (method === 'GET' && pathname === '/api/agents') {
     const publicAgents = agents.filter(a => a.active !== false).map(a => ({
       id: a.id,
+      code: a.code || '',
       name: a.name,
       phone: a.phone,
       market: a.market || 'All Markets'
@@ -597,12 +659,21 @@ async function handleApi(req, res, pathname) {
     }
     const data = body.data && typeof body.data === 'object' ? body.data : {};
 
-    // If a Field Agent was specified during Vendor/Partner signup, resolve or register them cleanly
+    // Resolve Field Agent by Agent Code (preferred), Agent ID, or Agent Name/Phone
     let linkedAgent = null;
-    if (data.agentId) {
+    const rawAgentCode = String(data.agentCode || data.agent_code || '').trim().toUpperCase();
+    if (rawAgentCode) {
+      const byCode = agents.find(a => String(a.code || '').toUpperCase() === rawAgentCode);
+      if (byCode) {
+        linkedAgent = { id: byCode.id, code: byCode.code, name: byCode.name, phone: byCode.phone };
+      } else {
+        data.agentCodeEntered = rawAgentCode;
+      }
+    }
+    if (!linkedAgent && data.agentId) {
       const existingAgent = agents.find(a => a.id === data.agentId);
       if (existingAgent) {
-        linkedAgent = { id: existingAgent.id, name: existingAgent.name, phone: existingAgent.phone };
+        linkedAgent = { id: existingAgent.id, code: existingAgent.code || '', name: existingAgent.name, phone: existingAgent.phone };
       }
     }
     if (!linkedAgent && data.agentName && String(data.agentName).trim()) {
@@ -612,9 +683,12 @@ async function handleApi(req, res, pathname) {
       if (!existing && aPhone) {
         existing = {
           id: 'agt-' + crypto.randomBytes(4).toString('hex'),
+          code: makeAgentCode(aName, data.market),
           name: aName,
           phone: aPhone,
+          pin: '1234',
           market: String(data.market || 'All Markets').trim(),
+          role: 'Field & Pickup Agent',
           active: true,
           createdAt: new Date().toISOString()
         };
@@ -622,8 +696,8 @@ async function handleApi(req, res, pathname) {
         await persistAgents();
       }
       linkedAgent = existing
-        ? { id: existing.id, name: existing.name, phone: existing.phone }
-        : { id: 'agent-custom', name: aName, phone: aPhone };
+        ? { id: existing.id, code: existing.code || '', name: existing.name, phone: existing.phone }
+        : { id: 'agent-custom', code: rawAgentCode || '', name: aName, phone: aPhone };
     }
     if (linkedAgent) {
       data.registeredByAgent = linkedAgent;
@@ -1333,11 +1407,15 @@ async function handleApi(req, res, pathname) {
       sendJson(res, 400, { ok: false, error: 'Agent name and phone number are required' });
       return;
     }
+    const rawCode = String(body.code || '').trim().toUpperCase().replace(/[^A-Z0-9\-]/g, '');
     const newAgent = {
       id: 'agt-' + crypto.randomBytes(4).toString('hex'),
+      code: rawCode || makeAgentCode(name, market),
       name,
       phone,
+      pin: String(body.pin || '1234').trim() || '1234',
       market,
+      role: String(body.role || 'Field & Pickup Agent').trim(),
       active: true,
       createdAt: new Date().toISOString()
     };
@@ -1355,6 +1433,340 @@ async function handleApi(req, res, pathname) {
     agents.splice(idx, 1);
     await persistAgents();
     sendJson(res, 200, { ok: true, agents });
+    return;
+  }
+
+  // ==========================================
+  // DEDICATED FIELD & PICKUP AGENT PORTAL API (/agent)
+  // ==========================================
+
+  if (method === 'POST' && pathname === '/api/agent/login') {
+    const body = await readBody(req);
+    const rawIdentifier = String(body.phone || body.identifier || '').trim();
+    const inputPhone = normalizePhoneDigits(rawIdentifier);
+    const inputCode = rawIdentifier.toUpperCase();
+    const inputPin = String(body.pin || '').trim();
+    if (!rawIdentifier || !inputPin) {
+      sendJson(res, 400, { ok: false, error: 'Enter your phone number (or Agent Code) and 4-digit PIN.' });
+      return;
+    }
+    const agent = agents.find(a =>
+      a.active !== false &&
+      (normalizePhoneDigits(a.phone) === inputPhone || String(a.code || '').toUpperCase() === inputCode) &&
+      String(a.pin || '1234').trim() === inputPin
+    );
+    if (!agent) {
+      sendJson(res, 401, { ok: false, error: 'Invalid phone/code or PIN. Contact Operations Admin for your Agent PIN.' });
+      return;
+    }
+    const token = issueAgentToken(agent.id);
+    sendJson(res, 200, {
+      ok: true,
+      token,
+      agent: { id: agent.id, code: agent.code || '', name: agent.name, phone: agent.phone, market: agent.market, role: agent.role || 'Field & Pickup Agent' }
+    });
+    return;
+  }
+
+  if (method === 'POST' && pathname === '/api/agent/logout') {
+    const header = req.headers['authorization'] || '';
+    if (header.startsWith('Bearer ')) activeAgentTokens.delete(header.slice(7));
+    sendJson(res, 200, { ok: true });
+    return;
+  }
+
+  if (method === 'GET' && pathname === '/api/agent/me') {
+    const agent = requireAgent(req, res);
+    if (!agent) return;
+    sendJson(res, 200, {
+      ok: true,
+      agent: { id: agent.id, code: agent.code || '', name: agent.name, phone: agent.phone, market: agent.market, role: agent.role || 'Field & Pickup Agent' }
+    });
+    return;
+  }
+
+  if (method === 'GET' && pathname === '/api/agent/orders') {
+    const agent = requireAgent(req, res);
+    if (!agent) return;
+    const hubWhatsapp = (siteContent && siteContent.contact && siteContent.contact.whatsapp) || '0204473577';
+    const sorted = orders.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const myOrders = sorted.filter(o =>
+      (o.assignedAgent && o.assignedAgent.id === agent.id) ||
+      (Array.isArray(o.involvedAgents) && o.involvedAgents.some(a => a.id === agent.id))
+    );
+    const generalOrders = sorted.filter(o =>
+      (o.routingQueue || 'general') === 'general' &&
+      !['delivered', 'cancelled'].includes(o.status)
+    );
+    const myStallsCount = vendors.filter(v => v.registeredByAgent && v.registeredByAgent.id === agent.id).length;
+
+    sendJson(res, 200, {
+      ok: true,
+      hubWhatsapp,
+      myOrders,
+      generalOrders,
+      stats: {
+        assignedCount: myOrders.length,
+        activePickups: myOrders.filter(o => ['pending', 'stall-notified', 'runner-assigned', 'picked-at-stall'].includes(o.status)).length,
+        deliveredToHub: myOrders.filter(o => ['at-hub-packaged', 'out-for-delivery', 'delivered'].includes(o.status)).length,
+        generalAvailable: generalOrders.length,
+        myStallsCount
+      }
+    });
+    return;
+  }
+
+  const agentClaimMatch = pathname.match(/^\/api\/agent\/orders\/(ord_[a-f0-9]+)\/claim$/);
+  if (method === 'POST' && agentClaimMatch) {
+    const agent = requireAgent(req, res);
+    if (!agent) return;
+    const order = orders.find(o => o.id === agentClaimMatch[1]);
+    if (!order) { sendJson(res, 404, { ok: false, error: 'Order not found' }); return; }
+    if ((order.routingQueue || 'general') === 'agent' && order.assignedAgent && order.assignedAgent.id !== agent.id) {
+      sendJson(res, 409, { ok: false, error: `Already claimed by ${order.assignedAgent.name}` });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    order.routingQueue = 'agent';
+    order.assignedAgent = { id: agent.id, name: agent.name, phone: agent.phone };
+    order.runner = {
+      name: agent.name,
+      phone: agent.phone,
+      assignedAt: nowIso,
+      collectedAt: order.runner?.collectedAt || null
+    };
+    if (!Array.isArray(order.workflowLog)) order.workflowLog = [];
+    order.workflowLog.push({
+      stage: order.status,
+      label: `Claimed by Field Agent: ${agent.name}`,
+      detail: `Claimed from General Queue via Agent Portal (${agent.phone})`,
+      at: nowIso
+    });
+    order.updatedAt = nowIso;
+    appendOrderJournalSync({ op: 'update', ts: nowIso, order });
+    await persistOrders();
+    sendJson(res, 200, { ok: true, order });
+    return;
+  }
+
+  const agentProgressMatch = pathname.match(/^\/api\/agent\/orders\/(ord_[a-f0-9]+)\/progress$/);
+  if (method === 'POST' && agentProgressMatch) {
+    const agent = requireAgent(req, res);
+    if (!agent) return;
+    const body = await readBody(req);
+    const order = orders.find(o => o.id === agentProgressMatch[1]);
+    if (!order) { sendJson(res, 404, { ok: false, error: 'Order not found' }); return; }
+
+    const allowedAgentStages = ['stall-notified', 'runner-assigned', 'picked-at-stall', 'at-hub-packaged'];
+    const targetStage = String(body.stage || '').trim();
+    if (!allowedAgentStages.includes(targetStage)) {
+      sendJson(res, 400, { ok: false, error: 'Invalid agent pickup stage' });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    order.status = targetStage;
+    order.routingQueue = 'agent';
+    if (!order.assignedAgent || order.assignedAgent.id === 'general') {
+      order.assignedAgent = { id: agent.id, name: agent.name, phone: agent.phone };
+    }
+    order.runner = {
+      name: agent.name,
+      phone: agent.phone,
+      assignedAt: order.runner?.assignedAt || nowIso,
+      collectedAt: targetStage === 'picked-at-stall' ? nowIso : (order.runner?.collectedAt || null)
+    };
+
+    const toIntlWa = (ph) => {
+      const d = String(ph || '').replace(/\D/g, '');
+      if (!d) return '';
+      if (d.startsWith('233')) return d;
+      if (d.startsWith('0')) return '233' + d.slice(1);
+      return '233' + d;
+    };
+    const hubWhatsapp = (siteContent && siteContent.contact && siteContent.contact.whatsapp) || '0204473577';
+    const itemsList = (order.items || []).map((it, i) => `${i + 1}. ${it.quantity}x ${it.product} (${it.market} — ${it.stall}, Seller: ${it.vendorName})`).join('\n');
+
+    let label = targetStage;
+    let detail = '';
+    let whatsappUrl = '';
+    let whatsappLabel = '';
+
+    if (targetStage === 'stall-notified') {
+      label = 'Stall notified by Field Agent to prepare items';
+      const first = (order.items || [])[0] || {};
+      detail = `${agent.name} alerted ${first.vendorName || 'Stall'} to prepare order`;
+      const stallWa = toIntlWa(first.vendorPhone || hubWhatsapp);
+      const msg = `*PREPARE ORDER [${order.reference}]*\nHello ${first.contactPerson || first.vendorName || 'Trader'}, this is *${agent.name}* (Ghana Local Markets Agent). Please prepare:\n\n${itemsList}\n\nI am coming to your stall shortly to collect for our Packaging Store.`;
+      whatsappUrl = stallWa ? `https://wa.me/${stallWa}?text=${encodeURIComponent(msg)}` : '';
+      whatsappLabel = `Notify Stall (${first.vendorName || 'Seller'}) on WhatsApp`;
+    } else if (targetStage === 'runner-assigned') {
+      label = 'Field Agent heading to stall for pickup';
+      detail = `${agent.name} is on the way to collect items`;
+    } else if (targetStage === 'picked-at-stall') {
+      label = 'Items collected from stall — heading to Packaging Store';
+      detail = `Picked up by ${agent.name} (${agent.phone})`;
+    } else if (targetStage === 'at-hub-packaged') {
+      label = 'Delivered to Packaging Store / Delivery Hub';
+      detail = `Handed over to Packaging Hub by ${agent.name} for final packing & rider dispatch`;
+      const hubWa = toIntlWa(hubWhatsapp);
+      const msg = `*PACKAGING HUB HANDOVER [${order.reference}]*\nHello Operations Hub, Field Agent *${agent.name}* has delivered all picked items to the Packaging Store:\n\n${itemsList}\n\nCustomer: ${order.customer?.name || ''} (${order.customer?.phone || ''})\nDestination: ${order.customer?.city || ''} — ${order.customer?.address || ''}\nReady for packaging & rider dispatch!`;
+      whatsappUrl = hubWa ? `https://wa.me/${hubWa}?text=${encodeURIComponent(msg)}` : '';
+      whatsappLabel = 'Notify Packaging Hub on WhatsApp';
+    }
+
+    if (!Array.isArray(order.workflowLog)) order.workflowLog = [];
+    order.workflowLog.push({ stage: targetStage, label, detail, at: nowIso });
+    order.updatedAt = nowIso;
+    appendOrderJournalSync({ op: 'update', ts: nowIso, order });
+    await persistOrders();
+    forwardOrderWebhook(order);
+
+    sendJson(res, 200, { ok: true, order, label, whatsappUrl, whatsappLabel });
+    return;
+  }
+
+  if (method === 'GET' && pathname === '/api/agent/stalls') {
+    const agent = requireAgent(req, res);
+    if (!agent) return;
+    const myStalls = vendors.filter(v => v.registeredByAgent && v.registeredByAgent.id === agent.id);
+    sendJson(res, 200, { ok: true, stalls: myStalls });
+    return;
+  }
+
+  if (method === 'POST' && pathname === '/api/agent/upload') {
+    const agent = requireAgent(req, res);
+    if (!agent) return;
+    const body = await readBody(req, 10 * 1024 * 1024);
+    const { filename, data } = body;
+    if (!data || typeof data !== 'string') {
+      sendJson(res, 400, { ok: false, error: 'Missing image data' });
+      return;
+    }
+    const base64Match = data.match(/^data:image\/(png|jpe?g|webp|gif);base64,(.+)$/i);
+    if (!base64Match) {
+      sendJson(res, 400, { ok: false, error: 'Invalid image format' });
+      return;
+    }
+    const ext = base64Match[1].toLowerCase().replace('jpeg', 'jpg');
+    const safeName = (filename || 'stall').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || 'stall';
+    const outName = `agent_${safeName}_${Date.now()}.${ext}`;
+    const outPath = path.join(UPLOADS_DIR, outName);
+    fs.writeFileSync(outPath, Buffer.from(base64Match[2], 'base64'));
+    sendJson(res, 201, { ok: true, url: `assets/images/uploads/${outName}` });
+    return;
+  }
+
+  if (method === 'POST' && pathname === '/api/agent/stalls') {
+    const agent = requireAgent(req, res);
+    if (!agent) return;
+    const body = await readBody(req, 2 * 1024 * 1024);
+    const name = String(body.name || '').trim();
+    const phone = String(body.phone || '').trim();
+    const product = String(body.product || '').trim();
+    if (!name || !phone || !product) {
+      sendJson(res, 400, { ok: false, error: 'Stall name, trader phone, and main product are required.' });
+      return;
+    }
+
+    const marketKey = String(body.market || 'makola').toLowerCase();
+    const marketNameMap = {
+      makola: 'Makola Market (Accra)',
+      kejetia: 'Kejetia Market (Kumasi)',
+      kaneshie: 'Kaneshie Market Complex (Accra)',
+      takoradi: 'Takoradi Market Circle (Takoradi)',
+      tamale: 'Tamale Central Market (Tamale)',
+      agbogbloshie: 'Agbogbloshie Market (Accra)',
+      techiman: 'Techiman Central Market (Techiman)',
+      kotokuraba: 'Kotokuraba Market (Cape Coast)',
+      'night-market': '24 Hour Market (Available Anytime)'
+    };
+    const catNameMap = {
+      fabric: 'Fabrics & Prints',
+      produce: 'Fresh Produce',
+      grain: 'Grains & Flour',
+      craft: 'Traditional Crafts',
+      spice: 'Spices & Seasoning',
+      cosmetic: 'Cosmetics & Beauty',
+      fish: 'Fish & Seafood',
+      food: 'Foodstuffs & Meals'
+    };
+    const rawPrice = parseFloat(String(body.rawPrice || body.price || '0').replace(/[^\d.]/g, '')) || 0;
+    const stallLoc = String(body.location || 'Main Market Alley').trim();
+    const cleanPhone = phone.replace(/\D/g, '');
+    const intlPhone = cleanPhone.startsWith('0') ? '233' + cleanPhone.slice(1) : (cleanPhone.startsWith('233') ? cleanPhone : '233' + cleanPhone);
+    const mName = marketNameMap[marketKey] || 'Makola Market (Accra)';
+    const waUrl = `https://wa.me/${intlPhone}?text=${encodeURIComponent(`Hello ${name}, I found your stall ${stallLoc} at ${mName} on Ghana Local Markets. I would like to order: ${product}.`)}`;
+    const photoUrl = body.image || 'assets/images/products/produce_fresh_tomatoes.jpg';
+
+    const newVendor = {
+      id: `${marketKey.replace(/[^a-z0-9]/g, '')}-${crypto.randomInt(100, 999)}`,
+      name,
+      market: marketKey,
+      marketName: mName,
+      location: stallLoc,
+      category: body.category || 'produce',
+      categoryName: catNameMap[body.category] || 'Market Goods',
+      product,
+      price: `GH₵ ${rawPrice}`,
+      rawPrice,
+      unit: String(body.unit || 'per unit').trim(),
+      phone,
+      whatsappUrl: waUrl,
+      rating: 5.0,
+      reviews: 1,
+      verified: true,
+      isNightMarket: marketKey === 'night-market',
+      logo: 'assets/images/logo.png',
+      description: String(body.description || `Verified stall onboarded by Field Agent ${agent.name}.`).trim(),
+      tags: [marketKey, body.category || 'produce', product.toLowerCase(), name.toLowerCase()],
+      image: photoUrl,
+      hours: marketKey === 'night-market' ? 'Open 24 Hours Daily (Available Anytime)' : (String(body.hours || 'Mon – Sat: 6:30 AM – 6:30 PM').trim()),
+      contactPerson: String(body.contactPerson || name).trim(),
+      altPhone: String(body.altPhone || '').trim(),
+      registeredByAgent: { id: agent.id, name: agent.name, phone: agent.phone },
+      paymentMethods: ['MTN Mobile Money', 'Telecel Cash', 'Cash at Stall'],
+      deliveryOptions: 'Same-day courier within municipality • Packaging Hub dispatch',
+      established: `Est. ${new Date().getFullYear()}`,
+      catalog: [
+        {
+          name: product,
+          price: `GH₵ ${rawPrice}`,
+          unit: String(body.unit || 'per unit').trim(),
+          image: photoUrl,
+          status: 'In Stock • Agent Verified',
+          orderUrl: waUrl
+        }
+      ]
+    };
+
+    vendors.unshift(newVendor);
+    await persistVendors();
+
+    // Also record in submissions audit trail
+    const subRecord = {
+      id: 'sub_' + crypto.randomBytes(8).toString('hex'),
+      reference: makeReference('vendor'),
+      type: 'vendor',
+      status: 'approved',
+      publishedVendorId: newVendor.id,
+      registeredByAgent: { id: agent.id, name: agent.name, phone: agent.phone },
+      data: {
+        name,
+        trader_name: name,
+        market: mName,
+        stall_number: stallLoc,
+        product_category: product,
+        phone,
+        registeredByAgent: { id: agent.id, name: agent.name, phone: agent.phone }
+      },
+      createdAt: new Date().toISOString()
+    };
+    submissions.push(subRecord);
+    await persist();
+
+    sendJson(res, 201, { ok: true, vendor: newVendor, reference: subRecord.reference });
     return;
   }
 
@@ -1685,12 +2097,15 @@ function serveStatic(req, res, pathname) {
   // e.g. landing.ghanalocalmarkets.com or join.ghanalocalmarkets.com -> serves landing page
   if (host.startsWith('admin.')) {
     if (reqPath === '/' || reqPath === '') reqPath = '/admin.html';
+  } else if (host.startsWith('agent.')) {
+    if (reqPath === '/' || reqPath === '') reqPath = '/agent.html';
   } else if (host.startsWith('landing.') || host.startsWith('join.') || host.startsWith('lead.')) {
     if (reqPath === '/' || reqPath === '') reqPath = '/landing.html';
   }
 
   if (reqPath === '/' || reqPath === '') reqPath = '/index.html';
   if (reqPath === '/admin' || reqPath === '/admin/') reqPath = '/admin.html';
+  if (reqPath === '/agent' || reqPath === '/agent/') reqPath = '/agent.html';
   if (['/landing', '/lead', '/join'].includes(reqPath)) reqPath = '/landing.html';
 
   // Normalize path and prevent directory traversal
@@ -1813,4 +2228,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Odwadini Mpuntuo server running at http://localhost:${PORT}/`);
   console.log(`Admin portal: http://localhost:${PORT}/admin (password: ${ADMIN_PASSWORD})`);
+  console.log(`Field Agent portal: http://localhost:${PORT}/agent`);
 });

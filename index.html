@@ -4537,22 +4537,16 @@
               <input type="tel" name="phone" required placeholder="e.g. 0204473577"
                 style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
             </div>
-            <div style="padding-top:0.5rem; border-top:1px dashed var(--border-hairline);">
-              <label style="font-size:0.82rem; font-weight:700;">Field Agent Who Registered This Stall (Optional)</label>
-              <select name="agent_id" id="registerVendorAgentSelect" class="public-agent-select"
-                onchange="toggleCustomAgentInputs('vendorCustomAgentWrap', this.value)"
-                style="width:100%; padding:0.6rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:4px;">
-                <option value="">Self-Registered (General Operations Desk)</option>
-                <option value="__new__">+ Add New Field Agent Name &amp; Phone</option>
-              </select>
-              <div id="vendorCustomAgentWrap" style="display:none; grid-template-columns:1fr 1fr; gap:0.5rem; margin-top:0.5rem;">
-                <input type="text" name="agent_name" placeholder="Agent Full Name"
-                  style="width:100%; padding:0.55rem 0.75rem; border-radius:8px; border:1px solid var(--border-medium); font-size:0.85rem;">
-                <input type="tel" name="agent_phone" placeholder="Agent WhatsApp"
-                  style="width:100%; padding:0.55rem 0.75rem; border-radius:8px; border:1px solid var(--border-medium); font-size:0.85rem;">
+            <div style="padding-top:0.55rem; border-top:1px dashed var(--border-hairline);">
+              <label style="font-size:0.82rem; font-weight:700;">Agent Referral Code (Optional)</label>
+              <input type="text" name="agent_code" id="registerVendorAgentCode" placeholder="e.g. AGT-MAK01 (if an agent introduced you)"
+                oninput="verifyPublicAgentCode(this.value, 'vendorAgentCodeStatus')"
+                style="width:100%; padding:0.6rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:4px; text-transform:uppercase; font-weight:700; letter-spacing:0.04em;">
+              <div id="vendorAgentCodeStatus" style="font-size:0.75rem; margin-top:4px; color:var(--color-ink-muted);">
+                Leave blank if registering directly (routed to General Desk).
               </div>
             </div>
-            <button type="submit" class="btn btn-primary" style="margin-top:0.75rem; width:100%;">Complete Free
+            <button type="submit" id="traderRegisterSubmitBtn" class="btn btn-primary" style="margin-top:0.75rem; width:100%;">Complete Free
               Registration</button>
           </div>
         </form>
@@ -4605,22 +4599,16 @@
                 <option value="Donor / Grant Funding">Donor / Grant Funding</option>
               </select>
             </div>
-            <div style="padding-top:0.5rem; border-top:1px dashed var(--border-hairline);">
-              <label style="font-size:0.82rem; font-weight:700;">Referring / Liaison Field Agent (Optional)</label>
-              <select name="agent_id" id="registerPartnerAgentSelect" class="public-agent-select"
-                onchange="toggleCustomAgentInputs('partnerCustomAgentWrap', this.value)"
-                style="width:100%; padding:0.6rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:4px;">
-                <option value="">Direct Partner Inquiry (General Desk)</option>
-                <option value="__new__">+ Add Liaison Agent Name &amp; Phone</option>
-              </select>
-              <div id="partnerCustomAgentWrap" style="display:none; grid-template-columns:1fr 1fr; gap:0.5rem; margin-top:0.5rem;">
-                <input type="text" name="agent_name" placeholder="Agent Full Name"
-                  style="width:100%; padding:0.55rem 0.75rem; border-radius:8px; border:1px solid var(--border-medium); font-size:0.85rem;">
-                <input type="tel" name="agent_phone" placeholder="Agent WhatsApp"
-                  style="width:100%; padding:0.55rem 0.75rem; border-radius:8px; border:1px solid var(--border-medium); font-size:0.85rem;">
+            <div style="padding-top:0.55rem; border-top:1px dashed var(--border-hairline);">
+              <label style="font-size:0.82rem; font-weight:700;">Agent / Liaison Code (Optional)</label>
+              <input type="text" name="agent_code" id="registerPartnerAgentCode" placeholder="e.g. AGT-MAK01 (if introduced by an agent)"
+                oninput="verifyPublicAgentCode(this.value, 'partnerAgentCodeStatus')"
+                style="width:100%; padding:0.6rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:4px; text-transform:uppercase; font-weight:700; letter-spacing:0.04em;">
+              <div id="partnerAgentCodeStatus" style="font-size:0.75rem; margin-top:4px; color:var(--color-ink-muted);">
+                Optional — leave blank for direct partnership inquiry.
               </div>
             </div>
-            <button type="submit" class="btn btn-gold" style="margin-top:0.75rem; width:100%;">Submit Partnership
+            <button type="submit" id="partnerRegisterSubmitBtn" class="btn btn-gold" style="margin-top:0.75rem; width:100%;">Submit Partnership
               Request</button>
           </div>
         </form>
@@ -4977,7 +4965,7 @@
   <div id="toastNotification" class="toast-notification"></div>
 
   <!-- Master JavaScript Application -->
-  <script src="app.js?v=2026.48"></script>
+  <script src="app.js?v=2026.49"></script>
 </body>
 
 </html>

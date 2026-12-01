@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Field &amp; Pickup Agent Portal — Ghana Local Markets</title>
+  <link rel="manifest" href="agent-manifest.json">
+  <meta name="theme-color" content="#072619">
+  <link rel="icon" type="image/png" href="assets/images/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="agent.css?v=2026.1">
+</head>
+<body>
+  <div id="agentToast" class="agent-toast"></div>
+
+  <!-- AGENT LOGIN SCREEN -->
+  <section id="agentLoginScreen" class="agent-login-screen">
+    <div class="agent-login-card">
+      <div class="agent-brand-top">
+        <img src="assets/images/logo.png" alt="Ghana Local Markets Logo">
+        <div>
+          <div class="agent-kicker">ODWADINI Mpuntuo • Field Operations</div>
+          <h1>Field &amp; Pickup Agent App</h1>
+        </div>
+      </div>
+      <p style="font-size:0.84rem; color:#64748b; margin:0 0 1.2rem 0; line-height:1.5;">
+        Sign in with your Agent Phone Number (or Agent Code) and 4-digit PIN to register stores, receive pickup orders, and deliver to Packaging Stores.
+      </p>
+
+      <form id="agentLoginForm">
+        <div class="agent-field">
+          <label for="loginPhone">Agent Phone Number or Agent Code *</label>
+          <input type="text" id="loginPhone" class="agent-input" placeholder="e.g. 0204473577 or AGT-MAK01" required autocomplete="username">
+        </div>
+        <div class="agent-field">
+          <label for="loginPin">4-Digit Agent PIN *</label>
+          <input type="password" id="loginPin" class="agent-input" placeholder="Enter PIN (default: 1234)" inputmode="numeric" required autocomplete="current-password">
+        </div>
+        <div id="loginErrorMsg" style="display:none; color:#b91c1c; background:#fef2f2; padding:0.6rem 0.8rem; border-radius:9px; font-size:0.8rem; font-weight:700; margin-bottom:0.85rem;"></div>
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-block">Sign In to Agent Portal &rarr;</button>
+      </form>
+
+      <div style="margin-top:1.1rem; padding-top:0.85rem; border-top:1px dashed #e2e8f0; display:flex; justify-content:space-between; font-size:0.78rem;">
+        <a href="/" style="color:#156632; font-weight:700; text-decoration:none;">&larr; Marketplace Home</a>
+        <a href="/admin" style="color:#64748b; font-weight:600; text-decoration:none;">Central Admin &rarr;</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN AGENT APP -->
+  <div id="agentAppShell" class="agent-app" style="display:none;">
+    <header class="agent-header">
+      <div class="agent-header-top">
+        <div>
+          <h1 class="agent-profile-name" id="hdrAgentName">Field Agent</h1>
+          <div class="agent-profile-sub" id="hdrAgentMeta">Market Operations</div>
+        </div>
+        <div style="display:flex; gap:0.4rem;">
+          <button type="button" id="btnPhoneAlerts" class="btn btn-gold btn-sm" onclick="enablePhoneAlerts()">🔔 Enable Alerts</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="agentLogout()" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);">Logout</button>
+        </div>
+      </div>
+
+      <div class="agent-code-bar">
+        <div>
+          <span style="color:#cbd5e1;">Your Referral Code:</span>
+          <span class="agent-code-pill" id="hdrAgentCode">AGT-000</span>
+        </div>
+        <div style="display:flex; gap:0.35rem;">
+          <button type="button" class="btn btn-sm" style="background:rgba(255,255,255,0.15); color:#fff; padding:0.3rem 0.6rem;" onclick="copyMyAgentCode()">📋 Copy</button>
+          <button type="button" class="btn btn-wa btn-sm" style="padding:0.3rem 0.6rem;" onclick="shareMyAgentCodeOnWhatsApp()">💬 Share</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Live Incoming Order Alert Banner -->
+    <div id="liveNewOrderBanner" class="agent-alert-banner" style="display:none;">
+      <span id="liveNewOrderText">🔔 New Pickup Order Ready!</span>
+      <button type="button" class="btn btn-primary btn-sm" onclick="dismissNewOrderBanner()">View</button>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="agent-stats-grid">
+      <div class="agent-stat-box">
+        <span class="agent-stat-num" id="statActivePickups">0</span>
+        <span class="agent-stat-lbl">Active Pickups</span>
+      </div>
+      <div class="agent-stat-box">
+        <span class="agent-stat-num" id="statGeneralAvail">0</span>
+        <span class="agent-stat-lbl">General Queue</span>
+      </div>
+      <div class="agent-stat-box">
+        <span class="agent-stat-num" id="statHubDelivered">0</span>
+        <span class="agent-stat-lbl">At Packaging Hub</span>
+      </div>
+      <div class="agent-stat-box">
+        <span class="agent-stat-num" id="statMyStalls">0</span>
+        <span class="agent-stat-lbl">My Stores</span>
+      </div>
+    </div>
+
+    <!-- TAB 1: MY PICKUP ORDERS -->
+    <section id="viewPickups" class="agent-view">
+      <div class="section-title-row">
+        <h2>📦 My Pickup Instructions</h2>
+        <button type="button" class="btn btn-outline btn-sm" onclick="refreshAgentData(false)">↻ Refresh</button>
+      </div>
+      <div id="myPickupsList"></div>
+    </section>
+
+    <!-- TAB 2: GENERAL QUEUE (CLAIMABLE ORDERS) -->
+    <section id="viewGeneral" class="agent-view" style="display:none;">
+      <div class="section-title-row">
+        <h2>🌐 General Queue (Claim Pickup)</h2>
+        <button type="button" class="btn btn-outline btn-sm" onclick="refreshAgentData(false)">↻ Refresh</button>
+      </div>
+      <div id="generalQueueList"></div>
+    </section>
+
+    <!-- TAB 3: REGISTER NEW CLIENT / STORE -->
+    <section id="viewRegister" class="agent-view" style="display:none;">
+      <div class="section-title-row">
+        <h2>🏪 Register New Store / Client</h2>
+      </div>
+      <div class="agent-form-card">
+        <p style="font-size:0.82rem; color:#64748b; margin:0 0 1rem 0;">
+          Every store registered here is <strong>instantly live</strong> and automatically connected to your Agent ID (<strong id="formAgentCodeBadge">AGT</strong>), so orders for this stall route straight to your phone &amp; WhatsApp.
+        </p>
+        <form id="agentRegisterStallForm">
+          <div class="agent-field">
+            <label>Store / Trader Business Name *</label>
+            <input type="text" id="stName" class="agent-input" placeholder="e.g. Auntie Mansa White Gari Depot" required>
+          </div>
+          <div class="form-grid-2">
+            <div class="agent-field">
+              <label>Market *</label>
+              <select id="stMarket" class="agent-select">
+                <option value="makola">Makola Market (Accra)</option>
+                <option value="kaneshie">Kaneshie Market Complex (Accra)</option>
+                <option value="kejetia">Kejetia Market (Kumasi)</option>
+                <option value="takoradi">Takoradi Market Circle</option>
+                <option value="tamale">Tamale Central Market</option>
+                <option value="agbogbloshie">Agbogbloshie Market (Accra)</option>
+                <option value="techiman">Techiman Central Market</option>
+                <option value="kotokuraba">Kotokuraba Market (Cape Coast)</option>
+                <option value="night-market">⏰ 24 Hour Market (Available Anytime)</option>
+              </select>
+            </div>
+            <div class="agent-field">
+              <label>Stall / Shed Number *</label>
+              <input type="text" id="stLocation" class="agent-input" placeholder="e.g. Stall C-45, Grain Lane" required>
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="agent-field">
+              <label>Trader Phone / WhatsApp *</label>
+              <input type="tel" id="stPhone" class="agent-input" placeholder="e.g. 0244123456" required>
+            </div>
+            <div class="agent-field">
+              <label>Contact Person</label>
+              <input type="text" id="stContact" class="agent-input" placeholder="e.g. Auntie Mansa">
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="agent-field">
+              <label>Category *</label>
+              <select id="stCategory" class="agent-select">
+                <option value="produce">Fresh Produce &amp; Tubers</option>
+                <option value="grain">Grains, Gari &amp; Flour</option>
+                <option value="fabric">Fabrics, Prints &amp; Kente</option>
+                <option value="fish">Fish &amp; Seafood</option>
+                <option value="spice">Spices &amp; Oils</option>
+                <option value="cosmetic">Shea Butter &amp; Cosmetics</option>
+                <option value="craft">Traditional Crafts &amp; Smocks</option>
+                <option value="food">Hot Meals &amp; Provisions</option>
+              </select>
+            </div>
+            <div class="agent-field">
+              <label>Main Product / Commodity *</label>
+              <input type="text" id="stProduct" class="agent-input" placeholder="e.g. Volta White Gari (50kg)" required>
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="agent-field">
+              <label>Price (GH₵) *</label>
+              <input type="number" id="stPrice" class="agent-input" placeholder="e.g. 180" step="any" min="0" required>
+            </div>
+            <div class="agent-field">
+              <label>Unit *</label>
+              <input type="text" id="stUnit" class="agent-input" placeholder="e.g. per 50kg bag, per olonka" value="per unit" required>
+            </div>
+          </div>
+          <div class="agent-field">
+            <label>Take / Upload Stall or Product Photo (Optional)</label>
+            <input type="file" id="stPhotoInput" accept="image/*" capture="environment" class="agent-input" style="padding:0.5rem;">
+            <input type="hidden" id="stPhotoUrl" value="">
+            <div id="stPhotoStatus" style="font-size:0.75rem; color:#64748b; margin-top:4px;">Tap above to take a real photo of the stall or product.</div>
+          </div>
+          <div class="agent-field">
+            <label>Short Description</label>
+            <textarea id="stDesc" class="agent-textarea" rows="2" placeholder="Quality details, wholesale/retail options..."></textarea>
+          </div>
+          <button type="submit" id="btnRegisterStallSubmit" class="btn btn-primary btn-block">✓ Save &amp; Publish Verified Store</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 4: MY REGISTERED STORES -->
+    <section id="viewStalls" class="agent-view" style="display:none;">
+      <div class="section-title-row">
+        <h2>📊 My Registered Stores</h2>
+        <button type="button" class="btn btn-primary btn-sm" onclick="switchAgentTab('register')">+ New Store</button>
+      </div>
+      <div id="myStallsList"></div>
+    </section>
+
+    <!-- BOTTOM TAB BAR -->
+    <nav class="agent-bottom-nav">
+      <button type="button" class="nav-tab-btn active" id="navPickups" onclick="switchAgentTab('pickups')">
+        <span class="tab-ico">📦</span>
+        <span>Pickups</span>
+        <span class="tab-badge" id="badgePickups" style="display:none;">0</span>
+      </button>
+      <button type="button" class="nav-tab-btn" id="navGeneral" onclick="switchAgentTab('general')">
+        <span class="tab-ico">🌐</span>
+        <span>General</span>
+        <span class="tab-badge" id="badgeGeneral" style="display:none;">0</span>
+      </button>
+      <button type="button" class="nav-tab-btn" id="navRegister" onclick="switchAgentTab('register')">
+        <span class="tab-ico">➕</span>
+        <span>Add Store</span>
+      </button>
+      <button type="button" class="nav-tab-btn" id="navStalls" onclick="switchAgentTab('stalls')">
+        <span class="tab-ico">🏪</span>
+        <span>My Stores</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="agent.js?v=2026.1"></script>
+</body>
+</html>

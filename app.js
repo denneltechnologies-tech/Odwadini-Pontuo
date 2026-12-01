@@ -291,16 +291,7 @@ function selectPackage(packageName) {
   openModal('modal-partner');
 }
 
-function handlePartnerSubmit(e) {
-  e.preventDefault();
-  const data = collectFields(e.target);
-  const inModal = !!e.target.closest('.modal-backdrop');
-  if (inModal) closeModal('modal-partner');
-  e.target.reset();
-  submitToServer('partner', data).then((ref) => {
-    showToast(`✓ Partnership inquiry received (Ref: ${ref || 'PRN'}). Our team will confirm your package within 24 hours.`, 'gold', 6000);
-  });
-}
+/* Old handlePartnerSubmit removed — unified below with middleware + Agent Code + WhatsApp */
 
 /* ==========================================================================
    9. DONATIONS
@@ -1407,57 +1398,106 @@ function handleTraderRegister(event) {
   window.open(`https://wa.me/233204473577?text=${text}`, '_blank');
 }
 
+let __agentCodeVerifyTimer = null;
+window.verifyPublicAgentCode = function(rawVal, statusElId) {
+  const statusEl = document.getElementById(statusElId);
+  const code = (rawVal || '').trim().toUpperCase();
+  if (!statusEl) return;
+  if (!code) {
+    statusEl.style.color = 'var(--color-ink-muted)';
+    statusEl.textContent = 'Leave blank if registering directly (routed to General Desk).';
+    return;
+  }
+  if (__agentCodeVerifyTimer) clearTimeout(__agentCodeVerifyTimer);
+  statusEl.style.color = 'var(--color-ink-muted)';
+  statusEl.textContent = `Checking agent code ${code}...`;
+  __agentCodeVerifyTimer = setTimeout(async () => {
+    try {
+      const res = await fetch(`/api/agents/verify/${encodeURIComponent(code)}`);
+      const json = await res.json();
+      if (res.ok && json.ok && json.agent) {
+        statusEl.style.color = 'var(--color-green-deep)';
+        statusEl.innerHTML = `✓ <strong>Agent Verified:</strong> ${json.agent.name} (${json.agent.market})`;
+      } else {
+        statusEl.style.color = '#b45309';
+        statusEl.textContent = `Code "${code}" not recognized yet — will still be recorded for Admin review.`;
+      }
+    } catch (e) {
+      statusEl.textContent = `Agent code "${code}" will be attached to your registration.`;
+    }
+  }, 300);
+};
+
 /**
- * Handle Support Organization Partner submission (logs to middleware + WhatsApp)
+ * Handle Support Organization Partner submission (logs to middleware + Agent Code + WhatsApp)
  */
 async function handlePartnerSubmit(event) {
   event.preventDefault();
   const form = event.target;
+  const submitBtn = document.getElementById('partnerRegisterSubmitBtn');
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Saving Partnership Request...';
+  }
+
   const org = (form.querySelector('[name="org_name"]')?.value || 'Partner').trim();
   const contact = (form.querySelector('[name="contact_name"]')?.value || '').trim();
   const email = (form.querySelector('[name="email"]')?.value || '').trim();
   const phone = (form.querySelector('[name="phone"]')?.value || '').trim();
   const supportType = form.querySelector('[name="support_type"]')?.value || 'Trader Support';
-  const agentSel = form.querySelector('[name="agent_id"]');
-  const agentIdVal = agentSel ? agentSel.value : '';
-  const agentName = (form.querySelector('[name="agent_name"]')?.value || '').trim();
-  const agentPhone = (form.querySelector('[name="agent_phone"]')?.value || '').trim();
+  const agentCode = (form.querySelector('[name="agent_code"]')?.value || '').trim().toUpperCase();
 
   let refCode = '';
-  let agentLabel = 'Direct Inquiry (General Desk)';
+  let agentLabel = agentCode ? `Code: ${agentCode}` : 'Direct Inquiry (General Desk)';
+  let savedOk = false;
+
   try {
     const res = await fetch('/api/submissions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
       body: JSON.stringify({
         type: 'partner',
         data: {
           organization: org,
-          name: contact || org,
+          name: contact ? `${contact} (${org})` : org,
           contact_name: contact,
           email,
           phone,
           support_type: supportType,
-          agentId: agentIdVal && agentIdVal !== '__new__' ? agentIdVal : '',
-          agentName,
-          agentPhone
+          agentCode
         }
       })
     });
     const json = await res.json();
-    if (json && json.ok) {
+    if (res.ok && json && json.ok) {
+      savedOk = true;
       refCode = json.reference || '';
       if (json.registeredByAgent?.name) {
-        agentLabel = `${json.registeredByAgent.name}${json.registeredByAgent.phone ? ` (${json.registeredByAgent.phone})` : ''}`;
+        agentLabel = `${json.registeredByAgent.name} [${json.registeredByAgent.code || agentCode}]`;
       }
-      loadPublicFieldAgents();
     }
-  } catch (e) {}
+  } catch (e) {
+    console.error('Partner submission error:', e);
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Submit Partnership Request';
+  }
 
   closeModal('modal-partner');
   form.reset();
-  toggleCustomAgentInputs('partnerCustomAgentWrap', '');
-  showToast(`✓ Partnership request logged${refCode ? ` (${refCode})` : ''}! Our leadership will reach out within 24 hours.`, 'gold');
+  const st = document.getElementById('partnerAgentCodeStatus');
+  if (st) { st.style.color = 'var(--color-ink-muted)'; st.textContent = 'Optional — leave blank for direct partnership inquiry.'; }
+
+  showToast(
+    savedOk
+      ? `✓ Partnership request saved in Operations Hub (${refCode})!`
+      : 'Opening WhatsApp — please send the message so our team receives your request.',
+    savedOk ? 'gold' : 'default',
+    7000
+  );
 
   const text = encodeURIComponent(
     `Hello Odwadini Mpuntuo / Ghana Local Markets,\n\n` +
@@ -1467,7 +1507,7 @@ async function handlePartnerSubmit(event) {
     `*Phone:* ${phone}\n` +
     `*Email:* ${email}\n` +
     `*Support Area:* ${supportType}\n` +
-    `*Liaison Agent:* ${agentLabel}\n\nLet's schedule an alignment discussion.`
+    `*Agent Code / Liaison:* ${agentLabel}\n\nLet's schedule an alignment discussion.`
   );
   window.open(`https://wa.me/233204473577?text=${text}`, '_blank');
 }
@@ -1848,21 +1888,28 @@ window.handleTraderRegisterSubmit = async function(event) {
   const form = event ? event.target : null;
   if (!form) return;
 
+  const submitBtn = document.getElementById('traderRegisterSubmitBtn');
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Saving Stall Registration...';
+  }
+
   const name = (form.querySelector('[name="trader_name"]')?.value || 'Ghanaian Trader').trim();
   const market = form.querySelector('[name="market"]')?.value || 'Makola';
   const stall = (form.querySelector('[name="stall_number"]')?.value || 'TBD').trim();
   const product = (form.querySelector('[name="product_category"]')?.value || 'Local Goods').trim();
   const phone = (form.querySelector('[name="phone"]')?.value || '').trim();
-  const agentIdVal = form.querySelector('[name="agent_id"]')?.value || '';
-  const agentName = (form.querySelector('[name="agent_name"]')?.value || '').trim();
-  const agentPhone = (form.querySelector('[name="agent_phone"]')?.value || '').trim();
+  const agentCode = (form.querySelector('[name="agent_code"]')?.value || '').trim().toUpperCase();
 
   let refCode = '';
-  let agentLabel = 'Self-Registered (General Operations Desk)';
+  let agentLabel = agentCode ? `Agent Code: ${agentCode}` : 'Self-Registered (General Operations Desk)';
+  let savedOk = false;
+
   try {
     const res = await fetch('/api/submissions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
       body: JSON.stringify({
         type: 'vendor',
         data: {
@@ -1872,25 +1919,31 @@ window.handleTraderRegisterSubmit = async function(event) {
           stall_number: stall,
           product_category: product,
           phone,
-          agentId: agentIdVal && agentIdVal !== '__new__' ? agentIdVal : '',
-          agentName,
-          agentPhone
+          agentCode
         }
       })
     });
     const json = await res.json();
-    if (json && json.ok) {
+    if (res.ok && json && json.ok) {
+      savedOk = true;
       refCode = json.reference || '';
       if (json.registeredByAgent?.name) {
-        agentLabel = `${json.registeredByAgent.name}${json.registeredByAgent.phone ? ` (${json.registeredByAgent.phone})` : ''}`;
+        agentLabel = `${json.registeredByAgent.name} [${json.registeredByAgent.code || agentCode}]`;
       }
-      loadPublicFieldAgents();
     }
-  } catch (e) {}
+  } catch (e) {
+    console.error('Vendor signup error:', e);
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Complete Free Registration';
+  }
 
   closeModal('modal-register');
   form.reset();
-  toggleCustomAgentInputs('vendorCustomAgentWrap', '');
+  const st = document.getElementById('vendorAgentCodeStatus');
+  if (st) { st.style.color = 'var(--color-ink-muted)'; st.textContent = 'Leave blank if registering directly (routed to General Desk).'; }
 
   const text = encodeURIComponent(
     `Hello Ghana Local Markets team, I want to register my stall as a verified trader!\n\n` +
@@ -1900,12 +1953,18 @@ window.handleTraderRegisterSubmit = async function(event) {
     `• Stall Number: ${stall}\n` +
     `• Products: ${product}\n` +
     `• Phone: ${phone}\n` +
-    `• Registering Agent: ${agentLabel}\n\nPlease arrange our stall verification visit.`
+    `• Agent Code / Attribution: ${agentLabel}\n\nPlease arrange our stall verification visit.`
   );
 
   window.open(`https://wa.me/233204473577?text=${text}`, '_blank');
   if (typeof showToast === 'function') {
-    showToast(`✓ Thank you, ${name}! Registration saved in Hub${refCode ? ` (${refCode})` : ''}.`, 'green');
+    showToast(
+      savedOk
+        ? `✓ Stall registered & saved in Operations Hub (${refCode})!`
+        : `Thank you, ${name}! Please send the WhatsApp message to complete registration.`,
+      'green',
+      7000
+    );
   }
 };
 

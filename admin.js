@@ -129,7 +129,10 @@ async function loadAll(isSilent = false) {
     renderStats(stats);
     renderChips(stats);
     rows = list.submissions;
+    const subBadge = $('submissionsCountBadge');
+    if (subBadge) subBadge.textContent = rows.length || 0;
     renderTable();
+    renderPendingVendorSignups();
     if (!isSilent) toast('Dashboard synchronized', false);
   } catch (e) {
     if (e.message !== 'Session expired' && !isSilent) toast('Failed to load data: ' + e.message, true);
@@ -200,6 +203,42 @@ function filteredRows() {
       .join(' ').toLowerCase();
     return hay.includes(term);
   });
+}
+
+function renderPendingVendorSignups() {
+  const panel = $('pendingVendorSignupsPanel');
+  const listEl = $('pendingVendorSignupsList');
+  const countEl = $('pendingVendorSignupsCount');
+  if (!panel || !listEl) return;
+
+  const pendingVendors = (rows || []).filter(r => r.type === 'vendor' && !r.publishedVendorId && r.status !== 'closed');
+  if (countEl) countEl.textContent = pendingVendors.length;
+  if (!pendingVendors.length) {
+    panel.style.display = 'none';
+    return;
+  }
+  panel.style.display = 'block';
+  listEl.innerHTML = pendingVendors.map(r => {
+    const d = r.data || {};
+    const ag = r.registeredByAgent || d.registeredByAgent;
+    const agentBadge = ag?.name
+      ? `<span style="background:rgba(41,176,84,0.14); color:var(--green-rich); padding:2px 7px; border-radius:6px; font-size:0.72rem; font-weight:800;">👤 ${esc(ag.name)}${ag.code ? ' [' + esc(ag.code) + ']' : ''}</span>`
+      : (d.agentCodeEntered
+        ? `<span style="background:#fef3c7; color:#92400e; padding:2px 7px; border-radius:6px; font-size:0.72rem; font-weight:700;">Code Entered: ${esc(d.agentCodeEntered)}</span>`
+        : `<span style="color:var(--ink-muted); font-size:0.72rem;">Self-Registered (General Queue)</span>`);
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; background:#ffffff; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid #fde68a;">
+        <div>
+          <div style="font-weight:800; font-size:0.88rem;">${esc(d.trader_name || r.view?.name || 'New Store')} <span style="font-family:monospace; font-size:0.75rem; color:var(--green-deep);">(${esc(r.reference)})</span></div>
+          <div style="font-size:0.77rem; color:var(--ink-muted); margin-top:2px;">
+            📍 ${esc(d.market || '')} • ${esc(d.stall_number || '')} • 🛍️ ${esc(d.product_category || '')} • 📞 ${esc(d.phone || '')}
+          </div>
+          <div style="margin-top:4px;">${agentBadge}</div>
+        </div>
+        <button type="button" class="btn-primary" style="padding:0.45rem 0.9rem; font-size:0.78rem; font-weight:800;" onclick="approveAndPublishVendor('${r.id}')">✓ Approve &amp; Publish Live</button>
+      </div>
+    `;
+  }).join('');
 }
 
 function renderTable() {
@@ -559,8 +598,10 @@ function switchAdminTab(tabName) {
   });
 
   if (tabName === 'orders') {
+    loadOrders(true);
     renderOrdersTable();
   } else if (tabName === 'vendors') {
+    loadAll(true);
     if (!vendorsList.length) loadVendors();
     else renderVendorsTable();
   } else if (tabName === 'content') {
@@ -569,6 +610,7 @@ function switchAdminTab(tabName) {
     if (!galleryList.length) loadAdminGallery();
     else renderAdminGalleryGrid();
   } else if (tabName === 'submissions') {
+    loadAll(true);
     renderTable();
   }
 }
@@ -972,18 +1014,29 @@ function renderAgentsModalList() {
   const box = $('agentsListContainer');
   if (!box) return;
   if (!agentsList.length) {
-    box.innerHTML = `<div style="padding:1rem; text-align:center; color:var(--ink-muted); font-size:0.84rem;">No field agents added yet. Add an agent above to connect stalls to their registering officers.</div>`;
+    box.innerHTML = `<div style="padding:1rem; text-align:center; color:var(--ink-muted); font-size:0.84rem;">No field agents added yet. Add an agent above to generate their Agent Code &amp; /agent login PIN.</div>`;
     return;
   }
-  box.innerHTML = agentsList.map(a => `
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; padding:0.65rem 0.85rem; background:var(--surface-soft, #f8fafc); border:1px solid var(--line); border-radius:10px;">
-      <div>
-        <div style="font-weight:800; font-size:0.88rem;">${esc(a.name)}</div>
-        <div style="font-size:0.76rem; color:var(--ink-muted);">📞 ${esc(a.phone)} • 📍 ${esc(a.market || 'All Markets')}</div>
+  const agentPortalUrl = `${window.location.origin}/agent`;
+  box.innerHTML = agentsList.map(a => {
+    const waPhone = cleanPhoneForWhatsApp(a.phone);
+    const inviteMsg = `Hello ${a.name}! Your Ghana Local Markets Field & Pickup Agent account is ready.\n\n• Agent Portal: ${agentPortalUrl}\n• Login Phone/Code: ${a.phone} (or ${a.code || ''})\n• PIN: ${a.pin || '1234'}\n• Referral Code for Stores: *${a.code || ''}*\n\nOpen the link on your phone, tap "Enable Alerts", and add it to your Home Screen!`;
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; padding:0.65rem 0.85rem; background:var(--surface-soft, #f8fafc); border:1px solid var(--line); border-radius:10px;">
+        <div>
+          <div style="font-weight:800; font-size:0.88rem;">
+            ${esc(a.name)}
+            <span style="font-family:monospace; background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:5px; font-size:0.74rem; margin-left:4px;">${esc(a.code || 'NO-CODE')}</span>
+          </div>
+          <div style="font-size:0.76rem; color:var(--ink-muted);">📞 ${esc(a.phone)} • 🔑 PIN: <strong>${esc(a.pin || '1234')}</strong> • 📍 ${esc(a.market || 'All Markets')}</div>
+        </div>
+        <div style="display:flex; gap:0.4rem; align-items:center;">
+          ${waPhone ? `<a href="https://wa.me/${waPhone}?text=${encodeURIComponent(inviteMsg)}" target="_blank" class="btn-wa" style="padding:0.32rem 0.65rem; font-size:0.74rem; text-decoration:none;">WhatsApp Login</a>` : ''}
+          <button type="button" class="icon-btn danger" onclick="deleteAgent('${esc(a.id)}')">Remove</button>
+        </div>
       </div>
-      <button type="button" class="icon-btn danger" onclick="deleteAgent('${esc(a.id)}')">Remove</button>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 async function handleAddAgent(e) {
@@ -991,19 +1044,22 @@ async function handleAddAgent(e) {
   const name = $('newAgentName')?.value.trim();
   const phone = $('newAgentPhone')?.value.trim();
   const market = $('newAgentMarket')?.value.trim() || 'All Markets';
+  const code = ($('newAgentCode')?.value || '').trim().toUpperCase();
+  const pin = ($('newAgentPin')?.value || '1234').trim() || '1234';
   if (!name || !phone) return;
   try {
     const res = await api('/api/admin/agents', {
       method: 'POST',
-      body: JSON.stringify({ name, phone, market })
+      body: JSON.stringify({ name, phone, market, code, pin })
     });
     const json = await res.json();
     if (!json.ok) throw new Error(json.error || 'Could not add agent');
     agentsList = json.agents || agentsList;
     $('addAgentForm').reset();
+    if ($('newAgentPin')) $('newAgentPin').value = '1234';
     populateVendorAgentDropdown();
     renderAgentsModalList();
-    toast(`✓ Field Agent "${name}" added!`, false, 'gold');
+    toast(`✓ Field Agent "${name}" added (Code: ${json.agent?.code || ''}, PIN: ${pin})!`, false, 'gold');
   } catch (err) {
     toast('Error adding agent: ' + err.message, true);
   }
