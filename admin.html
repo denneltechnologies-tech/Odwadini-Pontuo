@@ -14,26 +14,101 @@
 </head>
 <body>
 
-  <!-- LOGIN SCREEN -->
+  <!-- UNIFIED 3-ROLE LOGIN SCREEN (Admin | Packaging Store | Field Agent) -->
   <section class="login-screen" id="loginScreen">
-    <div class="login-card">
+    <div class="login-card" style="max-width:440px;">
       <div class="login-crest">
         <img src="assets/images/logo.png" alt="Odwadini Mpuntuo Logo" class="admin-login-logo">
       </div>
       <h1 class="login-title">Odwadini Mpuntuo</h1>
-      <p class="login-sub">Admin Operations &amp; Registrations Portal • 360 Group Ltd</p>
+      <p class="login-sub">Unified Operations Middleware • 360 Group Ltd</p>
+
+      <!-- 3-Role Switcher -->
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:0.35rem; background:#f1f5f9; padding:0.3rem; border-radius:12px; margin-bottom:1.15rem;">
+        <button type="button" id="roleTabAdmin" onclick="selectLoginRole('admin')" style="border:none; border-radius:9px; padding:0.55rem 0.3rem; font-size:0.78rem; font-weight:800; cursor:pointer; background:#156632; color:#fff;">👑 Admin</button>
+        <button type="button" id="roleTabPackaging" onclick="selectLoginRole('packaging')" style="border:none; border-radius:9px; padding:0.55rem 0.3rem; font-size:0.78rem; font-weight:800; cursor:pointer; background:transparent; color:#475569;">📦 Packaging</button>
+        <button type="button" id="roleTabAgent" onclick="selectLoginRole('agent')" style="border:none; border-radius:9px; padding:0.55rem 0.3rem; font-size:0.78rem; font-weight:800; cursor:pointer; background:transparent; color:#475569;">🏃 Field Agent</button>
+      </div>
 
       <form id="loginForm">
-        <label class="field-label" for="adminPassword">Master Security Key</label>
-        <div class="password-wrap">
-          <input type="password" id="adminPassword" class="field-input" placeholder="Enter administrative password" required autofocus>
+        <!-- Admin Password Fields -->
+        <div id="loginAdminFields">
+          <label class="field-label" for="adminPassword">Admin Master Security Key</label>
+          <div class="password-wrap">
+            <input type="password" id="adminPassword" class="field-input" placeholder="Enter administrative password" required autofocus>
+          </div>
         </div>
+
+        <!-- Packaging Store / Field Agent Fields -->
+        <div id="loginStaffFields" style="display:none;">
+          <label class="field-label" for="staffIdentifier" id="staffIdLabel">Staff Phone or Code</label>
+          <input type="text" id="staffIdentifier" class="field-input" placeholder="e.g. PKG-HUB01 or 0200001111" style="margin-bottom:0.75rem;">
+          <label class="field-label" for="staffPin">4-Digit Security PIN</label>
+          <input type="password" id="staffPin" class="field-input" placeholder="Enter PIN (default: 1234)" inputmode="numeric">
+          <p id="staffLoginHint" style="font-size:0.74rem; color:#64748b; margin:0.45rem 0 0 0;">Packaging Desk default: <strong>PKG-HUB01</strong> / PIN <strong>1234</strong></p>
+        </div>
+
         <p class="login-error" id="loginError"></p>
-        <button type="submit" class="btn-primary" id="loginBtn">Access Dashboard</button>
+        <button type="submit" class="btn-primary" id="loginBtn">Access Admin Dashboard</button>
       </form>
 
       <a class="login-back" href="/">&larr; Return to Odwadini Mpuntuo Website</a>
     </div>
+  </section>
+
+  <!-- DEDICATED BRANDING & PACKAGING STORE WORKSPACE -->
+  <section class="dashboard" id="packagingDashboard" style="display:none;">
+    <header class="admin-header">
+      <div class="admin-brand" onclick="loadPackagingOrders()">
+        <img src="assets/images/logo.png" alt="Packaging Store" class="admin-header-logo">
+        <div class="admin-brand-text">
+          <span class="admin-brand-main">📦 Branding &amp; Packaging Store Desk</span>
+          <span class="admin-brand-tag" id="pkgStaffMeta">Makola Central Packaging Store</span>
+        </div>
+      </div>
+      <div class="admin-header-actions">
+        <div class="live-indicator"><span class="live-dot"></span><span>Live Hub Sync</span></div>
+        <button class="btn-header-ghost" onclick="loadPackagingOrders()">↻ Refresh</button>
+        <button class="btn-header-outline" onclick="logoutPackaging()">Log Out</button>
+      </div>
+    </header>
+    <main class="admin-main">
+      <div class="stat-cards">
+        <div class="stat-card stat-card-alert">
+          <div><span class="stat-num" id="pkgStatIncoming">0</span><span class="stat-cap">Arriving From Agents</span></div>
+        </div>
+        <div class="stat-card stat-card-gold">
+          <div><span class="stat-num" id="pkgStatReadyPack">0</span><span class="stat-cap">Picked &amp; Ready to Brand</span></div>
+        </div>
+        <div class="stat-card">
+          <div><span class="stat-num" id="pkgStatPacked">0</span><span class="stat-cap">Branded &amp; Awaiting Rider</span></div>
+        </div>
+        <div class="stat-card">
+          <div><span class="stat-num" id="pkgStatDelivered">0</span><span class="stat-cap">Out / Delivered</span></div>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:1rem;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Order Ref</th>
+              <th>Pickup Agent / Stall</th>
+              <th>Items to Inspect &amp; Brand</th>
+              <th>Customer &amp; Delivery</th>
+              <th>Current Stage</th>
+              <th style="text-align:right;">Packaging Store Actions</th>
+            </tr>
+          </thead>
+          <tbody id="packagingOrdersBody"></tbody>
+        </table>
+        <div class="empty-state" id="packagingEmptyState" style="display:none;">
+          <div class="empty-icon">📦</div>
+          <h3>No Orders at Packaging Store Yet</h3>
+          <p class="empty-hint">Incoming orders picked by Field Agents will appear here automatically.</p>
+        </div>
+      </div>
+    </main>
   </section>
 
   <!-- DASHBOARD -->
@@ -63,6 +138,16 @@
     </header>
 
     <main class="admin-main">
+      <!-- LIVE UNREAD STORE & PARTNER SIGNUPS ALERT BANNER -->
+      <div id="adminUnreadSignupsBanner" style="display:none; margin-bottom:1rem; padding:0.75rem 1.1rem; border-radius:12px; background:linear-gradient(90deg,#fef3c7,#fde68a); border:1.5px solid #f59e0b; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap;">
+        <div style="font-size:0.88rem; font-weight:800; color:#78350f;" id="adminUnreadSignupsText">
+          🆕 New Store &amp; Partner Signups Waiting Review!
+        </div>
+        <button type="button" class="btn-primary" style="padding:0.45rem 0.95rem; font-size:0.8rem; font-weight:800;" onclick="switchAdminTab('submissions')">
+          Review Store &amp; Partner Signups &rarr;
+        </button>
+      </div>
+
       <!-- TOP NAVIGATION TABS -->
       <div class="admin-nav-tabs">
         <button class="admin-tab-btn active" id="tabBtnOrders" onclick="switchAdminTab('orders')">
@@ -1002,21 +1087,25 @@
       <div class="vendor-modal-head">
         <div>
           <span class="badge-verified-sm" style="background:var(--gold-warm); color:#000; padding:2px 8px; border-radius:4px; font-size:0.7rem; font-weight:800;">ORDER MIDDLEWARE</span>
-          <h3 style="margin:0.25rem 0 0 0;">Field Agents &amp; Stall Registrars</h3>
+          <h3 style="margin:0.25rem 0 0 0;">Field Agents &amp; Packaging Store Staff</h3>
         </div>
         <button type="button" class="drawer-close" onclick="closeAgentsModal()">&times;</button>
       </div>
       <div class="vendor-modal-body">
         <p style="font-size:0.84rem; color:var(--ink-muted); margin-top:0;">
-          Every Field Agent gets an <strong>Agent Code</strong> (for stores to enter during signup) and a <strong>4-digit PIN</strong> to sign into the dedicated <a href="/agent" target="_blank" style="color:var(--green-rich); font-weight:700;">/agent Mobile Portal</a>.
+          Create <strong>Field &amp; Pickup Agents</strong> (for <a href="/agent" target="_blank" style="color:var(--green-rich); font-weight:700;">/agent</a> + Store Referral Codes) or <strong>Packaging Store Staff</strong> (for the Branding &amp; Packaging login tab).
         </p>
-        <form id="addAgentForm" onsubmit="handleAddAgent(event)" style="display:grid; grid-template-columns:1.2fr 1fr 0.8fr 0.7fr 0.6fr auto; gap:0.45rem; margin-bottom:1.25rem;">
-          <input type="text" id="newAgentName" class="cms-input" placeholder="Agent Full Name *" required>
-          <input type="tel" id="newAgentPhone" class="cms-input" placeholder="WhatsApp Phone *" required>
-          <input type="text" id="newAgentMarket" class="cms-input" placeholder="Market / Zone">
-          <input type="text" id="newAgentCode" class="cms-input" placeholder="Code (auto)" style="text-transform:uppercase;">
+        <form id="addAgentForm" onsubmit="handleAddAgent(event)" style="display:grid; grid-template-columns:1.1fr 0.95fr 0.95fr 0.85fr 0.65fr 0.55fr auto; gap:0.4rem; margin-bottom:1.25rem;">
+          <input type="text" id="newAgentName" class="cms-input" placeholder="Full Name *" required>
+          <input type="tel" id="newAgentPhone" class="cms-input" placeholder="Phone *" required>
+          <select id="newAgentRole" class="cms-input">
+            <option value="Field & Pickup Agent">Field &amp; Pickup Agent</option>
+            <option value="Packaging Store Staff">Packaging Store Staff</option>
+          </select>
+          <input type="text" id="newAgentMarket" class="cms-input" placeholder="Market / Hub">
+          <input type="text" id="newAgentCode" class="cms-input" placeholder="Code" style="text-transform:uppercase;">
           <input type="text" id="newAgentPin" class="cms-input" placeholder="PIN" value="1234" maxlength="6">
-          <button type="submit" class="btn-primary" style="padding:0.55rem 0.9rem; font-weight:700;">+ Add</button>
+          <button type="submit" class="btn-primary" style="padding:0.55rem 0.85rem; font-weight:700;">+ Add</button>
         </form>
         <div id="agentsListContainer" style="display:flex; flex-direction:column; gap:0.5rem; max-height:320px; overflow-y:auto;"></div>
       </div>
@@ -1097,6 +1186,6 @@
 
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="admin.js?v=2026.13"></script>
+  <script src="admin.js?v=2026.14"></script>
 </body>
 </html>

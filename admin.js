@@ -4,6 +4,11 @@
    ========================================================================== */
 
 let token = sessionStorage.getItem('odw_admin_token') || '';
+let packagingToken = sessionStorage.getItem('odw_packaging_token') || '';
+let packagingStaff = null;
+let packagingOrders = [];
+let packagingPollTimer = null;
+let selectedLoginRole = 'admin';
 let rows = [];
 let typeLabels = {};
 let activeType = 'all';
@@ -27,18 +32,55 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   if (token) boot();
+  else if (packagingToken) bootPackagingPortal();
   else showLogin();
 });
 
 function showLogin() {
   $('loginScreen').style.display = 'flex';
   $('dashboard').style.display = 'none';
+  if ($('packagingDashboard')) $('packagingDashboard').style.display = 'none';
   if (pollTimer) clearInterval(pollTimer);
+  if (packagingPollTimer) clearInterval(packagingPollTimer);
 }
 
 function showDashboard() {
   $('loginScreen').style.display = 'none';
+  if ($('packagingDashboard')) $('packagingDashboard').style.display = 'none';
   $('dashboard').style.display = 'block';
+}
+
+function selectLoginRole(role) {
+  selectedLoginRole = role;
+  const tabMap = { admin: 'roleTabAdmin', packaging: 'roleTabPackaging', agent: 'roleTabAgent' };
+  Object.entries(tabMap).forEach(([k, id]) => {
+    const b = $(id);
+    if (!b) return;
+    b.style.background = k === role ? '#156632' : 'transparent';
+    b.style.color = k === role ? '#ffffff' : '#475569';
+  });
+  $('loginError').textContent = '';
+
+  const isAdm = role === 'admin';
+  $('loginAdminFields').style.display = isAdm ? 'block' : 'none';
+  $('loginStaffFields').style.display = isAdm ? 'none' : 'block';
+  $('adminPassword').required = isAdm;
+  $('staffIdentifier').required = !isAdm;
+  $('staffPin').required = !isAdm;
+
+  if (role === 'admin') {
+    $('loginBtn').textContent = 'Access Admin Dashboard';
+  } else if (role === 'packaging') {
+    $('staffIdLabel').textContent = 'Packaging Store Code or Phone';
+    $('staffIdentifier').placeholder = 'e.g. PKG-HUB01 or 0200001111';
+    $('staffLoginHint').innerHTML = 'Default Packaging Desk: <strong>PKG-HUB01</strong> / PIN <strong>1234</strong>';
+    $('loginBtn').textContent = 'Open Branding & Packaging Desk';
+  } else {
+    $('staffIdLabel').textContent = 'Field Agent Code or Phone';
+    $('staffIdentifier').placeholder = 'e.g. AGT-MAK01 or 0204473577';
+    $('staffLoginHint').innerHTML = 'Default Field Agent: <strong>AGT-MAK01</strong> / PIN <strong>1234</strong>';
+    $('loginBtn').textContent = 'Open Field & Pickup Agent App';
+  }
 }
 
 /* ------------------------------ Auth ------------------------------ */
@@ -52,24 +94,174 @@ async function onLogin(e) {
   btn.textContent = 'Authenticating…';
 
   try {
-    const res = await fetch('/api/admin/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: $('adminPassword').value })
-    });
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error || 'Login failed');
-    token = json.token;
-    sessionStorage.setItem('odw_admin_token', token);
-    $('adminPassword').value = '';
-    boot();
-    toast('✓ Welcome to Odwadini Mpuntuo Operations Dashboard', false, 'gold');
+    if (selectedLoginRole === 'admin') {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: $('adminPassword').value })
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'Login failed');
+      token = json.token;
+      sessionStorage.setItem('odw_admin_token', token);
+      $('adminPassword').value = '';
+      boot();
+      toast('✓ Welcome to Odwadini Mpuntuo Operations Dashboard', false, 'gold');
+    } else if (selectedLoginRole === 'packaging') {
+      const res = await fetch('/api/packaging/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: $('staffIdentifier').value.trim(),
+          pin: $('staffPin').value.trim()
+        })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error(json.error || 'Packaging Store login failed');
+      packagingToken = json.token;
+      packagingStaff = json.staff;
+      sessionStorage.setItem('odw_packaging_token', packagingToken);
+      $('staffPin').value = '';
+      bootPackagingPortal();
+      toast(`✓ Welcome, ${packagingStaff.name}`, false, 'gold');
+    } else {
+      const res = await fetch('/api/agent/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: $('staffIdentifier').value.trim(),
+          pin: $('staffPin').value.trim()
+        })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error(json.error || 'Field Agent login failed');
+      localStorage.setItem('glm_agent_token', json.token);
+      window.location.href = '/agent';
+      return;
+    }
   } catch (err2) {
     err.textContent = err2.message;
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Access Dashboard';
+    selectLoginRole(selectedLoginRole);
   }
+}
+
+async function bootPackagingPortal() {
+  $('loginScreen').style.display = 'none';
+  $('dashboard').style.display = 'none';
+  $('packagingDashboard').style.display = 'block';
+  await loadPackagingOrders();
+  if (packagingPollTimer) clearInterval(packagingPollTimer);
+  packagingPollTimer = setInterval(loadPackagingOrders, 15000);
+}
+
+async function loadPackagingOrders() {
+  try {
+    const res = await fetch('/api/packaging/orders', {
+      headers: { 'Authorization': 'Bearer ' + packagingToken }
+    });
+    if (res.status === 401) {
+      logoutPackaging();
+      return;
+    }
+    const json = await res.json();
+    if (!json.ok) return;
+    packagingOrders = json.orders || [];
+    if (json.staff) {
+      packagingStaff = json.staff;
+      if ($('pkgStaffMeta')) $('pkgStaffMeta').textContent = `${json.staff.name} (${json.staff.code || ''}) • ${json.staff.market || 'Packaging Store'}`;
+    }
+    const s = json.stats || {};
+    if ($('pkgStatIncoming')) $('pkgStatIncoming').textContent = s.incomingFromAgents || 0;
+    if ($('pkgStatReadyPack')) $('pkgStatReadyPack').textContent = s.readyForPacking || 0;
+    if ($('pkgStatPacked')) $('pkgStatPacked').textContent = s.packagedReadyForRider || 0;
+    if ($('pkgStatDelivered')) $('pkgStatDelivered').textContent = (s.outForDelivery || 0) + (s.delivered || 0);
+    renderPackagingOrdersTable();
+  } catch (e) {}
+}
+
+function renderPackagingOrdersTable() {
+  const tbody = $('packagingOrdersBody');
+  const empty = $('packagingEmptyState');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+  if (empty) empty.style.display = packagingOrders.length ? 'none' : 'block';
+
+  for (const o of packagingOrders) {
+    const tr = document.createElement('tr');
+    const itemsHtml = (o.items || []).map(it => `
+      <div style="font-size:0.8rem; margin-bottom:3px;">
+        <strong>${it.quantity}x ${esc(it.product)}</strong>
+        <div style="font-size:0.72rem; color:var(--ink-muted);">${esc(it.vendorName)} • ${esc(it.market)} (${esc(it.stall)})</div>
+      </div>
+    `).join('');
+
+    let actionBtn = '';
+    if (['pending', 'stall-notified', 'runner-assigned', 'picked-at-stall'].includes(o.status)) {
+      actionBtn = `<button class="btn-primary" style="padding:0.4rem 0.75rem; font-size:0.76rem; font-weight:800;" onclick="runPackagingAction('${o.id}', 'at-hub-packaged')">1. Received &amp; Branded ✓</button>`;
+    } else if (o.status === 'at-hub-packaged') {
+      actionBtn = `<button class="btn-primary" style="padding:0.4rem 0.75rem; font-size:0.76rem; font-weight:800; background:#d97706;" onclick="runPackagingAction('${o.id}', 'out-for-delivery')">2. Hand Over to Rider &rarr;</button>`;
+    } else if (o.status === 'out-for-delivery') {
+      actionBtn = `<button class="btn-primary" style="padding:0.4rem 0.75rem; font-size:0.76rem; font-weight:800;" onclick="runPackagingAction('${o.id}', 'delivered')">3. Confirm Delivered ✓</button>`;
+    } else {
+      actionBtn = `<span style="font-size:0.76rem; font-weight:800; color:var(--green-rich);">✓ Completed</span>`;
+    }
+
+    tr.innerHTML = `
+      <td><span class="ref-code" style="color:var(--green-deep);">${esc(o.reference)}</span></td>
+      <td>
+        <div class="cell-name">${esc(o.assignedAgent?.name || o.runner?.name || 'General Desk')}</div>
+        <div class="cell-sub">${esc(o.assignedAgent?.phone || o.runner?.phone || '')}</div>
+      </td>
+      <td>${itemsHtml}</td>
+      <td>
+        <div class="cell-name">${esc(o.customer?.name || '')} (${esc(o.customer?.phone || '')})</div>
+        <div class="cell-sub">${esc(o.customer?.city || '')} • ${esc(o.customer?.address || '')}</div>
+        <div class="cell-sub" style="font-weight:700; color:var(--green-deep);">GH₵ ${Number(o.totalAmount || 0).toFixed(2)} • ${esc(o.deliveryOptionLabel || '')}</div>
+      </td>
+      <td><span class="type-badge">${esc(o.status.replace(/-/g, ' ').toUpperCase())}</span></td>
+      <td style="text-align:right;">
+        <div class="row-actions">${actionBtn}</div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+async function runPackagingAction(orderId, action) {
+  const payload = { action };
+  if (action === 'out-for-delivery') {
+    const rName = prompt('Hand Over to Delivery Rider — Enter Rider Name:', 'Kofi Express Rider');
+    if (rName === null) return;
+    const rPhone = prompt('Enter Delivery Rider Phone:', '0547652091');
+    if (rPhone === null) return;
+    payload.riderName = rName.trim();
+    payload.riderPhone = rPhone.trim();
+  }
+  try {
+    const res = await fetch(`/api/packaging/orders/${orderId}/action`, {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + packagingToken, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (!res.ok || !json.ok) throw new Error(json.error || 'Action failed');
+    toast(`✓ ${json.label}`, false, 'gold');
+    await loadPackagingOrders();
+    if (json.whatsappUrl && confirm(`Updated: "${json.label}"!\n\nNotify customer on WhatsApp now?`)) {
+      window.open(json.whatsappUrl, '_blank', 'noopener');
+    }
+  } catch (err) {
+    toast('Error: ' + err.message, true);
+  }
+}
+
+function logoutPackaging() {
+  packagingToken = '';
+  packagingStaff = null;
+  sessionStorage.removeItem('odw_packaging_token');
+  showLogin();
 }
 
 async function logout() {
@@ -131,6 +323,7 @@ async function loadAll(isSilent = false) {
     rows = list.submissions;
     const subBadge = $('submissionsCountBadge');
     if (subBadge) subBadge.textContent = rows.length || 0;
+    renderUnreadSignupsBanner();
     renderTable();
     renderPendingVendorSignups();
     if (!isSilent) toast('Dashboard synchronized', false);
@@ -203,6 +396,25 @@ function filteredRows() {
       .join(' ').toLowerCase();
     return hay.includes(term);
   });
+}
+
+function renderUnreadSignupsBanner() {
+  const banner = $('adminUnreadSignupsBanner');
+  const textEl = $('adminUnreadSignupsText');
+  if (!banner || !textEl) return;
+  const unread = (rows || []).filter(r => r.status === 'new');
+  if (!unread.length) {
+    banner.style.display = 'none';
+    return;
+  }
+  const vCount = unread.filter(r => r.type === 'vendor').length;
+  const pCount = unread.filter(r => r.type === 'partner').length;
+  const parts = [];
+  if (vCount) parts.push(`${vCount} New Store Signup${vCount > 1 ? 's' : ''}`);
+  if (pCount) parts.push(`${pCount} New Partner Inquir${pCount > 1 ? 'ies' : 'y'}`);
+  if (!parts.length) parts.push(`${unread.length} New Registration${unread.length > 1 ? 's' : ''}`);
+  textEl.textContent = `🆕 ${parts.join(' • ')} waiting in Middleware!`;
+  banner.style.display = 'flex';
 }
 
 function renderPendingVendorSignups() {
@@ -1027,6 +1239,7 @@ function renderAgentsModalList() {
           <div style="font-weight:800; font-size:0.88rem;">
             ${esc(a.name)}
             <span style="font-family:monospace; background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:5px; font-size:0.74rem; margin-left:4px;">${esc(a.code || 'NO-CODE')}</span>
+            <span style="background:${String(a.role || '').toLowerCase().includes('packaging') ? '#dbeafe; color:#1d4ed8;' : 'rgba(41,176,84,0.14); color:var(--green-rich);'} padding:2px 6px; border-radius:5px; font-size:0.7rem; font-weight:800; margin-left:4px;">${esc(a.role || 'Field & Pickup Agent')}</span>
           </div>
           <div style="font-size:0.76rem; color:var(--ink-muted);">📞 ${esc(a.phone)} • 🔑 PIN: <strong>${esc(a.pin || '1234')}</strong> • 📍 ${esc(a.market || 'All Markets')}</div>
         </div>
@@ -1043,6 +1256,7 @@ async function handleAddAgent(e) {
   e.preventDefault();
   const name = $('newAgentName')?.value.trim();
   const phone = $('newAgentPhone')?.value.trim();
+  const role = $('newAgentRole')?.value || 'Field & Pickup Agent';
   const market = $('newAgentMarket')?.value.trim() || 'All Markets';
   const code = ($('newAgentCode')?.value || '').trim().toUpperCase();
   const pin = ($('newAgentPin')?.value || '1234').trim() || '1234';
@@ -1050,7 +1264,7 @@ async function handleAddAgent(e) {
   try {
     const res = await api('/api/admin/agents', {
       method: 'POST',
-      body: JSON.stringify({ name, phone, market, code, pin })
+      body: JSON.stringify({ name, phone, role, market, code, pin })
     });
     const json = await res.json();
     if (!json.ok) throw new Error(json.error || 'Could not add agent');

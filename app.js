@@ -1374,28 +1374,70 @@ function selectMarketFromModal(marketName) {
 /**
  * Handle Free Trader Registration submission
  */
-function handleTraderRegister(event) {
-  event.preventDefault();
-  const form = event.target;
-  const name = form.querySelector('[name="trader_name"]')?.value || 'Ghana Trader';
-  const market = form.querySelector('[name="market"]')?.value || 'Makola';
-  const stall = form.querySelector('[name="stall_number"]')?.value || 'TBD';
-  const product = form.querySelector('[name="product_category"]')?.value || 'Local Goods';
-  const phone = form.querySelector('[name="phone"]')?.value || '';
+/* Dead legacy handleTraderRegister removed — unified below in window.handleTraderRegisterSubmit */
 
-  closeModal('modal-register');
-  showToast('Welcome to Ghana Local Markets! Your free stall registration has been received.', 'green');
+function getPendingSubmissions() {
+  try {
+    const raw = localStorage.getItem('glm_pending_submissions');
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
 
-  // Pre-fill WhatsApp message to 0204473577
-  const text = encodeURIComponent(
-    `Hello Ghana Local Markets team, I want to register as a verified trader!\n\n` +
-    `*Trader Name:* ${name}\n` +
-    `*Market:* ${market}\n` +
-    `*Stall Number:* ${stall}\n` +
-    `*Goods:* ${product}\n` +
-    `*Phone:* ${phone}\n\nPlease arrange our stall verification visit.`
-  );
-  window.open(`https://wa.me/233204473577?text=${text}`, '_blank');
+function savePendingSubmissions(arr) {
+  try { localStorage.setItem('glm_pending_submissions', JSON.stringify(arr)); } catch (e) {}
+}
+
+async function syncPendingSubmissions() {
+  const pending = getPendingSubmissions();
+  if (!pending.length) return;
+  const remaining = [];
+  for (const item of pending) {
+    try {
+      const res = await fetch('/api/submissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item.body)
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) remaining.push(item);
+    } catch (e) {
+      remaining.push(item);
+    }
+  }
+  savePendingSubmissions(remaining);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  syncPendingSubmissions();
+  window.addEventListener('online', syncPendingSubmissions);
+});
+
+async function persistPublicSubmissionWithRetry(type, data) {
+  const localId = 'psub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+  const body = { type, data };
+  const list = getPendingSubmissions();
+  list.push({ localId, body });
+  savePendingSubmissions(list);
+
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch('/api/submissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify(body)
+      });
+      const json = await res.json();
+      if (res.ok && json && json.ok) {
+        savePendingSubmissions(getPendingSubmissions().filter(x => x.localId !== localId));
+        return json;
+      }
+    } catch (e) {
+      if (attempt === 1) await new Promise(r => setTimeout(r, 500));
+    }
+  }
+  return { ok: false };
 }
 
 let __agentCodeVerifyTimer = null;
@@ -1451,34 +1493,21 @@ async function handlePartnerSubmit(event) {
   let agentLabel = agentCode ? `Code: ${agentCode}` : 'Direct Inquiry (General Desk)';
   let savedOk = false;
 
-  try {
-    const res = await fetch('/api/submissions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      keepalive: true,
-      body: JSON.stringify({
-        type: 'partner',
-        data: {
-          organization: org,
-          name: contact ? `${contact} (${org})` : org,
-          contact_name: contact,
-          email,
-          phone,
-          support_type: supportType,
-          agentCode
-        }
-      })
-    });
-    const json = await res.json();
-    if (res.ok && json && json.ok) {
-      savedOk = true;
-      refCode = json.reference || '';
-      if (json.registeredByAgent?.name) {
-        agentLabel = `${json.registeredByAgent.name} [${json.registeredByAgent.code || agentCode}]`;
-      }
+  const json = await persistPublicSubmissionWithRetry('partner', {
+    organization: org,
+    name: contact ? `${contact} (${org})` : org,
+    contact_name: contact,
+    email,
+    phone,
+    support_type: supportType,
+    agentCode
+  });
+  if (json && json.ok) {
+    savedOk = true;
+    refCode = json.reference || '';
+    if (json.registeredByAgent?.name) {
+      agentLabel = `${json.registeredByAgent.name} [${json.registeredByAgent.code || agentCode}]`;
     }
-  } catch (e) {
-    console.error('Partner submission error:', e);
   }
 
   if (submitBtn) {
@@ -1512,8 +1541,6 @@ async function handlePartnerSubmit(event) {
   window.open(`https://wa.me/233204473577?text=${text}`, '_blank');
 }
 window.handlePartnerSubmit = handlePartnerSubmit;
-
-var handleTraderRegisterSubmit = handleTraderRegister;
 
 
 /* ==========================================================================
@@ -1905,34 +1932,21 @@ window.handleTraderRegisterSubmit = async function(event) {
   let agentLabel = agentCode ? `Agent Code: ${agentCode}` : 'Self-Registered (General Operations Desk)';
   let savedOk = false;
 
-  try {
-    const res = await fetch('/api/submissions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      keepalive: true,
-      body: JSON.stringify({
-        type: 'vendor',
-        data: {
-          name,
-          trader_name: name,
-          market,
-          stall_number: stall,
-          product_category: product,
-          phone,
-          agentCode
-        }
-      })
-    });
-    const json = await res.json();
-    if (res.ok && json && json.ok) {
-      savedOk = true;
-      refCode = json.reference || '';
-      if (json.registeredByAgent?.name) {
-        agentLabel = `${json.registeredByAgent.name} [${json.registeredByAgent.code || agentCode}]`;
-      }
+  const json = await persistPublicSubmissionWithRetry('vendor', {
+    name,
+    trader_name: name,
+    market,
+    stall_number: stall,
+    product_category: product,
+    phone,
+    agentCode
+  });
+  if (json && json.ok) {
+    savedOk = true;
+    refCode = json.reference || '';
+    if (json.registeredByAgent?.name) {
+      agentLabel = `${json.registeredByAgent.name} [${json.registeredByAgent.code || agentCode}]`;
     }
-  } catch (e) {
-    console.error('Vendor signup error:', e);
   }
 
   if (submitBtn) {

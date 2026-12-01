@@ -58,8 +58,10 @@ const VALID_STATUSES = ['new', 'in-review', 'approved', 'closed'];
 const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
 const ORDERS_BACKUP_FILE = path.join(DATA_DIR, 'orders.backup.json');
 const ORDERS_JOURNAL_FILE = path.join(DATA_DIR, 'orders.ndjson');
+const SUBMISSIONS_JOURNAL_FILE = path.join(DATA_DIR, 'submissions.ndjson');
 const AGENTS_FILE = path.join(DATA_DIR, 'agents.json');
-const VENDORS_FILE = path.join(PUBLIC_DIR, 'assets', 'data', 'market_vendors.json');
+const VENDORS_SEED_FILE = path.join(PUBLIC_DIR, 'assets', 'data', 'market_vendors.json');
+const VENDORS_FILE = path.join(DATA_DIR, 'vendors_store.json');
 const GALLERY_FILE = path.join(PUBLIC_DIR, 'assets', 'data', 'gallery.json');
 const CONTENT_FILE = path.join(DATA_DIR, 'site_content.json');
 const UPLOADS_DIR = path.join(PUBLIC_DIR, 'assets', 'images', 'uploads');
@@ -127,19 +129,77 @@ function forwardOrderWebhook(orderRecord) {
   }
 }
 
-function loadStore() {
+function appendSubmissionJournalSync(entry) {
   try {
-    if (fs.existsSync(DATA_FILE)) {
-      submissions = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-      if (!Array.isArray(submissions)) submissions = [];
-    } else {
-      submissions = [];
-      persistSync();
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    const fd = fs.openSync(SUBMISSIONS_JOURNAL_FILE, 'a');
+    try {
+      fs.writeSync(fd, JSON.stringify(entry) + '\n', null, 'utf8');
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
     }
   } catch (err) {
-    console.error('Failed to load submissions store, starting fresh:', err.message);
-    submissions = [];
+    console.error('Failed to append submission journal:', err.message);
   }
+}
+
+function loadStore() {
+  submissions = [];
+  let loadedPrimary = false;
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+      if (Array.isArray(parsed)) {
+        submissions = parsed;
+        loadedPrimary = true;
+      }
+    }
+  } catch (err) {
+    console.error('Primary submissions.json unreadable, checking backup:', err.message);
+  }
+  if (!loadedPrimary && fs.existsSync(DATA_FILE + '.bak')) {
+    try {
+      const bak = JSON.parse(fs.readFileSync(DATA_FILE + '.bak', 'utf8'));
+      if (Array.isArray(bak)) submissions = bak;
+    } catch (e) {}
+  }
+  // Replay append-only journal so no vendor/partner signup is ever lost
+  let replayed = 0;
+  if (fs.existsSync(SUBMISSIONS_JOURNAL_FILE)) {
+    try {
+      const lines = fs.readFileSync(SUBMISSIONS_JOURNAL_FILE, 'utf8').split(/\r?\n/).filter(Boolean);
+      const byId = new Map(submissions.map(s => [s.id, s]));
+      for (const line of lines) {
+        try {
+          const ev = JSON.parse(line);
+          if (ev && ev.op === 'create' && ev.record && ev.record.id && !byId.has(ev.record.id)) {
+            byId.set(ev.record.id, ev.record);
+            submissions.push(ev.record);
+            replayed++;
+          } else if (ev && ev.op === 'update' && ev.record && ev.record.id) {
+            const idx = submissions.findIndex(s => s.id === ev.record.id);
+            if (idx >= 0) {
+              submissions[idx] = { ...submissions[idx], ...ev.record };
+              byId.set(ev.record.id, submissions[idx]);
+              replayed++;
+            } else {
+              byId.set(ev.record.id, ev.record);
+              submissions.push(ev.record);
+              replayed++;
+            }
+          } else if (ev && ev.op === 'delete' && ev.id && byId.has(ev.id)) {
+            byId.delete(ev.id);
+            submissions = submissions.filter(s => s.id !== ev.id);
+          }
+        } catch (e) {}
+      }
+    } catch (e) {}
+  }
+  if (!fs.existsSync(DATA_FILE) || replayed > 0) {
+    try { persistSync(); } catch (e) {}
+  }
+  console.log(`Loaded ${submissions.length} submissions into server memory${replayed ? ` (replayed ${replayed})` : ''}.`);
 }
 
 function loadOrdersStore() {
@@ -217,6 +277,19 @@ function loadAgentsStore() {
           if (!a.code || !a.pin) changed = true;
           return { ...a, code, pin: a.pin || '1234', role: a.role || 'Field & Pickup Agent' };
         });
+        if (!agents.some(a => String(a.role || '').toLowerCase().includes('packaging'))) {
+          agents.push({
+            id: 'pkg-hub-01',
+            code: 'PKG-HUB01',
+            name: 'Makola Packaging & Branding Desk',
+            phone: '0200001111',
+            pin: '1234',
+            market: 'Makola Central Packaging Store',
+            role: 'Packaging Store Staff',
+            active: true
+          });
+          changed = true;
+        }
         if (changed) { try { persistAgentsSync(); } catch (e) {} }
         return;
       }
@@ -227,20 +300,37 @@ function loadAgentsStore() {
   agents = [
     { id: 'agt-makola-01', code: 'AGT-MAK01', name: 'Abena Osei (Makola Field Officer)', phone: '0204473577', pin: '1234', market: 'Makola Market', role: 'Field & Pickup Agent', active: true },
     { id: 'agt-kejetia-01', code: 'AGT-KEJ01', name: 'Kwame Boateng (Kejetia Field Officer)', phone: '0547652091', pin: '1234', market: 'Kejetia Market', role: 'Field & Pickup Agent', active: true },
-    { id: 'agt-kaneshie-01', code: 'AGT-KAN01', name: 'Esi Mensah (Kaneshie Field Officer)', phone: '0244001122', pin: '1234', market: 'Kaneshie Market', role: 'Field & Pickup Agent', active: true }
+    { id: 'agt-kaneshie-01', code: 'AGT-KAN01', name: 'Esi Mensah (Kaneshie Field Officer)', phone: '0244001122', pin: '1234', market: 'Kaneshie Market', role: 'Field & Pickup Agent', active: true },
+    { id: 'pkg-hub-01', code: 'PKG-HUB01', name: 'Makola Packaging & Branding Desk', phone: '0200001111', pin: '1234', market: 'Makola Central Packaging Store', role: 'Packaging Store Staff', active: true }
   ];
   try { persistAgentsSync(); } catch (e) {}
 }
 
 function loadVendorsStore() {
   try {
-    if (fs.existsSync(VENDORS_FILE)) {
-      vendors = JSON.parse(fs.readFileSync(VENDORS_FILE, 'utf8'));
-      if (!Array.isArray(vendors)) vendors = [];
-      console.log(`Loaded ${vendors.length} vendors into server memory.`);
-    } else {
-      vendors = [];
+    let seed = [];
+    if (fs.existsSync(VENDORS_SEED_FILE)) {
+      const parsedSeed = JSON.parse(fs.readFileSync(VENDORS_SEED_FILE, 'utf8'));
+      if (Array.isArray(parsedSeed)) seed = parsedSeed;
     }
+    if (fs.existsSync(VENDORS_FILE)) {
+      const persisted = JSON.parse(fs.readFileSync(VENDORS_FILE, 'utf8'));
+      if (Array.isArray(persisted) && persisted.length) {
+        vendors = persisted;
+        // Merge any new seed items that didn't exist before
+        const existingIds = new Set(vendors.map(v => v.id));
+        for (const s of seed) {
+          if (!existingIds.has(s.id)) vendors.push(s);
+        }
+        console.log(`Loaded ${vendors.length} vendors from persistent data store (${VENDORS_FILE}).`);
+        return;
+      }
+    }
+    vendors = seed;
+    if (vendors.length) {
+      try { persistVendorsSync(); } catch (e) {}
+    }
+    console.log(`Loaded ${vendors.length} seed vendors into server memory.`);
   } catch (err) {
     console.error('Failed to load vendors store:', err.message);
     vendors = [];
@@ -331,11 +421,7 @@ function persistAgentsSync() {
 }
 
 function persistVendorsSync() {
-  const dir = path.dirname(VENDORS_FILE);
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  const tmp = VENDORS_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(vendors, null, 2), 'utf8');
-  fs.renameSync(tmp, VENDORS_FILE);
+  writeFileDurableSync(VENDORS_FILE, JSON.stringify(vendors, null, 2), VENDORS_FILE + '.bak');
 }
 
 function persistGallerySync() {
@@ -657,7 +743,12 @@ async function handleApi(req, res, pathname) {
       sendJson(res, 400, { ok: false, error: 'Invalid submission type' });
       return;
     }
-    const data = body.data && typeof body.data === 'object' ? body.data : {};
+    let data = body.data && typeof body.data === 'object' ? { ...body.data } : {};
+    if (Object.keys(data).length === 0) {
+      for (const [k, v] of Object.entries(body || {})) {
+        if (k !== 'type' && k !== 'data') data[k] = v;
+      }
+    }
 
     // Resolve Field Agent by Agent Code (preferred), Agent ID, or Agent Name/Phone
     let linkedAgent = null;
@@ -714,6 +805,7 @@ async function handleApi(req, res, pathname) {
       createdAt: new Date().toISOString()
     };
     submissions.push(record);
+    appendSubmissionJournalSync({ op: 'create', ts: record.createdAt, record });
     await persist();
     sendJson(res, 201, { ok: true, id: record.id, reference: record.reference, registeredByAgent: linkedAgent });
     return;
@@ -802,6 +894,7 @@ async function handleApi(req, res, pathname) {
     vendors.unshift(newVendor);
     sub.status = 'approved';
     sub.publishedVendorId = newVendor.id;
+    appendSubmissionJournalSync({ op: 'update', ts: new Date().toISOString(), record: sub });
     await persistVendors();
     await persist();
 
@@ -1482,6 +1575,121 @@ async function handleApi(req, res, pathname) {
       ok: true,
       agent: { id: agent.id, code: agent.code || '', name: agent.name, phone: agent.phone, market: agent.market, role: agent.role || 'Field & Pickup Agent' }
     });
+    return;
+  }
+
+  // ==========================================
+  // BRANDING & PACKAGING STORE STAFF API
+  // ==========================================
+  if (method === 'POST' && pathname === '/api/packaging/login') {
+    const body = await readBody(req);
+    const rawIdentifier = String(body.phone || body.identifier || '').trim();
+    const inputPhone = normalizePhoneDigits(rawIdentifier);
+    const inputCode = rawIdentifier.toUpperCase();
+    const inputPin = String(body.pin || '').trim();
+    if (!rawIdentifier || !inputPin) {
+      sendJson(res, 400, { ok: false, error: 'Enter your Packaging Store Staff Phone/Code and PIN.' });
+      return;
+    }
+    const staff = agents.find(a =>
+      a.active !== false &&
+      String(a.role || '').toLowerCase().includes('packaging') &&
+      (normalizePhoneDigits(a.phone) === inputPhone || String(a.code || '').toUpperCase() === inputCode) &&
+      String(a.pin || '1234').trim() === inputPin
+    );
+    if (!staff) {
+      sendJson(res, 401, { ok: false, error: 'Invalid Packaging Store credentials. Default desk: PKG-HUB01 / PIN 1234.' });
+      return;
+    }
+    const token = issueAgentToken(staff.id);
+    sendJson(res, 200, {
+      ok: true,
+      token,
+      staff: { id: staff.id, code: staff.code || '', name: staff.name, phone: staff.phone, market: staff.market, role: staff.role }
+    });
+    return;
+  }
+
+  if (method === 'GET' && pathname === '/api/packaging/orders') {
+    const staff = requireAgent(req, res);
+    if (!staff) return;
+    if (!String(staff.role || '').toLowerCase().includes('packaging')) {
+      sendJson(res, 403, { ok: false, error: 'Packaging Store Staff role required.' });
+      return;
+    }
+    const list = orders.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const stats = {
+      incomingFromAgents: list.filter(o => ['runner-assigned', 'picked-at-stall'].includes(o.status)).length,
+      readyForPacking: list.filter(o => o.status === 'picked-at-stall').length,
+      packagedReadyForRider: list.filter(o => o.status === 'at-hub-packaged').length,
+      outForDelivery: list.filter(o => o.status === 'out-for-delivery').length,
+      delivered: list.filter(o => o.status === 'delivered').length
+    };
+    sendJson(res, 200, { ok: true, orders: list, stats, staff: { id: staff.id, name: staff.name, code: staff.code, market: staff.market } });
+    return;
+  }
+
+  const pkgActionMatch = pathname.match(/^\/api\/packaging\/orders\/(ord_[a-f0-9]+)\/action$/);
+  if (method === 'POST' && pkgActionMatch) {
+    const staff = requireAgent(req, res);
+    if (!staff) return;
+    if (!String(staff.role || '').toLowerCase().includes('packaging')) {
+      sendJson(res, 403, { ok: false, error: 'Packaging Store Staff role required.' });
+      return;
+    }
+    const body = await readBody(req);
+    const order = orders.find(o => o.id === pkgActionMatch[1]);
+    if (!order) { sendJson(res, 404, { ok: false, error: 'Order not found' }); return; }
+
+    const action = String(body.action || '').trim();
+    const nowIso = new Date().toISOString();
+    const toIntlWa = (ph) => {
+      const d = String(ph || '').replace(/\D/g, '');
+      if (!d) return '';
+      if (d.startsWith('233')) return d;
+      if (d.startsWith('0')) return '233' + d.slice(1);
+      return '233' + d;
+    };
+    const custWa = toIntlWa(order.customer?.phone);
+    let label = '';
+    let detail = '';
+    let whatsappUrl = '';
+
+    if (action === 'at-hub-packaged') {
+      order.status = 'at-hub-packaged';
+      label = 'Received, Inspected & Branded at Packaging Store';
+      detail = `Verified & sealed by ${staff.name} (${staff.market || 'Packaging Store'})`;
+      const msg = `Hello ${order.customer?.name || 'Customer'}! Your Ghana Local Markets order *${order.reference}* has arrived at our *Branding & Packaging Store*, been inspected, and is now sealed for dispatch!`;
+      whatsappUrl = custWa ? `https://wa.me/${custWa}?text=${encodeURIComponent(msg)}` : '';
+    } else if (action === 'out-for-delivery') {
+      const riderName = String(body.riderName || order.rider?.name || 'Hub Dispatch Rider').trim();
+      const riderPhone = String(body.riderPhone || order.rider?.phone || '0547652091').trim();
+      order.status = 'out-for-delivery';
+      order.rider = { name: riderName, phone: riderPhone, dispatchedAt: nowIso, deliveredAt: null };
+      label = 'Handed Over to Delivery Rider';
+      detail = `Dispatched from Packaging Store by ${staff.name} to Rider ${riderName} (${riderPhone})`;
+      const msg = `Hello ${order.customer?.name || 'Customer'}! Your order *${order.reference}* is now *OUT FOR DELIVERY* 🚚\n• Rider: ${riderName} (${riderPhone})\n• Drop-off: ${order.customer?.city || ''} — ${order.customer?.address || ''}\n• Total: GH₵ ${Number(order.totalAmount || 0).toFixed(2)}`;
+      whatsappUrl = custWa ? `https://wa.me/${custWa}?text=${encodeURIComponent(msg)}` : '';
+    } else if (action === 'delivered') {
+      order.status = 'delivered';
+      if (order.rider) order.rider.deliveredAt = nowIso;
+      label = 'Confirmed Delivered to Customer';
+      detail = `Closed by ${staff.name}`;
+      const msg = `Thank you for shopping with *Ghana Local Markets*! 🎉 Your order *${order.reference}* is confirmed *DELIVERED*.`;
+      whatsappUrl = custWa ? `https://wa.me/${custWa}?text=${encodeURIComponent(msg)}` : '';
+    } else {
+      sendJson(res, 400, { ok: false, error: 'Unsupported packaging store action' });
+      return;
+    }
+
+    if (!Array.isArray(order.workflowLog)) order.workflowLog = [];
+    order.workflowLog.push({ stage: order.status, label, detail, at: nowIso });
+    order.updatedAt = nowIso;
+    appendOrderJournalSync({ op: 'update', ts: nowIso, order });
+    await persistOrders();
+    forwardOrderWebhook(order);
+
+    sendJson(res, 200, { ok: true, order, label, whatsappUrl });
     return;
   }
 
