@@ -441,14 +441,26 @@ function handleLeadSubmit(e) {
   }
 
   const data = collectFields(form);
-  const btn = document.getElementById('leadSubmitBtn');
-  if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+  const agentCodeEl = document.getElementById('leadAgentCode');
+  const agentCode = (agentCodeEl?.value || '').trim().toUpperCase();
+  if (agentCode) data.agentCode = agentCode;
 
-  submitToServer('lead', data).then((ref) => {
-    if (btn) { btn.disabled = false; btn.textContent = 'Send My Details'; }
-    if (ref) {
+  const btn = document.getElementById('leadSubmitBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving to Portal…'; }
+
+  persistPublicSubmissionWithRetry('lead', data).then((json) => {
+    if (btn) { btn.disabled = false; btn.textContent = 'Step 1: Submit Details to Portal →'; }
+    if (json && json.ok && json.reference) {
       const refEl = document.getElementById('leadRef');
-      if (refEl) refEl.textContent = ref;
+      if (refEl) refEl.textContent = json.reference;
+      const waBtn = document.getElementById('leadWaShareBtn');
+      if (waBtn) {
+        const agentTxt = json.registeredByAgent?.name
+          ? `${json.registeredByAgent.name} [${json.registeredByAgent.code || agentCode}]`
+          : (agentCode ? `Code: ${agentCode}` : 'Direct Inquiry');
+        const msg = `Hello Odwadini Mpuntuo Team!\n\n*Portal Ref:* ${json.reference}\n*Name:* ${[data.firstName, data.lastName].filter(Boolean).join(' ') || data.name || ''}\n*Phone:* ${data.phone || ''}\n*Interest:* ${data.imInterestedIn || ''}\n*Agent Code:* ${agentTxt}\n\nI just submitted my details on the portal.`;
+        waBtn.href = `https://wa.me/233204473577?text=${encodeURIComponent(msg)}`;
+      }
       form.style.display = 'none';
       const success = document.getElementById('leadSuccess');
       if (success) {
@@ -456,7 +468,7 @@ function handleLeadSubmit(e) {
         success.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     } else {
-      showToast('Could not reach the server. Please check your connection and try again.', '', 5500);
+      showToast('Could not reach the portal server. Please check your connection and tap Submit again.', '', 6000);
     }
   });
 }
@@ -1548,15 +1560,30 @@ window.verifyPublicAgentCode = function(rawVal, statusElId) {
 };
 
 /**
- * Handle Support Organization Partner submission (logs to middleware + Agent Code + WhatsApp)
+ * Handle Support Organization Partner submission (2-Step: Submit First -> Share on WhatsApp)
  */
+window.resetPartnerRegisterModal = function() {
+  const wrap = document.getElementById('partnerRegisterFormWrap');
+  const succ = document.getElementById('partnerRegisterSuccess');
+  const errEl = document.getElementById('partnerRegisterError');
+  const form = document.getElementById('partnerRegisterForm');
+  const st = document.getElementById('partnerAgentCodeStatus');
+  if (wrap) wrap.style.display = 'block';
+  if (succ) succ.style.display = 'none';
+  if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+  if (form) form.reset();
+  if (st) { st.style.color = 'var(--color-ink-muted)'; st.textContent = 'Optional — leave blank for direct partnership inquiry.'; }
+};
+
 async function handlePartnerSubmit(event) {
   event.preventDefault();
   const form = event.target;
   const submitBtn = document.getElementById('partnerRegisterSubmitBtn');
+  const errEl = document.getElementById('partnerRegisterError');
+  if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
   if (submitBtn) {
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Saving Partnership Request...';
+    submitBtn.textContent = 'Saving to Operations Portal...';
   }
 
   const org = (form.querySelector('[name="org_name"]')?.value || 'Partner').trim();
@@ -1565,10 +1592,6 @@ async function handlePartnerSubmit(event) {
   const phone = (form.querySelector('[name="phone"]')?.value || '').trim();
   const supportType = form.querySelector('[name="support_type"]')?.value || 'Trader Support';
   const agentCode = (form.querySelector('[name="agent_code"]')?.value || '').trim().toUpperCase();
-
-  let refCode = '';
-  let agentLabel = agentCode ? `Code: ${agentCode}` : 'Direct Inquiry (General Desk)';
-  let savedOk = false;
 
   const json = await persistPublicSubmissionWithRetry('partner', {
     organization: org,
@@ -1579,43 +1602,54 @@ async function handlePartnerSubmit(event) {
     support_type: supportType,
     agentCode
   });
-  if (json && json.ok) {
-    savedOk = true;
-    refCode = json.reference || '';
-    if (json.registeredByAgent?.name) {
-      agentLabel = `${json.registeredByAgent.name} [${json.registeredByAgent.code || agentCode}]`;
-    }
-  }
 
   if (submitBtn) {
     submitBtn.disabled = false;
-    submitBtn.textContent = 'Submit Partnership Request';
+    submitBtn.textContent = 'Step 1: Submit Partnership to Portal →';
   }
 
-  closeModal('modal-partner');
-  form.reset();
-  const st = document.getElementById('partnerAgentCodeStatus');
-  if (st) { st.style.color = 'var(--color-ink-muted)'; st.textContent = 'Optional — leave blank for direct partnership inquiry.'; }
+  if (!json || !json.ok) {
+    if (errEl) {
+      errEl.textContent = 'Could not connect to the Operations Portal right now. Please check your internet connection and tap Submit again.';
+      errEl.style.display = 'block';
+    }
+    return;
+  }
 
-  showToast(
-    savedOk
-      ? `✓ Partnership request saved in Operations Hub (${refCode})!`
-      : 'Opening WhatsApp — please send the message so our team receives your request.',
-    savedOk ? 'gold' : 'default',
-    7000
-  );
+  const refCode = json.reference || '';
+  const agentLabel = json.registeredByAgent?.name
+    ? `${json.registeredByAgent.name} [${json.registeredByAgent.code || agentCode}]`
+    : (agentCode ? `Code Recorded: ${agentCode} (Pending Agent Link)` : 'Direct Inquiry (General Desk)');
 
   const text = encodeURIComponent(
     `Hello Odwadini Mpuntuo / Ghana Local Markets,\n\n` +
-    `We represent *${org}* and would like to partner to support Ghana's local traders.\n` +
-    (refCode ? `*Middleware Ref:* ${refCode}\n` : '') +
+    `We just submitted our partnership request on the Operations Portal!\n` +
+    `*Portal Ref:* ${refCode}\n` +
+    `*Organization:* ${org}\n` +
     `*Contact Person:* ${contact}\n` +
     `*Phone:* ${phone}\n` +
     `*Email:* ${email}\n` +
     `*Support Area:* ${supportType}\n` +
-    `*Agent Code / Liaison:* ${agentLabel}\n\nLet's schedule an alignment discussion.`
+    `*Assigned Agent:* ${agentLabel}\n\nLet's schedule an alignment discussion.`
   );
-  window.open(`https://wa.me/233204473577?text=${text}`, '_blank');
+
+  const refEl = document.getElementById('partnerSuccessRef');
+  const agEl = document.getElementById('partnerSuccessAgent');
+  const sumEl = document.getElementById('partnerSuccessSummary');
+  const waBtn = document.getElementById('partnerSuccessWaBtn');
+  if (refEl) refEl.textContent = refCode;
+  if (agEl) agEl.textContent = agentLabel;
+  if (sumEl) sumEl.textContent = `${org} • ${contact} (${phone}) • ${supportType}`;
+  if (waBtn) waBtn.href = `https://wa.me/233204473577?text=${text}`;
+
+  const wrap = document.getElementById('partnerRegisterFormWrap');
+  const succ = document.getElementById('partnerRegisterSuccess');
+  if (wrap) wrap.style.display = 'none';
+  if (succ) succ.style.display = 'block';
+
+  if (typeof showToast === 'function') {
+    showToast(`✓ Partnership saved in Operations Portal (${refCode})! Tap Share on WhatsApp below.`, 'gold', 7000);
+  }
 }
 window.handlePartnerSubmit = handlePartnerSubmit;
 
@@ -1887,42 +1921,93 @@ function openExhibitionBooking(exhibitionTitle) {
 }
 
 /**
- * Handle Exhibition Booking submission
+ * Handle Exhibition Booking submission (2-Step: Submit First -> Share on WhatsApp)
  */
+window.resetExhibitionRegisterModal = function() {
+  const wrap = document.getElementById('exhibitionRegisterFormWrap');
+  const succ = document.getElementById('exhibitionRegisterSuccess');
+  const errEl = document.getElementById('exhibitionRegisterError');
+  const form = document.getElementById('exhibitionRegisterForm');
+  const st = document.getElementById('exhibitionAgentCodeStatus');
+  if (wrap) wrap.style.display = 'block';
+  if (succ) succ.style.display = 'none';
+  if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+  if (form) form.reset();
+  if (st) { st.style.color = 'var(--color-ink-muted)'; st.textContent = 'Optional — leave blank for direct exhibition booking.'; }
+};
+
 async function handleExhibitionBooking(event) {
   event.preventDefault();
   const form = event.target;
+  const submitBtn = document.getElementById('exhibitionRegisterSubmitBtn');
+  const errEl = document.getElementById('exhibitionRegisterError');
+  if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Saving Reservation to Portal...';
+  }
+
   const exh = form.querySelector('[name="exhibition_title"]')?.value || 'Exhibition 2026';
   const biz = (form.querySelector('[name="business_name"]')?.value || 'Market Business').trim();
   const contact = (form.querySelector('[name="contact_person"]')?.value || '').trim();
   const phone = (form.querySelector('[name="phone"]')?.value || '').trim();
   const prods = (form.querySelector('[name="products_to_exhibit"]')?.value || '').trim();
+  const agentCode = (form.querySelector('[name="agent_code"]')?.value || '').trim().toUpperCase();
 
-  let refCode = '';
   const json = await persistPublicSubmissionWithRetry('exhibition', {
     name: contact || biz,
     business_name: biz,
     exhibition_title: exh,
     phone,
-    products_to_exhibit: prods
+    products_to_exhibit: prods,
+    agentCode
   });
-  if (json && json.ok) refCode = json.reference || '';
 
-  closeModal('modal-book-exhibition');
-  form.reset();
-  showToast(`✓ Exhibition booth reservation saved${refCode ? ` (${refCode})` : ''}!`, 'gold');
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Step 1: Submit Booth Reservation →';
+  }
+
+  if (!json || !json.ok) {
+    if (errEl) {
+      errEl.textContent = 'Could not reach the Operations Portal. Please check your connection and tap Submit again.';
+      errEl.style.display = 'block';
+    }
+    return;
+  }
+
+  const refCode = json.reference || '';
+  const agentLabel = json.registeredByAgent?.name
+    ? `${json.registeredByAgent.name} [${json.registeredByAgent.code || agentCode}]`
+    : (agentCode ? `Code Recorded: ${agentCode}` : 'Direct Booking (General Desk)');
 
   const text = encodeURIComponent(
     `Hello ODWADINI Mpuntuo Team,\n\n` +
-    `I would like to reserve an exhibition booth for:\n` +
-    (refCode ? `*Ref:* ${refCode}\n` : '') +
+    `I just submitted an exhibition booth reservation on the portal!\n` +
+    `*Portal Ref:* ${refCode}\n` +
     `*Event:* ${exh}\n` +
     `*Business Name:* ${biz}\n` +
     `*Contact Person:* ${contact}\n` +
     `*Phone:* ${phone}\n` +
-    `*Products to Exhibit:* ${prods}\n\nPlease send me the booth confirmation details.`
+    `*Products to Exhibit:* ${prods}\n` +
+    `*Assigned Agent:* ${agentLabel}\n\nPlease send me the booth confirmation details.`
   );
-  window.open(`https://wa.me/233204473577?text=${text}`, '_blank');
+
+  const refEl = document.getElementById('exhibitionSuccessRef');
+  const agEl = document.getElementById('exhibitionSuccessAgent');
+  const waBtn = document.getElementById('exhibitionSuccessWaBtn');
+  if (refEl) refEl.textContent = refCode;
+  if (agEl) agEl.textContent = agentLabel;
+  if (waBtn) waBtn.href = `https://wa.me/233204473577?text=${text}`;
+
+  const wrap = document.getElementById('exhibitionRegisterFormWrap');
+  const succ = document.getElementById('exhibitionRegisterSuccess');
+  if (wrap) wrap.style.display = 'none';
+  if (succ) succ.style.display = 'block';
+
+  if (typeof showToast === 'function') {
+    showToast(`✓ Booth reservation saved in Portal (${refCode})! Tap Share on WhatsApp below.`, 'gold', 7000);
+  }
 }
 
 
@@ -1932,6 +2017,13 @@ async function handleExhibitionBooking(event) {
    ========================================================================== */
 window.openModal = function(modalId) {
   try {
+    if (modalId === 'modal-register' && typeof window.resetTraderRegisterModal === 'function') {
+      window.resetTraderRegisterModal();
+    } else if (modalId === 'modal-partner' && typeof window.resetPartnerRegisterModal === 'function') {
+      window.resetPartnerRegisterModal();
+    } else if (modalId === 'modal-book-exhibition' && typeof window.resetExhibitionRegisterModal === 'function') {
+      window.resetExhibitionRegisterModal();
+    }
     const modal = document.getElementById(modalId);
     if (modal) {
       modal.classList.add('open');
@@ -1983,15 +2075,30 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof loadPublicFieldAgents === 'function') loadPublicFieldAgents();
 });
 
+window.resetTraderRegisterModal = function() {
+  const wrap = document.getElementById('traderRegisterFormWrap');
+  const succ = document.getElementById('traderRegisterSuccess');
+  const errEl = document.getElementById('traderRegisterError');
+  const form = document.getElementById('traderRegisterForm');
+  const st = document.getElementById('vendorAgentCodeStatus');
+  if (wrap) wrap.style.display = 'block';
+  if (succ) succ.style.display = 'none';
+  if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+  if (form) form.reset();
+  if (st) { st.style.color = 'var(--color-ink-muted)'; st.textContent = 'Leave blank if registering directly (routed to General Desk).'; }
+};
+
 window.handleTraderRegisterSubmit = async function(event) {
   if (event) event.preventDefault();
   const form = event ? event.target : null;
   if (!form) return;
 
   const submitBtn = document.getElementById('traderRegisterSubmitBtn');
+  const errEl = document.getElementById('traderRegisterError');
+  if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
   if (submitBtn) {
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Saving Stall Registration...';
+    submitBtn.textContent = 'Saving Stall to Operations Portal...';
   }
 
   const name = (form.querySelector('[name="trader_name"]')?.value || 'Ghanaian Trader').trim();
@@ -2000,10 +2107,6 @@ window.handleTraderRegisterSubmit = async function(event) {
   const product = (form.querySelector('[name="product_category"]')?.value || 'Local Goods').trim();
   const phone = (form.querySelector('[name="phone"]')?.value || '').trim();
   const agentCode = (form.querySelector('[name="agent_code"]')?.value || '').trim().toUpperCase();
-
-  let refCode = '';
-  let agentLabel = agentCode ? `Agent Code: ${agentCode}` : 'Self-Registered (General Operations Desk)';
-  let savedOk = false;
 
   const json = await persistPublicSubmissionWithRetry('vendor', {
     name,
@@ -2014,44 +2117,52 @@ window.handleTraderRegisterSubmit = async function(event) {
     phone,
     agentCode
   });
-  if (json && json.ok) {
-    savedOk = true;
-    refCode = json.reference || '';
-    if (json.registeredByAgent?.name) {
-      agentLabel = `${json.registeredByAgent.name} [${json.registeredByAgent.code || agentCode}]`;
-    }
-  }
 
   if (submitBtn) {
     submitBtn.disabled = false;
-    submitBtn.textContent = 'Complete Free Registration';
+    submitBtn.textContent = 'Step 1: Submit Registration to Portal →';
   }
 
-  closeModal('modal-register');
-  form.reset();
-  const st = document.getElementById('vendorAgentCodeStatus');
-  if (st) { st.style.color = 'var(--color-ink-muted)'; st.textContent = 'Leave blank if registering directly (routed to General Desk).'; }
+  if (!json || !json.ok) {
+    if (errEl) {
+      errEl.textContent = 'Could not reach the Operations Portal right now. Please check your connection and tap Submit again.';
+      errEl.style.display = 'block';
+    }
+    return;
+  }
+
+  const refCode = json.reference || '';
+  const agentLabel = json.registeredByAgent?.name
+    ? `${json.registeredByAgent.name} [${json.registeredByAgent.code || agentCode}]`
+    : (agentCode ? `Code Recorded: ${agentCode} (Pending Agent Link)` : 'Self-Registered (General Operations Desk)');
 
   const text = encodeURIComponent(
-    `Hello Ghana Local Markets team, I want to register my stall as a verified trader!\n\n` +
-    (refCode ? `• Registration Ref: ${refCode}\n` : '') +
-    `• Trader Name: ${name}\n` +
+    `Hello Ghana Local Markets team, I just submitted my stall registration on the portal!\n\n` +
+    `• Portal Ref: ${refCode}\n` +
+    `• Trader / Store Name: ${name}\n` +
     `• Market: ${market}\n` +
     `• Stall Number: ${stall}\n` +
     `• Products: ${product}\n` +
     `• Phone: ${phone}\n` +
-    `• Agent Code / Attribution: ${agentLabel}\n\nPlease arrange our stall verification visit.`
+    `• Assigned Agent: ${agentLabel}\n\nPlease arrange our stall verification visit.`
   );
 
-  window.open(`https://wa.me/233204473577?text=${text}`, '_blank');
+  const refEl = document.getElementById('traderSuccessRef');
+  const agEl = document.getElementById('traderSuccessAgent');
+  const sumEl = document.getElementById('traderSuccessSummary');
+  const waBtn = document.getElementById('traderSuccessWaBtn');
+  if (refEl) refEl.textContent = refCode;
+  if (agEl) agEl.textContent = agentLabel;
+  if (sumEl) sumEl.textContent = `${name} • ${market} (${stall}) • ${product}`;
+  if (waBtn) waBtn.href = `https://wa.me/233204473577?text=${text}`;
+
+  const wrap = document.getElementById('traderRegisterFormWrap');
+  const succ = document.getElementById('traderRegisterSuccess');
+  if (wrap) wrap.style.display = 'none';
+  if (succ) succ.style.display = 'block';
+
   if (typeof showToast === 'function') {
-    showToast(
-      savedOk
-        ? `✓ Stall registered & saved in Operations Hub (${refCode})!`
-        : `Thank you, ${name}! Please send the WhatsApp message to complete registration.`,
-      'green',
-      7000
-    );
+    showToast(`✓ Stall saved in Operations Portal (${refCode})! Tap Share on WhatsApp below.`, 'green', 7000);
   }
 };
 

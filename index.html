@@ -4488,7 +4488,7 @@
     </div>
   </footer>
 
-  <!-- Modal 1: Free Trader Registration -->
+  <!-- Modal 1: Free Trader Registration (2-Step: Submit First -> Share on WhatsApp) -->
   <div class="modal-backdrop" id="modal-register">
     <div class="modal-dialog">
       <div class="modal-header">
@@ -4496,65 +4496,89 @@
         <button class="modal-close-btn" onclick="closeModal('modal-register')">&times;</button>
       </div>
       <div class="modal-body">
-        <p style="font-size:0.88rem; color:var(--color-ink-secondary); margin-bottom:1.25rem;">
-          Join over 1,000 verified Ghanaian traders. Free registration for the first 500 traders nationwide!
-        </p>
-        <form onsubmit="handleTraderRegisterSubmit(event)">
-          <div style="display:flex; flex-direction:column; gap:0.85rem;">
-            <div>
-              <label style="font-size:0.82rem; font-weight:700;">Full Trader Name *</label>
-              <input type="text" name="trader_name" required placeholder="e.g. Ama Serwaa"
-                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-            </div>
-            <div>
-              <label style="font-size:0.82rem; font-weight:700;">Your Market *</label>
-              <select name="market" required
-                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-                <option value="Makola">Makola Market (Accra)</option>
-                <option value="Kejetia">Kejetia Market (Kumasi)</option>
-                <option value="Kaneshie">Kaneshie Market (Accra)</option>
-                <option value="Takoradi">Takoradi Market Circle</option>
-                <option value="Tamale">Tamale Central Market</option>
-                <option value="Agbogbloshie">Agbogbloshie Market</option>
-                <option value="Techiman">Techiman Market</option>
-                <option value="Kotokuraba">Kotokuraba Market</option>
-                <option value="24 Hour Market">⏰ 24 Hour Market (Available Anytime)</option>
-              </select>
-            </div>
-            <div>
-              <label style="font-size:0.82rem; font-weight:700;">Stall / Shed Number *</label>
-              <input type="text" name="stall_number" required placeholder="e.g. Stall C45 or Grain Shed Row 3"
-                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-            </div>
-            <div>
-              <label style="font-size:0.82rem; font-weight:700;">Main Products Sold *</label>
-              <input type="text" name="product_category" required
-                placeholder="e.g. White Gari, Palm Oil, Bonwire Kente..."
-                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-            </div>
-            <div>
-              <label style="font-size:0.82rem; font-weight:700;">WhatsApp / Phone Number *</label>
-              <input type="tel" name="phone" required placeholder="e.g. 0204473577"
-                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-            </div>
-            <div style="padding-top:0.55rem; border-top:1px dashed var(--border-hairline);">
-              <label style="font-size:0.82rem; font-weight:700;">Agent Referral Code (Optional)</label>
-              <input type="text" name="agent_code" id="registerVendorAgentCode" placeholder="e.g. AGT-MAK01 (if an agent introduced you)"
-                oninput="verifyPublicAgentCode(this.value, 'vendorAgentCodeStatus')"
-                style="width:100%; padding:0.6rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:4px; text-transform:uppercase; font-weight:700; letter-spacing:0.04em;">
-              <div id="vendorAgentCodeStatus" style="font-size:0.75rem; margin-top:4px; color:var(--color-ink-muted);">
-                Leave blank if registering directly (routed to General Desk).
+        <div id="traderRegisterFormWrap">
+          <p style="font-size:0.88rem; color:var(--color-ink-secondary); margin-bottom:1rem;">
+            <strong>Step 1:</strong> Submit your stall details to our Operations Portal. Once saved, you'll get a confirmation code &amp; a button to share on WhatsApp.
+          </p>
+          <form id="traderRegisterForm" onsubmit="handleTraderRegisterSubmit(event)">
+            <div style="display:flex; flex-direction:column; gap:0.85rem;">
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Full Trader / Store Name *</label>
+                <input type="text" name="trader_name" required placeholder="e.g. Ama Serwaa"
+                  style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
               </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Your Market *</label>
+                <select name="market" required
+                  style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+                  <option value="Makola">Makola Market (Accra)</option>
+                  <option value="Kejetia">Kejetia Market (Kumasi)</option>
+                  <option value="Kaneshie">Kaneshie Market (Accra)</option>
+                  <option value="Takoradi">Takoradi Market Circle</option>
+                  <option value="Tamale">Tamale Central Market</option>
+                  <option value="Agbogbloshie">Agbogbloshie Market</option>
+                  <option value="Techiman">Techiman Market</option>
+                  <option value="Kotokuraba">Kotokuraba Market</option>
+                  <option value="24 Hour Market">⏰ 24 Hour Market (Available Anytime)</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Stall / Shed Number *</label>
+                <input type="text" name="stall_number" required placeholder="e.g. Stall C45 or Grain Shed Row 3"
+                  style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+              </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Main Products Sold *</label>
+                <input type="text" name="product_category" required
+                  placeholder="e.g. White Gari, Palm Oil, Bonwire Kente..."
+                  style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+              </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">WhatsApp / Phone Number *</label>
+                <input type="tel" name="phone" required placeholder="e.g. 0204473577"
+                  style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+              </div>
+              <div style="padding:0.75rem 0.85rem; border-radius:12px; background:rgba(21,102,50,0.06); border:1.5px dashed rgba(21,102,50,0.35);">
+                <label style="font-size:0.82rem; font-weight:800; color:var(--color-green-deep);">👤 Field Agent Code (Optional — Assigns You to Your Agent)</label>
+                <input type="text" name="agent_code" id="registerVendorAgentCode" placeholder="e.g. AGT-101 or 234 (if an agent introduced you)"
+                  oninput="verifyPublicAgentCode(this.value, 'vendorAgentCodeStatus')"
+                  style="width:100%; padding:0.6rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:5px; text-transform:uppercase; font-weight:700; letter-spacing:0.04em; background:#ffffff;">
+                <div id="vendorAgentCodeStatus" style="font-size:0.75rem; margin-top:4px; color:var(--color-ink-muted);">
+                  Leave blank if registering directly (routed to General Desk).
+                </div>
+              </div>
+              <div id="traderRegisterError" style="display:none; padding:0.65rem 0.85rem; border-radius:10px; background:#fef2f2; border:1px solid #fca5a5; color:#b91c1c; font-size:0.82rem; font-weight:700;"></div>
+              <button type="submit" id="traderRegisterSubmitBtn" class="btn btn-primary" style="margin-top:0.35rem; width:100%;">
+                Step 1: Submit Registration to Portal &rarr;
+              </button>
             </div>
-            <button type="submit" id="traderRegisterSubmitBtn" class="btn btn-primary" style="margin-top:0.75rem; width:100%;">Complete Free
-              Registration</button>
+          </form>
+        </div>
+
+        <div id="traderRegisterSuccess" style="display:none; text-align:center; padding:0.5rem 0;">
+          <div style="width:56px; height:56px; border-radius:50%; background:rgba(21,102,50,0.12); color:#156632; display:flex; align-items:center; justify-content:center; font-size:1.7rem; margin:0 auto 0.85rem;">✓</div>
+          <h4 style="margin:0 0 0.4rem; font-size:1.15rem; color:#156632;">Stall Submitted to Operations Portal!</h4>
+          <p style="font-size:0.86rem; color:var(--color-ink-secondary); margin:0 0 1rem;">
+            Your registration is now live in the Admin Portal for review. Tap below to share it with our WhatsApp desk for faster verification.
+          </p>
+          <div style="text-align:left; background:var(--color-surface-subtle, #f8fafc); border:1px solid var(--border-hairline, #e2e8f0); border-radius:12px; padding:0.85rem 1rem; margin-bottom:1.1rem; font-size:0.84rem; line-height:1.55;">
+            <div><strong>Portal Reference:</strong> <span id="traderSuccessRef" style="font-family:monospace; font-weight:800; color:#156632;"></span></div>
+            <div><strong>Assigned Agent:</strong> <span id="traderSuccessAgent" style="font-weight:700;"></span></div>
+            <div id="traderSuccessSummary" style="color:var(--color-ink-secondary); margin-top:4px;"></div>
           </div>
-        </form>
+          <a id="traderSuccessWaBtn" href="#" target="_blank" rel="noopener" data-glm-logged="1"
+            class="btn btn-primary" style="width:100%; display:inline-flex; justify-content:center; align-items:center; gap:0.5rem; background:#25D366; border-color:#25D366; color:#ffffff; font-weight:800; text-decoration:none; margin-bottom:0.6rem;">
+            💬 Step 2: Share Registration on WhatsApp &rarr;
+          </a>
+          <button type="button" class="btn btn-outline" style="width:100%;" onclick="resetTraderRegisterModal()">
+            Register Another Stall
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Modal 2: Support Organization Partner -->
+  <!-- Modal 2: Support Organization Partner (2-Step: Submit First -> Share on WhatsApp) -->
   <div class="modal-backdrop" id="modal-partner">
     <div class="modal-dialog">
       <div class="modal-header">
@@ -4562,61 +4586,84 @@
         <button class="modal-close-btn" onclick="closeModal('modal-partner')">&times;</button>
       </div>
       <div class="modal-body">
-        <p style="font-size:0.88rem; color:var(--color-ink-secondary); margin-bottom:1.25rem;">
-          Connect your funding, healthcare outreach, micro-loans, or training program directly to verified Ghanaian
-          market traders.
-        </p>
-        <form onsubmit="handlePartnerSubmit(event)">
-          <div style="display:flex; flex-direction:column; gap:0.85rem;">
-            <div>
-              <label style="font-size:0.82rem; font-weight:700;">Organization Name *</label>
-              <input type="text" name="org_name" required placeholder="e.g. Access Bank, GIZ, Care Ghana..."
-                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-            </div>
-            <div>
-              <label style="font-size:0.82rem; font-weight:700;">Contact Person *</label>
-              <input type="text" name="contact_name" required placeholder="Full Name & Title"
-                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-            </div>
-            <div>
-              <label style="font-size:0.82rem; font-weight:700;">Official Email *</label>
-              <input type="email" name="email" required placeholder="contact@organization.org"
-                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-            </div>
-            <div>
-              <label style="font-size:0.82rem; font-weight:700;">Phone / WhatsApp Number *</label>
-              <input type="tel" name="phone" required placeholder="e.g. 0244123456"
-                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-            </div>
-            <div>
-              <label style="font-size:0.82rem; font-weight:700;">Support / Partnership Area *</label>
-              <select name="support_type"
-                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-                <option value="Micro-Finance & Susu Loans">Micro-Finance &amp; Susu Loans</option>
-                <option value="Health Screenings & Wellness">Health Screenings &amp; Wellness</option>
-                <option value="Digital Literacy & POS Hardware">Digital Literacy &amp; POS Hardware</option>
-                <option value="Market Infrastructure & Sanitation">Market Infrastructure &amp; Sanitation</option>
-                <option value="Donor / Grant Funding">Donor / Grant Funding</option>
-              </select>
-            </div>
-            <div style="padding-top:0.55rem; border-top:1px dashed var(--border-hairline);">
-              <label style="font-size:0.82rem; font-weight:700;">Agent / Liaison Code (Optional)</label>
-              <input type="text" name="agent_code" id="registerPartnerAgentCode" placeholder="e.g. AGT-MAK01 (if introduced by an agent)"
-                oninput="verifyPublicAgentCode(this.value, 'partnerAgentCodeStatus')"
-                style="width:100%; padding:0.6rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:4px; text-transform:uppercase; font-weight:700; letter-spacing:0.04em;">
-              <div id="partnerAgentCodeStatus" style="font-size:0.75rem; margin-top:4px; color:var(--color-ink-muted);">
-                Optional — leave blank for direct partnership inquiry.
+        <div id="partnerRegisterFormWrap">
+          <p style="font-size:0.88rem; color:var(--color-ink-secondary); margin-bottom:1rem;">
+            <strong>Step 1:</strong> Submit your partnership inquiry to our Operations Portal, then share on WhatsApp to connect directly with our team.
+          </p>
+          <form id="partnerRegisterForm" onsubmit="handlePartnerSubmit(event)">
+            <div style="display:flex; flex-direction:column; gap:0.85rem;">
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Organization Name *</label>
+                <input type="text" name="org_name" required placeholder="e.g. Access Bank, GIZ, Care Ghana..."
+                  style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
               </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Contact Person *</label>
+                <input type="text" name="contact_name" required placeholder="Full Name & Title"
+                  style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+              </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Official Email *</label>
+                <input type="email" name="email" required placeholder="contact@organization.org"
+                  style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+              </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Phone / WhatsApp Number *</label>
+                <input type="tel" name="phone" required placeholder="e.g. 0244123456"
+                  style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+              </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Support / Partnership Area *</label>
+                <select name="support_type"
+                  style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+                  <option value="Micro-Finance & Susu Loans">Micro-Finance &amp; Susu Loans</option>
+                  <option value="Health Screenings & Wellness">Health Screenings &amp; Wellness</option>
+                  <option value="Digital Literacy & POS Hardware">Digital Literacy &amp; POS Hardware</option>
+                  <option value="Market Infrastructure & Sanitation">Market Infrastructure &amp; Sanitation</option>
+                  <option value="Donor / Grant Funding">Donor / Grant Funding</option>
+                </select>
+              </div>
+              <div style="padding:0.75rem 0.85rem; border-radius:12px; background:rgba(217,119,6,0.07); border:1.5px dashed rgba(217,119,6,0.4);">
+                <label style="font-size:0.82rem; font-weight:800; color:#92400e;">👤 Agent / Liaison Code (Optional — Assigns You in Portal)</label>
+                <input type="text" name="agent_code" id="registerPartnerAgentCode" placeholder="e.g. AGT-101 or 234 (if introduced by an agent)"
+                  oninput="verifyPublicAgentCode(this.value, 'partnerAgentCodeStatus')"
+                  style="width:100%; padding:0.6rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:5px; text-transform:uppercase; font-weight:700; letter-spacing:0.04em; background:#ffffff;">
+                <div id="partnerAgentCodeStatus" style="font-size:0.75rem; margin-top:4px; color:var(--color-ink-muted);">
+                  Optional — leave blank for direct partnership inquiry.
+                </div>
+              </div>
+              <div id="partnerRegisterError" style="display:none; padding:0.65rem 0.85rem; border-radius:10px; background:#fef2f2; border:1px solid #fca5a5; color:#b91c1c; font-size:0.82rem; font-weight:700;"></div>
+              <button type="submit" id="partnerRegisterSubmitBtn" class="btn btn-gold" style="margin-top:0.35rem; width:100%;">
+                Step 1: Submit Partnership to Portal &rarr;
+              </button>
             </div>
-            <button type="submit" id="partnerRegisterSubmitBtn" class="btn btn-gold" style="margin-top:0.75rem; width:100%;">Submit Partnership
-              Request</button>
+          </form>
+        </div>
+
+        <div id="partnerRegisterSuccess" style="display:none; text-align:center; padding:0.5rem 0;">
+          <div style="width:56px; height:56px; border-radius:50%; background:rgba(21,102,50,0.12); color:#156632; display:flex; align-items:center; justify-content:center; font-size:1.7rem; margin:0 auto 0.85rem;">✓</div>
+          <h4 style="margin:0 0 0.4rem; font-size:1.15rem; color:#156632;">Partnership Saved in Operations Portal!</h4>
+          <p style="font-size:0.86rem; color:var(--color-ink-secondary); margin:0 0 1rem;">
+            Your request is now logged in the Admin Portal. Tap below to share your reference on WhatsApp.
+          </p>
+          <div style="text-align:left; background:var(--color-surface-subtle, #f8fafc); border:1px solid var(--border-hairline, #e2e8f0); border-radius:12px; padding:0.85rem 1rem; margin-bottom:1.1rem; font-size:0.84rem; line-height:1.55;">
+            <div><strong>Portal Reference:</strong> <span id="partnerSuccessRef" style="font-family:monospace; font-weight:800; color:#156632;"></span></div>
+            <div><strong>Assigned Agent:</strong> <span id="partnerSuccessAgent" style="font-weight:700;"></span></div>
+            <div id="partnerSuccessSummary" style="color:var(--color-ink-secondary); margin-top:4px;"></div>
           </div>
-        </form>
+          <a id="partnerSuccessWaBtn" href="#" target="_blank" rel="noopener" data-glm-logged="1"
+            class="btn btn-primary" style="width:100%; display:inline-flex; justify-content:center; align-items:center; gap:0.5rem; background:#25D366; border-color:#25D366; color:#ffffff; font-weight:800; text-decoration:none; margin-bottom:0.6rem;">
+            💬 Step 2: Share Partnership on WhatsApp &rarr;
+          </a>
+          <button type="button" class="btn btn-outline" style="width:100%;" onclick="resetPartnerRegisterModal()">
+            Submit Another Partnership Request
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Modal 3: Book Exhibition Booth -->
+  <!-- Modal 3: Book Exhibition Booth (2-Step: Submit First -> Share on WhatsApp) -->
   <div class="modal-backdrop" id="modal-book-exhibition">
     <div class="modal-dialog">
       <div class="modal-header">
@@ -4624,54 +4671,83 @@
         <button class="modal-close-btn" onclick="closeModal('modal-book-exhibition')">&times;</button>
       </div>
       <div class="modal-body">
-        <p style="font-size:0.88rem; color:var(--color-ink-secondary); margin-bottom:1.25rem;">
-          Reserve your exhibition stall at our upcoming 2026 Sales Exhibitions across Ghana.
-        </p>
-        <form onsubmit="handleExhibitionBooking(event)">
-          <div style="display:flex; flex-direction:column; gap:0.85rem;">
-            <div>
-              <label style="font-size:0.82rem; font-weight:700;">Select Exhibition *</label>
-              <select id="bookingExhibitionSelect" name="exhibition_title"
-                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-                <option value="ODWADINI Mpuntuo Market Women Wellness & Grand Sales Exhibition 2026">ODWADINI Mpuntuo
-                  Grand Sales Expo 2026 (Accra - May 1-3)</option>
-                <option value="Kejetia Ashanti Regional Trade Expo & Kente Fair">Kejetia Ashanti Regional Trade Expo
-                  (Kumasi - June 12-15)</option>
-                <option value="National Made-in-Ghana Foodstuffs & Agribusiness Wholesale Expo">Made-in-Ghana Foodstuffs
-                  Expo (Accra - July 24-26)</option>
-                <option value="Northern Savanna Fugu, Shea & Crafts International Expo">Northern Savanna Fugu & Shea
-                  Expo (Tamale - Sept 18-21)</option>
-                <option value="Western Maritime & Oil City Trade Festival">Western Maritime Trade Fest (Takoradi - Nov
-                  14-16)</option>
-                <option value="Bono East Agricultural Commodities & Food Basket Fair">Bono East Commodities Fair
-                  (Techiman - Dec 4-7)</option>
-              </select>
+        <div id="exhibitionRegisterFormWrap">
+          <p style="font-size:0.88rem; color:var(--color-ink-secondary); margin-bottom:1rem;">
+            <strong>Step 1:</strong> Submit your exhibition booth reservation to our Operations Portal, then share on WhatsApp.
+          </p>
+          <form id="exhibitionRegisterForm" onsubmit="handleExhibitionBooking(event)">
+            <div style="display:flex; flex-direction:column; gap:0.85rem;">
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Select Exhibition *</label>
+                <select id="bookingExhibitionSelect" name="exhibition_title"
+                  style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+                  <option value="ODWADINI Mpuntuo Market Women Wellness & Grand Sales Exhibition 2026">ODWADINI Mpuntuo
+                    Grand Sales Expo 2026 (Accra - May 1-3)</option>
+                  <option value="Kejetia Ashanti Regional Trade Expo & Kente Fair">Kejetia Ashanti Regional Trade Expo
+                    (Kumasi - June 12-15)</option>
+                  <option value="National Made-in-Ghana Foodstuffs & Agribusiness Wholesale Expo">Made-in-Ghana Foodstuffs
+                    Expo (Accra - July 24-26)</option>
+                  <option value="Northern Savanna Fugu, Shea & Crafts International Expo">Northern Savanna Fugu & Shea
+                    Expo (Tamale - Sept 18-21)</option>
+                  <option value="Western Maritime & Oil City Trade Festival">Western Maritime Trade Fest (Takoradi - Nov
+                    14-16)</option>
+                  <option value="Bono East Agricultural Commodities & Food Basket Fair">Bono East Commodities Fair
+                    (Techiman - Dec 4-7)</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Business / Stall Name *</label>
+                <input type="text" name="business_name" required placeholder="e.g. Naa Amerley Wax Prints"
+                  style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+              </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Contact Person *</label>
+                <input type="text" name="contact_person" required placeholder="e.g. Ama Serwaa"
+                  style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+              </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">WhatsApp / Phone Number *</label>
+                <input type="tel" name="phone" required placeholder="e.g. 0204473577"
+                  style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+              </div>
+              <div>
+                <label style="font-size:0.82rem; font-weight:700;">Products to Exhibit *</label>
+                <input type="text" name="products_to_exhibit" required
+                  placeholder="e.g. Kente cloth, Shea butter, Gari, Yams..."
+                  style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+              </div>
+              <div style="padding:0.75rem 0.85rem; border-radius:12px; background:rgba(21,102,50,0.06); border:1.5px dashed rgba(21,102,50,0.35);">
+                <label style="font-size:0.82rem; font-weight:800; color:var(--color-green-deep);">👤 Field Agent Code (Optional — Assigns You in Portal)</label>
+                <input type="text" name="agent_code" id="registerExhibitionAgentCode" placeholder="e.g. AGT-101 or 234"
+                  oninput="verifyPublicAgentCode(this.value, 'exhibitionAgentCodeStatus')"
+                  style="width:100%; padding:0.6rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:5px; text-transform:uppercase; font-weight:700; letter-spacing:0.04em; background:#ffffff;">
+                <div id="exhibitionAgentCodeStatus" style="font-size:0.75rem; margin-top:4px; color:var(--color-ink-muted);">
+                  Optional — leave blank for direct exhibition booking.
+                </div>
+              </div>
+              <div id="exhibitionRegisterError" style="display:none; padding:0.65rem 0.85rem; border-radius:10px; background:#fef2f2; border:1px solid #fca5a5; color:#b91c1c; font-size:0.82rem; font-weight:700;"></div>
+              <button type="submit" id="exhibitionRegisterSubmitBtn" class="btn btn-primary" style="margin-top:0.35rem; width:100%;">
+                Step 1: Submit Booth Reservation &rarr;
+              </button>
             </div>
-            <div>
-              <label style="font-size:0.82rem; font-weight:700;">Business / Stall Name *</label>
-              <input type="text" name="business_name" required placeholder="e.g. Naa Amerley Wax Prints"
-                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-            </div>
-            <div>
-              <label style="font-size:0.82rem; font-weight:700;">Contact Person *</label>
-              <input type="text" name="contact_person" required placeholder="e.g. Ama Serwaa"
-                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-            </div>
-            <div>
-              <label style="font-size:0.82rem; font-weight:700;">WhatsApp / Phone Number *</label>
-              <input type="tel" name="phone" required placeholder="e.g. 0204473577"
-                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-            </div>
-            <div>
-              <label style="font-size:0.82rem; font-weight:700;">Products to Exhibit *</label>
-              <input type="text" name="products_to_exhibit" required
-                placeholder="e.g. Kente cloth, Shea butter, Gari, Yams..."
-                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
-            </div>
-            <button type="submit" class="btn btn-primary" style="margin-top:0.75rem; width:100%;">Reserve Booth
-              Now</button>
+          </form>
+        </div>
+
+        <div id="exhibitionRegisterSuccess" style="display:none; text-align:center; padding:0.5rem 0;">
+          <div style="width:56px; height:56px; border-radius:50%; background:rgba(21,102,50,0.12); color:#156632; display:flex; align-items:center; justify-content:center; font-size:1.7rem; margin:0 auto 0.85rem;">✓</div>
+          <h4 style="margin:0 0 0.4rem; font-size:1.15rem; color:#156632;">Booth Reservation Saved in Portal!</h4>
+          <div style="text-align:left; background:var(--color-surface-subtle, #f8fafc); border:1px solid var(--border-hairline, #e2e8f0); border-radius:12px; padding:0.85rem 1rem; margin:0.9rem 0 1.1rem; font-size:0.84rem; line-height:1.55;">
+            <div><strong>Portal Reference:</strong> <span id="exhibitionSuccessRef" style="font-family:monospace; font-weight:800; color:#156632;"></span></div>
+            <div><strong>Assigned Agent:</strong> <span id="exhibitionSuccessAgent" style="font-weight:700;"></span></div>
           </div>
-        </form>
+          <a id="exhibitionSuccessWaBtn" href="#" target="_blank" rel="noopener" data-glm-logged="1"
+            class="btn btn-primary" style="width:100%; display:inline-flex; justify-content:center; align-items:center; gap:0.5rem; background:#25D366; border-color:#25D366; color:#ffffff; font-weight:800; text-decoration:none; margin-bottom:0.6rem;">
+            💬 Step 2: Share Booth Reservation on WhatsApp &rarr;
+          </a>
+          <button type="button" class="btn btn-outline" style="width:100%;" onclick="resetExhibitionRegisterModal()">
+            Reserve Another Booth
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -4965,7 +5041,7 @@
   <div id="toastNotification" class="toast-notification"></div>
 
   <!-- Master JavaScript Application -->
-  <script src="app.js?v=2026.51"></script>
+  <script src="app.js?v=2026.52"></script>
 </body>
 
 </html>

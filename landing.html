@@ -428,6 +428,11 @@
           </div>
 
           <div class="form-group">
+            <label class="form-label">Agent Referral Code (Optional — Assigns You in Portal)</label>
+            <input type="text" class="form-control" name="agentCode" id="leadAgentCode" placeholder="e.g. AGT-101 or 234 (if an agent introduced you)" style="text-transform:uppercase; font-weight:700;">
+          </div>
+
+          <div class="form-group">
             <label class="form-label">Anything We Should Know?</label>
             <textarea class="form-control" rows="3" placeholder="Group size, package of interest, donation amount, questions..."></textarea>
           </div>
@@ -437,7 +442,7 @@
             <span>I agree to be contacted by the 360 Group Ltd team about Odwadini Mpuntuo.</span>
           </label>
 
-          <button type="submit" class="btn btn-primary btn-lg lp-submit" id="leadSubmitBtn">Send My Details</button>
+          <button type="submit" class="btn btn-primary btn-lg lp-submit" id="leadSubmitBtn">Step 1: Submit Details to Portal &rarr;</button>
           <p class="lp-form-note">Your information is used only by 360 Group Ltd — never sold or shared.</p>
         </form>
 
@@ -445,9 +450,12 @@
           <div class="lp-success-icon">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
           </div>
-          <h3>You're on the list!</h3>
-          <p>Medaase — thank you. Your reference is <strong id="leadRef"></strong>. The 360 Group Ltd team will contact you within 24 hours.</p>
-          <a class="btn btn-outline" href="/landing">Share this page with a friend</a>
+          <h3>Saved in Operations Portal!</h3>
+          <p>Medaase — thank you. Your reference is <strong id="leadRef"></strong>. Tap below to share your details with us on WhatsApp.</p>
+          <div style="display:flex; flex-direction:column; gap:0.65rem; max-width:340px; margin:1rem auto 0;">
+            <a id="leadWaShareBtn" class="btn btn-primary" href="#" target="_blank" rel="noopener" data-glm-logged="1" style="background:#25D366; border-color:#25D366; color:#ffffff; font-weight:800;">💬 Step 2: Share on WhatsApp &rarr;</a>
+            <a class="btn btn-outline" href="/landing">Submit Another Inquiry</a>
+          </div>
         </div>
       </div>
     </div>
@@ -484,6 +492,6 @@
   <!-- Toasts -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="app.js?v=2026.9"></script>
+  <script src="app.js?v=2026.52"></script>
 </body>
 </html>

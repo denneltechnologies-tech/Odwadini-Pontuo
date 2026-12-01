@@ -8,6 +8,7 @@ let currentAgent = null;
 let myOrders = [];
 let generalOrders = [];
 let myStalls = [];
+let myReferrals = [];
 let hubWhatsapp = '0204473577';
 let knownOrderIds = new Set();
 let pollTimer = null;
@@ -483,6 +484,7 @@ async function loadMyStalls() {
     const json = await res.json();
     if (!json.ok) return;
     myStalls = json.stalls || [];
+    myReferrals = json.referrals || [];
     renderMyStalls();
   } catch (e) {}
 }
@@ -490,21 +492,51 @@ async function loadMyStalls() {
 function renderMyStalls() {
   const box = $('myStallsList');
   if (!box) return;
-  if (!myStalls.length) {
-    box.innerHTML = `<div class="empty-card">🏪 You haven't registered any stores yet.<br><br>Tap <strong>Add Store</strong> below or share your Agent Code (<strong>${esc(currentAgent?.code || '')}</strong>) with traders!</div>`;
+  if (!myStalls.length && !myReferrals.length) {
+    box.innerHTML = `<div class="empty-card">🏪 You haven't registered any stores yet.<br><br>Tap <strong>Add Store</strong> below or share your Agent Code (<strong>${esc(currentAgent?.code || '')}</strong>) with traders &amp; partners!</div>`;
     return;
   }
-  box.innerHTML = myStalls.map(v => `
-    <div class="pickup-card" style="display:flex; gap:0.75rem; align-items:center;">
-      <img src="${esc(v.image || 'assets/images/products/produce_fresh_tomatoes.jpg')}" alt="${esc(v.name)}" style="width:58px; height:58px; border-radius:10px; object-fit:cover; flex-shrink:0;">
-      <div style="min-width:0; flex:1;">
-        <div style="font-weight:800; font-size:0.9rem;">${esc(v.name)}</div>
-        <div style="font-size:0.76rem; color:#64748b;">${esc(v.marketName)} • ${esc(v.location)}</div>
-        <div style="font-size:0.8rem; font-weight:800; color:#156632; margin-top:2px;">${esc(v.product)} (${esc(v.price)})</div>
+
+  let html = '';
+  const pendingRefs = myReferrals.filter(r => !r.publishedVendorId);
+  if (pendingRefs.length) {
+    html += `<div style="font-size:0.76rem; font-weight:800; color:#92400e; text-transform:uppercase; letter-spacing:0.04em; margin:0 0 0.5rem;">📝 Assigned Website Signups (${pendingRefs.length})</div>`;
+    html += pendingRefs.map(r => {
+      const d = r.data || {};
+      const badge = r.type === 'partner' ? '🤝 Partner' : (r.type === 'vendor' ? '🏪 Store Signup' : `📋 ${r.type}`);
+      const phone = d.phone || r.view?.phone || '';
+      const subLine = r.type === 'partner'
+        ? `${d.organization || ''} • ${d.support_type || ''}`
+        : `${d.market || ''} • ${d.stall_number || ''} • ${d.product_category || ''}`;
+      return `
+        <div class="pickup-card" style="display:flex; gap:0.75rem; align-items:center; border-left:4px solid #f59e0b;">
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:0.7rem; font-weight:800; color:#b45309; margin-bottom:2px;">${badge} • ${esc(r.reference)} • ${esc((r.status || 'new').toUpperCase())}</div>
+            <div style="font-weight:800; font-size:0.9rem;">${esc(d.trader_name || d.organization || r.view?.name || 'New Signup')}</div>
+            <div style="font-size:0.76rem; color:#64748b;">${esc(subLine)}</div>
+            ${phone ? `<div style="font-size:0.75rem; color:#156632; font-weight:700; margin-top:2px;">📞 ${esc(phone)}</div>` : ''}
+          </div>
+          ${phone ? `<a href="https://wa.me/${toWaPhone(phone)}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">💬</a>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  if (myStalls.length) {
+    html += `<div style="font-size:0.76rem; font-weight:800; color:#156632; text-transform:uppercase; letter-spacing:0.04em; margin:0.85rem 0 0.5rem;">✓ Live Verified Stores (${myStalls.length})</div>`;
+    html += myStalls.map(v => `
+      <div class="pickup-card" style="display:flex; gap:0.75rem; align-items:center;">
+        <img src="${esc(v.image || 'assets/images/products/produce_fresh_tomatoes.jpg')}" alt="${esc(v.name)}" style="width:58px; height:58px; border-radius:10px; object-fit:cover; flex-shrink:0;">
+        <div style="min-width:0; flex:1;">
+          <div style="font-weight:800; font-size:0.9rem;">${esc(v.name)}</div>
+          <div style="font-size:0.76rem; color:#64748b;">${esc(v.marketName)} • ${esc(v.location)}</div>
+          <div style="font-size:0.8rem; font-weight:800; color:#156632; margin-top:2px;">${esc(v.product)} (${esc(v.price)})</div>
+        </div>
+        <a href="https://wa.me/${toWaPhone(v.phone)}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">💬</a>
       </div>
-      <a href="https://wa.me/${toWaPhone(v.phone)}" target="_blank" rel="noopener" class="btn btn-wa btn-sm">💬</a>
-    </div>
-  `).join('');
+    `).join('');
+  }
+  box.innerHTML = html;
 }
 
 window.switchAgentTab = function(tab) {

@@ -1856,7 +1856,16 @@ async function handleApi(req, res, pathname) {
     const agent = requireAgent(req, res);
     if (!agent) return;
     const myStalls = vendors.filter(v => v.registeredByAgent && v.registeredByAgent.id === agent.id);
-    sendJson(res, 200, { ok: true, stalls: myStalls });
+    const agentCodeUpper = String(agent.code || '').trim().toUpperCase();
+    const myReferrals = submissions
+      .filter(s => {
+        const reg = s.registeredByAgent || s.data?.registeredByAgent;
+        const entered = String(s.data?.agentCode || s.data?.agent_code || s.data?.agentCodeEntered || '').trim().toUpperCase();
+        return (reg && reg.id === agent.id) || (agentCodeUpper && entered === agentCodeUpper);
+      })
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+      .map(s => ({ ...s, view: flattenForDisplay(s) }));
+    sendJson(res, 200, { ok: true, stalls: myStalls, referrals: myReferrals });
     return;
   }
 
