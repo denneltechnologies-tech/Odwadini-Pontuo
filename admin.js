@@ -103,6 +103,7 @@ async function boot() {
   await Promise.all([
     loadAll(),
     loadOrders(),
+    loadAgents(),
     loadVendors(),
     loadSiteContent(),
     loadAdminGallery()
@@ -584,17 +585,23 @@ function filterOrdersByStatus(status, btn) {
 
 function filteredOrders() {
   const term = ($('orderSearchInput')?.value || '').toLowerCase().trim();
+  const queueFilter = $('orderQueueFilter')?.value || 'all';
   return ordersList.filter(o => {
     if (activeOrderStatus !== 'all' && o.status !== activeOrderStatus) return false;
+    const oQueue = o.routingQueue || 'general';
+    if (queueFilter !== 'all' && oQueue !== queueFilter) return false;
     if (!term) return true;
 
     const hay = [
       o.reference,
+      oQueue,
+      o.assignedAgent?.name,
+      o.assignedAgent?.phone,
       o.customer?.name,
       o.customer?.phone,
       o.customer?.city,
       o.customer?.address,
-      (o.items || []).map(i => `${i.product} ${i.market} ${i.stall} ${i.vendorName}`).join(' ')
+      (o.items || []).map(i => `${i.product} ${i.market} ${i.stall} ${i.vendorName} ${i.vendorPhone || ''} ${i.registeredByAgent?.name || ''}`).join(' ')
     ].join(' ').toLowerCase();
 
     return hay.includes(term);
@@ -618,14 +625,34 @@ function renderOrdersTable() {
 
     // Buyer WhatsApp URL
     const buyerPhone = cleanPhoneForWhatsApp(o.customer?.phone);
-    const buyerMsg = `Hello ${o.customer?.name || 'Customer'}! Greetings from Ghana Local Markets Operations Hub. Regarding your delivery order *${o.reference}* (Total: GH₵ ${Number(o.totalAmount || 0).toFixed(2)}): Our runner is currently processing your items from the market stalls. Expected delivery: ${o.deliverySpeed}.`;
+    const buyerMsg = `Hello ${o.customer?.name || 'Customer'}! Greetings from Ghana Local Markets Operations Hub. Regarding your order *${o.reference}* (Total: GH₵ ${Number(o.totalAmount || 0).toFixed(2)}): Our team is assisting with your selected stalls. Expected delivery: ${o.deliverySpeed}.`;
     const buyerWaUrl = buyerPhone ? `https://wa.me/${buyerPhone}?text=${encodeURIComponent(buyerMsg)}` : '#';
 
-    // Items list summary
+    // Agent / Routing column
+    const isAgentQueue = (o.routingQueue || 'general') === 'agent' && o.assignedAgent?.name;
+    const agentPhoneClean = cleanPhoneForWhatsApp(o.assignedAgent?.phone);
+    const agentOrderMsg = `AGENT ORDER ALERT [${o.reference}]\nCustomer: ${o.customer?.name || ''} (${o.customer?.phone || ''})\nItems:\n` +
+      (o.items || []).map((it, idx) => `${idx + 1}. ${it.quantity}x ${it.product} — ${it.vendorName} (${it.market}, ${it.stall}, Tel: ${it.vendorPhone || 'N/A'})`).join('\n') +
+      `\nTotal: GH₵ ${Number(o.totalAmount || 0).toFixed(2)}\nPlease assist this customer.`;
+    const agentWaUrl = agentPhoneClean ? `https://wa.me/${agentPhoneClean}?text=${encodeURIComponent(agentOrderMsg)}` : '#';
+
+    const routingHtml = isAgentQueue
+      ? `<span style="display:inline-block; background:rgba(41,176,84,0.14); color:var(--green-rich); border:1px solid rgba(41,176,84,0.35); padding:2px 8px; border-radius:999px; font-size:0.72rem; font-weight:800;">👤 Stall Agent</span>
+         <div class="cell-name" style="margin-top:3px; font-size:0.82rem;">${esc(o.assignedAgent.name)}</div>
+         ${o.assignedAgent.phone ? `<div class="cell-sub" style="font-size:0.74rem;">${esc(o.assignedAgent.phone)}</div>` : ''}
+         ${agentPhoneClean ? `<a href="${agentWaUrl}" target="_blank" style="display:inline-block; margin-top:3px; font-size:0.72rem; font-weight:700; color:var(--green-deep);">WhatsApp Agent &rarr;</a>` : ''}`
+      : `<span style="display:inline-block; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:999px; font-size:0.72rem; font-weight:800;">🌐 General Queue</span>
+         <div class="cell-sub" style="margin-top:3px; font-size:0.74rem;">Unassigned stall</div>
+         <button type="button" class="icon-btn" style="margin-top:4px; font-size:0.7rem; padding:2px 7px;" onclick="assignOrderAgent('${o.id}')">Claim / Assign Agent</button>`;
+
+    // Items list summary with seller name + phone + stall
     const itemsSummary = (o.items || []).map(it => `
-      <div style="font-size:0.8rem; margin-bottom:2px;">
+      <div style="font-size:0.8rem; margin-bottom:4px; padding-bottom:3px; border-bottom:1px dashed rgba(0,0,0,0.06);">
         <strong>${it.quantity}x</strong> ${esc(it.product)}
-        <span style="color:var(--ink-muted); font-size:0.75rem;">(${esc(it.market)} • ${esc(it.stall)})</span>
+        <div style="color:var(--ink-muted); font-size:0.73rem;">
+          Seller: <strong style="color:var(--ink-primary);">${esc(it.vendorName)}</strong>${it.vendorPhone ? ` (${esc(it.vendorPhone)})` : ''} • ${esc(it.market)} • ${esc(it.stall)}
+        </div>
+        ${it.note ? `<div style="font-size:0.72rem; color:#92400e;">Item note: "${esc(it.note)}"</div>` : ''}
       </div>
     `).join('');
 
@@ -635,12 +662,15 @@ function renderOrdersTable() {
         <span class="cell-name">${dateStr} ${timeStr}</span>
         <div class="cell-sub" style="font-weight:700; color:var(--gold-warm);">${esc(o.deliverySpeed || 'Standard')}</div>
       </td>
+      <td style="min-width:155px;">
+        ${routingHtml}
+      </td>
       <td>
         <span class="cell-name">${esc(o.customer?.name || 'Customer')}</span>
         <div class="cell-sub"><a href="tel:${buyerPhone}" style="color:var(--green-deep); font-weight:700;">${esc(o.customer?.phone || '')}</a></div>
         <div class="cell-sub" style="margin-top:2px; font-size:0.75rem;">${esc(o.customer?.city || '')} • ${esc(o.customer?.address || '')}</div>
       </td>
-      <td style="max-width:280px;">
+      <td style="max-width:290px;">
         ${itemsSummary}
         ${o.customer?.notes ? `<div style="font-size:0.75rem; color:#b45309; margin-top:3px; background:#fffbeb; padding:2px 6px; border-radius:4px;">Note: "${esc(o.customer.notes)}"</div>` : ''}
       </td>
@@ -663,6 +693,7 @@ function renderOrdersTable() {
       <td style="text-align:right;">
         <div class="row-actions">
           <button class="icon-btn primary" onclick="openPickSlipModal('${o.id}')" title="Print Runner Pick Slip">Pick-Slip</button>
+          <button class="icon-btn" onclick="assignOrderAgent('${o.id}')" title="Assign / Reassign Agent">Agent</button>
           <button class="icon-btn" onclick="assignRunner('${o.id}')" title="Assign Market Runner">Runner</button>
           ${buyerPhone ? `
             <a href="${buyerWaUrl}" target="_blank" class="btn-wa" style="padding:0.35rem 0.6rem; font-size:0.75rem;" title="Notify Buyer on WhatsApp">
@@ -675,6 +706,159 @@ function renderOrdersTable() {
     `;
 
     tbody.appendChild(tr);
+  }
+}
+
+async function assignOrderAgent(orderId) {
+  const o = ordersList.find(x => x.id === orderId);
+  if (!o) return;
+  const agentListHint = agentsList.length
+    ? '\nRegistered Agents:\n' + agentsList.map((a, i) => `${i + 1}. ${a.name} (${a.phone})`).join('\n')
+    : '';
+  const choice = prompt(`Assign Field Agent for Order ${o.reference}:${agentListHint}\n\nEnter Agent Name (or type "general" to return to General Queue):`, o.assignedAgent?.name || (agentsList[0]?.name || ''));
+  if (choice === null) return;
+  const trimmed = choice.trim();
+  if (!trimmed) return;
+
+  try {
+    let payload;
+    if (trimmed.toLowerCase() === 'general') {
+      payload = { routingQueue: 'general' };
+    } else {
+      const matched = agentsList.find(a => a.name.toLowerCase() === trimmed.toLowerCase() || a.name.toLowerCase().includes(trimmed.toLowerCase()));
+      const phone = matched ? matched.phone : (prompt(`Enter WhatsApp Phone for Agent "${trimmed}":`, o.assignedAgent?.phone || '0204473577') || '');
+      payload = {
+        routingQueue: 'agent',
+        assignedAgentId: matched ? matched.id : 'agent-manual',
+        assignedAgentName: matched ? matched.name : trimmed,
+        assignedAgentPhone: phone
+      };
+    }
+    const res = await api(`/api/orders/${orderId}`, { method: 'PATCH', body: JSON.stringify(payload) });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Failed to update order routing');
+    toast(`✓ Order ${o.reference} routing updated!`, false, 'gold');
+    await loadOrders(true);
+  } catch (err) {
+    toast('Routing update failed: ' + err.message, true);
+  }
+}
+
+async function exportOrdersBackup(format) {
+  try {
+    const res = await api(`/api/orders/export?format=${format}`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ghana-local-markets-orders-${new Date().toISOString().slice(0, 10)}.${format}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast(`✓ Orders ${format.toUpperCase()} backup downloaded!`, false, 'gold');
+  } catch (err) {
+    toast('Export failed: ' + err.message, true);
+  }
+}
+
+/* ----------------- Field Agents Registry ----------------- */
+let agentsList = [];
+
+async function loadAgents() {
+  try {
+    const res = await api('/api/admin/agents');
+    const json = await res.json();
+    if (json.ok && Array.isArray(json.agents)) {
+      agentsList = json.agents;
+      populateVendorAgentDropdown();
+      renderAgentsModalList();
+    }
+  } catch (err) {
+    console.warn('Could not load field agents:', err.message);
+  }
+}
+
+function populateVendorAgentDropdown() {
+  const sel = $('vRegisteredAgentId');
+  if (!sel) return;
+  const currentVal = sel.value;
+  sel.innerHTML = `<option value="">General Queue (No Specific Agent)</option>` +
+    agentsList.map(a => `<option value="${esc(a.id)}">${esc(a.name)} (${esc(a.phone)}) — ${esc(a.market || 'All Markets')}</option>`).join('');
+  if (currentVal) sel.value = currentVal;
+}
+
+function onVendorAgentSelectChange(agentId) {
+  const matched = agentsList.find(a => a.id === agentId);
+  if ($('vRegisteredAgentName')) $('vRegisteredAgentName').value = matched ? matched.name : '';
+  if ($('vRegisteredAgentPhone')) $('vRegisteredAgentPhone').value = matched ? matched.phone : '';
+}
+
+function openAgentsModal() {
+  const modal = $('agentsModalBackdrop');
+  if (!modal) return;
+  renderAgentsModalList();
+  modal.style.display = 'flex';
+}
+
+function closeAgentsModal() {
+  const modal = $('agentsModalBackdrop');
+  if (modal) modal.style.display = 'none';
+}
+
+function renderAgentsModalList() {
+  const box = $('agentsListContainer');
+  if (!box) return;
+  if (!agentsList.length) {
+    box.innerHTML = `<div style="padding:1rem; text-align:center; color:var(--ink-muted); font-size:0.84rem;">No field agents added yet. Add an agent above to connect stalls to their registering officers.</div>`;
+    return;
+  }
+  box.innerHTML = agentsList.map(a => `
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; padding:0.65rem 0.85rem; background:var(--surface-soft, #f8fafc); border:1px solid var(--line); border-radius:10px;">
+      <div>
+        <div style="font-weight:800; font-size:0.88rem;">${esc(a.name)}</div>
+        <div style="font-size:0.76rem; color:var(--ink-muted);">📞 ${esc(a.phone)} • 📍 ${esc(a.market || 'All Markets')}</div>
+      </div>
+      <button type="button" class="icon-btn danger" onclick="deleteAgent('${esc(a.id)}')">Remove</button>
+    </div>
+  `).join('');
+}
+
+async function handleAddAgent(e) {
+  e.preventDefault();
+  const name = $('newAgentName')?.value.trim();
+  const phone = $('newAgentPhone')?.value.trim();
+  const market = $('newAgentMarket')?.value.trim() || 'All Markets';
+  if (!name || !phone) return;
+  try {
+    const res = await api('/api/admin/agents', {
+      method: 'POST',
+      body: JSON.stringify({ name, phone, market })
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Could not add agent');
+    agentsList = json.agents || agentsList;
+    $('addAgentForm').reset();
+    populateVendorAgentDropdown();
+    renderAgentsModalList();
+    toast(`✓ Field Agent "${name}" added!`, false, 'gold');
+  } catch (err) {
+    toast('Error adding agent: ' + err.message, true);
+  }
+}
+
+async function deleteAgent(agentId) {
+  if (!confirm('Remove this field agent from the registry?')) return;
+  try {
+    const res = await api(`/api/admin/agents/${agentId}`, { method: 'DELETE' });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Could not remove agent');
+    agentsList = json.agents || agentsList;
+    populateVendorAgentDropdown();
+    renderAgentsModalList();
+    toast('Field agent removed', false);
+  } catch (err) {
+    toast('Error: ' + err.message, true);
   }
 }
 
@@ -1040,6 +1224,9 @@ function renderVendorsTable() {
       <td>
         <div style="font-weight:700; color:var(--green-rich); font-size:0.85rem;">${esc(v.marketName || v.market)}</div>
         <div class="admin-stall-pill"><i class="fa fa-map-marker-alt" style="color:var(--gold-deep);"></i> ${esc(v.location || 'Central Lane')}</div>
+        ${v.registeredByAgent?.name
+          ? `<div style="font-size:0.71rem; color:var(--green-rich); font-weight:700; margin-top:2px;">👤 Agent: ${esc(v.registeredByAgent.name)}</div>`
+          : `<div style="font-size:0.7rem; color:var(--ink-muted); margin-top:2px;">🌐 General Queue</div>`}
       </td>
       <td>
         <div style="font-weight:700; font-size:0.85rem; color:var(--ink-primary);">${esc(v.contactPerson || v.name)}</div>
@@ -1124,6 +1311,10 @@ function openVendorModal(vId = null) {
     $('vAltPhone').value = v.altPhone || '';
     $('vHours').value = v.hours || '';
     $('vDeliveryOptions').value = v.deliveryOptions || '';
+    populateVendorAgentDropdown();
+    if ($('vRegisteredAgentId')) $('vRegisteredAgentId').value = v.registeredByAgent?.id || '';
+    if ($('vRegisteredAgentName')) $('vRegisteredAgentName').value = v.registeredByAgent?.name || '';
+    if ($('vRegisteredAgentPhone')) $('vRegisteredAgentPhone').value = v.registeredByAgent?.phone || '';
     $('vProduct').value = v.product || '';
     $('vRawPrice').value = v.rawPrice || '';
     $('vUnit').value = v.unit || '';
@@ -1147,6 +1338,10 @@ function openVendorModal(vId = null) {
     $('vCategoryName').value = 'Fresh Produce';
     $('vVerified').checked = true;
     if ($('vIsNightMarket')) $('vIsNightMarket').checked = false;
+    populateVendorAgentDropdown();
+    if ($('vRegisteredAgentId')) $('vRegisteredAgentId').value = '';
+    if ($('vRegisteredAgentName')) $('vRegisteredAgentName').value = '';
+    if ($('vRegisteredAgentPhone')) $('vRegisteredAgentPhone').value = '';
 
     $('vPhotoPreview').src = 'assets/images/products/produce_fresh_tomatoes.jpg';
     $('vPhotoUrl').value = 'assets/images/products/produce_fresh_tomatoes.jpg';
@@ -1362,6 +1557,13 @@ async function handleVendorFormSubmit(e) {
       altPhone: $('vAltPhone').value.trim(),
       hours: $('vHours').value.trim(),
       deliveryOptions: $('vDeliveryOptions').value.trim(),
+      registeredByAgent: ($('vRegisteredAgentName')?.value.trim() || $('vRegisteredAgentId')?.value)
+        ? {
+            id: $('vRegisteredAgentId')?.value || 'agent-custom',
+            name: $('vRegisteredAgentName')?.value.trim() || '',
+            phone: $('vRegisteredAgentPhone')?.value.trim() || ''
+          }
+        : null,
       product: $('vProduct').value.trim(),
       price: `GH₵ ${rawP}`,
       rawPrice: rawP,

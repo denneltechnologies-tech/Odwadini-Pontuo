@@ -134,7 +134,7 @@
         </div>
 
         <!-- Orders Filter Bar -->
-        <div class="filter-bar">
+        <div class="filter-bar" style="flex-wrap:wrap; gap:0.75rem;">
           <div class="type-chips" id="orderStatusChips">
             <button class="chip active" data-status="all" onclick="filterOrdersByStatus('all', this)">All</button>
             <button class="chip" data-status="pending" onclick="filterOrdersByStatus('pending', this)">Pending Verification</button>
@@ -144,9 +144,17 @@
             <button class="chip" data-status="out-for-delivery" onclick="filterOrdersByStatus('out-for-delivery', this)">Out for Delivery</button>
             <button class="chip" data-status="delivered" onclick="filterOrdersByStatus('delivered', this)">Delivered</button>
           </div>
-          <div class="filter-right">
+          <div class="filter-right" style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+            <select class="status-select" id="orderQueueFilter" onchange="renderOrdersTable()" title="Filter by Middleware Routing Queue">
+              <option value="all">All Queues (Agent + General)</option>
+              <option value="agent">Assigned to Field Agent</option>
+              <option value="general">General Operations Queue</option>
+            </select>
+            <button type="button" class="btn-sm btn-outline" onclick="openAgentsModal()">👥 Field Agents</button>
+            <button type="button" class="btn-sm btn-outline" onclick="exportOrdersBackup('csv')">⬇ CSV</button>
+            <button type="button" class="btn-sm btn-outline" onclick="exportOrdersBackup('json')">💾 JSON Backup</button>
             <div class="search-box">
-              <input type="search" class="search-input" id="orderSearchInput" oninput="renderOrdersTable()" placeholder="Search order ref, customer, phone, stall...">
+              <input type="search" class="search-input" id="orderSearchInput" oninput="renderOrdersTable()" placeholder="Search ref, customer, seller, agent...">
             </div>
           </div>
         </div>
@@ -158,8 +166,9 @@
               <tr>
                 <th>Order Ref</th>
                 <th>Date / Speed</th>
+                <th>Middleware Routing / Agent</th>
                 <th>Customer &amp; Destination</th>
-                <th>Items &amp; Stalls</th>
+                <th>Items &amp; Seller Details</th>
                 <th>Total (GH₵)</th>
                 <th>Fulfillment Stage</th>
                 <th style="text-align:right;">Operations &amp; Dispatch</th>
@@ -909,6 +918,22 @@
                 <input type="text" id="vDeliveryOptions" class="cms-input" placeholder="Same-day courier within municipality • Inter-city dispatch via Lorry Station">
               </div>
             </div>
+
+            <div class="form-row-2" style="margin-top:0.65rem; padding-top:0.65rem; border-top:1px dashed var(--line);">
+              <div class="cms-field-group">
+                <label class="cms-label">Registered By Field Agent (Order Routing)</label>
+                <select id="vRegisteredAgentId" class="cms-input" onchange="onVendorAgentSelectChange(this.value)">
+                  <option value="">General Queue (No Specific Agent)</option>
+                </select>
+              </div>
+              <div class="cms-field-group">
+                <label class="cms-label">Or Custom Agent Name &amp; Phone (Optional)</label>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem;">
+                  <input type="text" id="vRegisteredAgentName" class="cms-input" placeholder="Agent name">
+                  <input type="tel" id="vRegisteredAgentPhone" class="cms-input" placeholder="Agent WhatsApp">
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- SECTION 4: FEATURED PRODUCT -->
@@ -955,8 +980,36 @@
     </div>
   </div>
 
+  <!-- Field Agents Registry Modal -->
+  <div class="vendor-modal-backdrop" id="agentsModalBackdrop" style="display:none;" onclick="if(event.target===this) closeAgentsModal()">
+    <div class="vendor-modal" style="max-width:640px;">
+      <div class="vendor-modal-head">
+        <div>
+          <span class="badge-verified-sm" style="background:var(--gold-warm); color:#000; padding:2px 8px; border-radius:4px; font-size:0.7rem; font-weight:800;">ORDER MIDDLEWARE</span>
+          <h3 style="margin:0.25rem 0 0 0;">Field Agents &amp; Stall Registrars</h3>
+        </div>
+        <button type="button" class="drawer-close" onclick="closeAgentsModal()">&times;</button>
+      </div>
+      <div class="vendor-modal-body">
+        <p style="font-size:0.84rem; color:var(--ink-muted); margin-top:0;">
+          Connect stalls to the Field Agent who registered them. Orders for linked stalls automatically route to that agent; unlinked stalls route to the <strong>General Operations Queue</strong>.
+        </p>
+        <form id="addAgentForm" onsubmit="handleAddAgent(event)" style="display:grid; grid-template-columns:1.2fr 1fr 1fr auto; gap:0.5rem; margin-bottom:1.25rem;">
+          <input type="text" id="newAgentName" class="cms-input" placeholder="Agent Full Name *" required>
+          <input type="tel" id="newAgentPhone" class="cms-input" placeholder="WhatsApp Phone *" required>
+          <input type="text" id="newAgentMarket" class="cms-input" placeholder="Market / Zone">
+          <button type="submit" class="btn-primary" style="padding:0.55rem 1rem; font-weight:700;">+ Add</button>
+        </form>
+        <div id="agentsListContainer" style="display:flex; flex-direction:column; gap:0.5rem; max-height:320px; overflow-y:auto;"></div>
+      </div>
+      <div class="vendor-modal-foot">
+        <button type="button" class="btn-header-ghost" onclick="closeAgentsModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="admin.js?v=2026.10"></script>
+  <script src="admin.js?v=2026.11"></script>
 </body>
 </html>

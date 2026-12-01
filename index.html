@@ -3659,26 +3659,33 @@
           <span id="cartGrandTotalText" style="color:var(--color-green-deep);">GH₵ 0.00</span>
         </div>
         <button class="btn btn-primary cart-checkout-btn" onclick="openCheckoutModal()">
-          <span>Proceed to Delivery Checkout</span> &rarr;
+          <span>Complete Order &amp; Push to WhatsApp</span> &rarr;
         </button>
+        <p style="font-size:0.72rem; color:var(--color-ink-muted); text-align:center; margin:0.45rem 0 0 0; line-height:1.35;">
+          Saved securely to our Operations Hub &amp; routed to the stall's Field Agent (or General Desk) with full seller details.
+        </p>
       </div>
     </div>
   </div>
 
   <!-- Modal 4: Delivery Checkout Modal -->
   <div class="modal-backdrop" id="modal-checkout">
-    <div class="modal-dialog" style="max-width:560px;">
+    <div class="modal-dialog" style="max-width:580px;">
       <div class="modal-header">
-        <h3 class="modal-title">Market Order &amp; Delivery Checkout</h3>
+        <h3 class="modal-title">Complete Order &amp; Push to WhatsApp</h3>
         <button class="modal-close-btn" onclick="closeModal('modal-checkout')">&times;</button>
       </div>
       <div class="modal-body">
         <div class="checkout-guarantee-box">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#29b054" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
           <div style="font-size:0.8rem; line-height:1.35;">
-            <strong style="color:var(--color-green-deep); display:block;">Guaranteed Quality &amp; Branded Packaging</strong>
-            Our runner visits each stall, inspects your items, packs them in sealed branded bags, and dispatches directly to your doorstep.
+            <strong style="color:var(--color-green-deep); display:block;">Middleware Logged + Direct WhatsApp Assistance</strong>
+            Your order with all selected sellers &amp; stalls is saved first in our Operations Hub (routed to the stall's registering Field Agent or General Desk), then pushed directly to our WhatsApp line for instant assistance.
           </div>
+        </div>
+
+        <div id="checkoutSellerPreview" style="background:var(--color-surface-subtle); padding:0.75rem 0.9rem; border-radius:10px; border:1px solid var(--border-hairline); margin-bottom:1rem; font-size:0.8rem;">
+          <!-- Selected items, sellers & routing injected via JS -->
         </div>
 
         <form id="checkoutForm" onsubmit="handleCheckoutSubmit(event)">
@@ -3756,7 +3763,7 @@
             </div>
 
             <button type="submit" id="checkoutSubmitBtn" class="btn btn-primary" style="margin-top:0.5rem; width:100%; padding:0.85rem; font-size:1rem; font-weight:800;">
-              Confirm Order &amp; Dispatch Runner
+              Save Order &amp; Push to WhatsApp Desk &rarr;
             </button>
           </div>
         </form>
@@ -3764,9 +3771,48 @@
     </div>
   </div>
 
+  <!-- Modal 5: Order Saved & WhatsApp Slip Handoff -->
+  <div class="modal-backdrop" id="modal-order-confirmed">
+    <div class="modal-dialog" style="max-width:560px;">
+      <div class="modal-header">
+        <div>
+          <span style="font-size:0.72rem; font-weight:800; color:var(--color-green-deep); text-transform:uppercase; letter-spacing:0.06em;">✓ Saved in Operations Hub</span>
+          <h3 class="modal-title" id="confirmedOrderTitle">Order Ready for WhatsApp</h3>
+        </div>
+        <button class="modal-close-btn" onclick="closeModal('modal-order-confirmed')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="confirmedOrderRoutingBadge" style="padding:0.75rem 1rem; border-radius:12px; background:rgba(41,176,84,0.1); border:1px solid rgba(41,176,84,0.28); margin-bottom:1rem; font-size:0.85rem;"></div>
+
+        <p style="font-size:0.85rem; color:var(--color-ink-secondary); margin:0 0 0.85rem 0; line-height:1.5;">
+          Your order is safely logged in our system. Tap the button below to push your full itemized slip (with seller details &amp; stall numbers) to our WhatsApp contact so an agent can assist immediately.
+        </p>
+
+        <div style="display:flex; flex-direction:column; gap:0.6rem; margin-bottom:1rem;">
+          <a id="confirmedWaHubBtn" href="#" target="_blank" rel="noopener" class="btn btn-primary" style="width:100%; padding:0.9rem; font-size:0.98rem; font-weight:800; text-align:center; display:flex; align-items:center; justify-content:center; gap:0.5rem;">
+            <i class="fab fa-whatsapp" style="font-size:1.25rem;"></i>
+            <span>Push Order to WhatsApp Operations Desk</span>
+          </a>
+          <a id="confirmedWaAgentBtn" href="#" target="_blank" rel="noopener" class="btn btn-gold" style="display:none; width:100%; padding:0.8rem; font-size:0.9rem; font-weight:800; text-align:center; align-items:center; justify-content:center; gap:0.5rem;">
+            <i class="fab fa-whatsapp"></i>
+            <span id="confirmedWaAgentBtnLabel">Message Assigned Field Agent</span>
+          </a>
+          <button type="button" class="btn btn-outline btn-sm" onclick="copyConfirmedOrderSlip()" style="width:100%; padding:0.65rem;">
+            📋 Copy Full Order Slip
+          </button>
+        </div>
+
+        <details style="background:var(--color-surface-subtle); border:1px solid var(--border-hairline); border-radius:10px; padding:0.7rem 0.9rem;">
+          <summary style="cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--color-ink-primary);">View Full WhatsApp Order Slip Preview</summary>
+          <pre id="confirmedOrderSlipPreview" style="white-space:pre-wrap; font-family:inherit; font-size:0.78rem; color:var(--color-ink-secondary); margin:0.65rem 0 0 0; max-height:220px; overflow-y:auto; line-height:1.45;"></pre>
+        </details>
+      </div>
+    </div>
+  </div>
+
   <div id="toastNotification" class="toast-notification"></div>
 
   <!-- Master JavaScript Application -->
-  <script src="app.js?v=2026.44"></script>
+  <script src="app.js?v=2026.45"></script>
 </body>
 </html>

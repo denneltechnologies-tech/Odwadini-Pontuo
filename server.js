@@ -5,8 +5,9 @@ const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = __dirname;
-const DATA_DIR = path.join(PUBLIC_DIR, 'data');
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(PUBLIC_DIR, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'submissions.json');
+const ORDER_WEBHOOK_URL = (process.env.ORDER_WEBHOOK_URL || '').trim();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'odw-admin-2026';
 const TOKEN_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
 
@@ -50,6 +51,9 @@ const VALID_STATUSES = ['new', 'in-review', 'approved', 'closed'];
 /* ----------------------------- Storage Layer ----------------------------- */
 
 const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
+const ORDERS_BACKUP_FILE = path.join(DATA_DIR, 'orders.backup.json');
+const ORDERS_JOURNAL_FILE = path.join(DATA_DIR, 'orders.ndjson');
+const AGENTS_FILE = path.join(DATA_DIR, 'agents.json');
 const VENDORS_FILE = path.join(PUBLIC_DIR, 'assets', 'data', 'market_vendors.json');
 const GALLERY_FILE = path.join(PUBLIC_DIR, 'assets', 'data', 'gallery.json');
 const CONTENT_FILE = path.join(DATA_DIR, 'site_content.json');
@@ -61,15 +65,62 @@ if (!fs.existsSync(UPLOADS_DIR)) {
 
 let submissions = [];
 let orders = [];
+let agents = [];
 let vendors = [];
 let gallery = [];
 let siteContent = null;
 
 let writeQueue = Promise.resolve();
 let ordersWriteQueue = Promise.resolve();
+let agentsWriteQueue = Promise.resolve();
 let vendorsWriteQueue = Promise.resolve();
 let galleryWriteQueue = Promise.resolve();
 let contentWriteQueue = Promise.resolve();
+
+function writeFileDurableSync(filePath, contentStr, backupPath) {
+  const dir = path.dirname(filePath);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  if (backupPath && fs.existsSync(filePath)) {
+    try { fs.copyFileSync(filePath, backupPath); } catch (e) {}
+  }
+  const tmp = filePath + '.tmp';
+  const fd = fs.openSync(tmp, 'w');
+  try {
+    fs.writeSync(fd, contentStr, 0, 'utf8');
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+  fs.renameSync(tmp, filePath);
+}
+
+function appendOrderJournalSync(entry) {
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    const fd = fs.openSync(ORDERS_JOURNAL_FILE, 'a');
+    try {
+      fs.writeSync(fd, JSON.stringify(entry) + '\n', null, 'utf8');
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch (err) {
+    console.error('Failed to append order journal:', err.message);
+  }
+}
+
+function forwardOrderWebhook(orderRecord) {
+  if (!ORDER_WEBHOOK_URL) return;
+  try {
+    fetch(ORDER_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'order.created', order: orderRecord })
+    }).catch(err => console.warn('Order webhook forward failed:', err.message));
+  } catch (err) {
+    console.warn('Order webhook setup error:', err.message);
+  }
+}
 
 function loadStore() {
   try {
@@ -87,18 +138,82 @@ function loadStore() {
 }
 
 function loadOrdersStore() {
+  orders = [];
+  let loadedFromPrimary = false;
   try {
     if (fs.existsSync(ORDERS_FILE)) {
-      orders = JSON.parse(fs.readFileSync(ORDERS_FILE, 'utf8'));
-      if (!Array.isArray(orders)) orders = [];
-    } else {
-      orders = [];
-      persistOrdersSync();
+      const parsed = JSON.parse(fs.readFileSync(ORDERS_FILE, 'utf8'));
+      if (Array.isArray(parsed)) {
+        orders = parsed;
+        loadedFromPrimary = true;
+      }
     }
   } catch (err) {
-    console.error('Failed to load orders store, starting fresh:', err.message);
-    orders = [];
+    console.error('Primary orders.json unreadable, trying backup:', err.message);
   }
+
+  if (!loadedFromPrimary && fs.existsSync(ORDERS_BACKUP_FILE)) {
+    try {
+      const parsedBackup = JSON.parse(fs.readFileSync(ORDERS_BACKUP_FILE, 'utf8'));
+      if (Array.isArray(parsedBackup)) {
+        orders = parsedBackup;
+        console.log(`Recovered ${orders.length} orders from orders.backup.json`);
+      }
+    } catch (err) {
+      console.error('Failed to read orders.backup.json:', err.message);
+    }
+  }
+
+  // Replay append-only journal (WAL) so no committed order is ever lost
+  let replayed = 0;
+  if (fs.existsSync(ORDERS_JOURNAL_FILE)) {
+    try {
+      const lines = fs.readFileSync(ORDERS_JOURNAL_FILE, 'utf8').split(/\r?\n/).filter(Boolean);
+      const byId = new Map(orders.map(o => [o.id, o]));
+      for (const line of lines) {
+        try {
+          const ev = JSON.parse(line);
+          if (ev && ev.op === 'create' && ev.order && ev.order.id && !byId.has(ev.order.id)) {
+            byId.set(ev.order.id, ev.order);
+            orders.push(ev.order);
+            replayed++;
+          } else if (ev && ev.op === 'update' && ev.order && ev.order.id && byId.has(ev.order.id)) {
+            Object.assign(byId.get(ev.order.id), ev.order);
+          } else if (ev && ev.op === 'delete' && ev.id && byId.has(ev.id)) {
+            byId.delete(ev.id);
+            orders = orders.filter(o => o.id !== ev.id);
+          }
+        } catch (e) {}
+      }
+    } catch (err) {
+      console.error('Failed to replay orders journal:', err.message);
+    }
+  }
+
+  if (!fs.existsSync(ORDERS_FILE) || replayed > 0) {
+    try { persistOrdersSync(); } catch (e) {}
+  }
+  console.log(`Loaded ${orders.length} orders into server memory${replayed ? ` (replayed ${replayed} from journal)` : ''}.`);
+}
+
+function loadAgentsStore() {
+  try {
+    if (fs.existsSync(AGENTS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(AGENTS_FILE, 'utf8'));
+      if (Array.isArray(parsed)) {
+        agents = parsed;
+        return;
+      }
+    }
+  } catch (err) {
+    console.error('Failed to load agents store:', err.message);
+  }
+  agents = [
+    { id: 'agt-makola-01', name: 'Abena Osei (Makola Field Officer)', phone: '0204473577', market: 'Makola Market', active: true },
+    { id: 'agt-kejetia-01', name: 'Kwame Boateng (Kejetia Field Officer)', phone: '0547652091', market: 'Kejetia Market', active: true },
+    { id: 'agt-kaneshie-01', name: 'Esi Mensah (Kaneshie Field Officer)', phone: '0204473577', market: 'Kaneshie Market', active: true }
+  ];
+  try { persistAgentsSync(); } catch (e) {}
 }
 
 function loadVendorsStore() {
@@ -195,10 +310,11 @@ function persistSync() {
 }
 
 function persistOrdersSync() {
-  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tmp = ORDERS_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(orders, null, 2), 'utf8');
-  fs.renameSync(tmp, ORDERS_FILE);
+  writeFileDurableSync(ORDERS_FILE, JSON.stringify(orders, null, 2), ORDERS_BACKUP_FILE);
+}
+
+function persistAgentsSync() {
+  writeFileDurableSync(AGENTS_FILE, JSON.stringify(agents, null, 2), AGENTS_FILE + '.bak');
 }
 
 function persistVendorsSync() {
@@ -238,6 +354,14 @@ function persistOrders() {
     catch (err) { console.error('Failed to persist orders:', err.message); }
   });
   return ordersWriteQueue;
+}
+
+function persistAgents() {
+  agentsWriteQueue = agentsWriteQueue.then(() => {
+    try { persistAgentsSync(); }
+    catch (err) { console.error('Failed to persist agents:', err.message); }
+  });
+  return agentsWriteQueue;
 }
 
 function persistVendors() {
@@ -544,7 +668,7 @@ async function handleApi(req, res, pathname) {
     return;
   }
 
-  // POST /api/orders  (Public — Customer placing delivery order)
+  // POST /api/orders  (Public — Customer placing order through middleware)
   if (method === 'POST' && pathname === '/api/orders') {
     const body = await readBody(req);
     const customer = body.customer || {};
@@ -554,37 +678,107 @@ async function handleApi(req, res, pathname) {
       return;
     }
 
+    // Idempotency protection: if client retries after a network drop, return existing order
+    const clientOrderId = body.clientOrderId ? String(body.clientOrderId).trim() : '';
+    if (clientOrderId) {
+      const existing = orders.find(o => o.clientOrderId === clientOrderId);
+      if (existing) {
+        sendJson(res, 200, {
+          ok: true,
+          deduplicated: true,
+          id: existing.id,
+          reference: existing.reference,
+          total: existing.totalAmount,
+          order: existing,
+          message: 'Order already saved in Ghana Local Markets Operations Hub'
+        });
+        return;
+      }
+    }
+
+    const hubWhatsapp = (siteContent && siteContent.contact && siteContent.contact.whatsapp) || '0204473577';
     const year = new Date().getFullYear();
     const reference = `ORD-${year}-${crypto.randomInt(100000, 999999)}`;
-    const subtotal = Number(body.subtotal || 0);
-    const packagingFee = Number(body.packagingFee || 5.00);
-    const deliveryFee = Number(body.deliveryFee || 25.00);
-    const totalAmount = Number(body.totalAmount || (subtotal + packagingFee + deliveryFee));
+
+    // Enrich each cart item with authoritative seller + registering agent details
+    const enrichedItems = items.map(item => {
+      const matchedVendor = item.vendorId
+        ? vendors.find(v => v.id === item.vendorId)
+        : null;
+
+      let regAgent = null;
+      const rawAgent = (matchedVendor && matchedVendor.registeredByAgent) || item.registeredByAgent || null;
+      if (rawAgent && (rawAgent.name || rawAgent.id)) {
+        const lookupAgent = rawAgent.id ? agents.find(a => a.id === rawAgent.id) : null;
+        regAgent = {
+          id: (lookupAgent && lookupAgent.id) || rawAgent.id || 'agent-custom',
+          name: (lookupAgent && lookupAgent.name) || String(rawAgent.name || '').trim(),
+          phone: (lookupAgent && lookupAgent.phone) || String(rawAgent.phone || '').trim()
+        };
+      }
+
+      const qty = Math.max(1, Number(item.quantity || 1));
+      const unitPrice = Number(item.price != null ? item.price : (matchedVendor ? matchedVendor.rawPrice : 0)) || 0;
+
+      return {
+        vendorId: item.vendorId || (matchedVendor ? matchedVendor.id : ''),
+        vendorName: (matchedVendor && matchedVendor.name) || item.vendorName || 'Market Trader',
+        vendorPhone: (matchedVendor && matchedVendor.phone) || item.vendorPhone || '',
+        contactPerson: (matchedVendor && matchedVendor.contactPerson) || item.contactPerson || (matchedVendor && matchedVendor.name) || item.vendorName || '',
+        market: (matchedVendor && matchedVendor.marketName) || item.market || 'Makola Market',
+        stall: (matchedVendor && matchedVendor.location) || item.stall || 'Main Market Alley',
+        product: item.product || (matchedVendor && matchedVendor.product) || 'Market Item',
+        unit: item.unit || (matchedVendor && matchedVendor.unit) || 'piece',
+        price: unitPrice,
+        quantity: qty,
+        lineTotal: unitPrice * qty,
+        note: String(item.note || '').trim(),
+        registeredByAgent: regAgent
+      };
+    });
+
+    const computedSubtotal = enrichedItems.reduce((sum, it) => sum + (it.price * it.quantity), 0);
+    const subtotal = Number(body.subtotal != null ? body.subtotal : computedSubtotal);
+    const packagingFee = Number(body.packagingFee != null ? body.packagingFee : 5.00);
+    const deliveryFee = Number(body.deliveryFee != null ? body.deliveryFee : 25.00);
+    const totalAmount = Number(body.totalAmount != null ? body.totalAmount : (subtotal + packagingFee + deliveryFee));
+
+    // Determine Agent Attribution vs General Middleware Queue
+    const agentMap = new Map();
+    for (const it of enrichedItems) {
+      if (it.registeredByAgent && it.registeredByAgent.name) {
+        const key = it.registeredByAgent.id || it.registeredByAgent.name.toLowerCase();
+        if (!agentMap.has(key)) {
+          agentMap.set(key, it.registeredByAgent);
+        }
+      }
+    }
+    const involvedAgents = Array.from(agentMap.values());
+    const routingQueue = involvedAgents.length > 0 ? 'agent' : 'general';
+    const assignedAgent = involvedAgents.length > 0
+      ? involvedAgents[0]
+      : { id: 'general', name: 'General Operations Queue', phone: hubWhatsapp };
 
     const orderRecord = {
       id: 'ord_' + crypto.randomBytes(8).toString('hex'),
+      clientOrderId: clientOrderId || null,
       reference,
+      channel: String(body.channel || 'web-basket'),
       status: 'pending', // pending, runner-assigned, picked-at-stall, at-hub-packaged, out-for-delivery, delivered, cancelled
+      routingQueue, // 'agent' | 'general'
+      assignedAgent,
+      involvedAgents,
       customer: {
-        name: String(customer.name || body.customerName || 'Anonymous Customer'),
-        phone: String(customer.phone || body.customerPhone || ''),
-        altPhone: String(customer.altPhone || body.altPhone || ''),
-        city: String(customer.city || body.deliveryCity || 'Accra Central'),
-        address: String(customer.address || body.deliveryAddress || ''),
-        notes: String(customer.notes || body.customerNotes || '')
+        name: String(customer.name || body.customerName || 'Anonymous Customer').trim(),
+        phone: String(customer.phone || body.customerPhone || '').trim(),
+        altPhone: String(customer.altPhone || body.altPhone || '').trim(),
+        city: String(customer.city || body.deliveryCity || 'Accra Central').trim(),
+        address: String(customer.address || body.deliveryAddress || '').trim(),
+        notes: String(customer.notes || body.customerNotes || '').trim()
       },
       deliverySpeed: String(body.deliverySpeed || 'Standard Same-Day'),
       paymentMethod: String(body.paymentMethod || 'Mobile Money (MoMo)'),
-      items: items.map(item => ({
-        vendorId: item.vendorId || '',
-        vendorName: item.vendorName || 'Market Trader',
-        market: item.market || 'Makola Market',
-        stall: item.stall || 'Main Market Alley',
-        product: item.product || 'Market Item',
-        price: item.price || 0,
-        quantity: item.quantity || 1,
-        note: item.note || ''
-      })),
+      items: enrichedItems,
       subtotal,
       packagingFee,
       deliveryFee,
@@ -606,25 +800,90 @@ async function handleApi(req, res, pathname) {
     };
 
     orders.push(orderRecord);
+    // Write to append-only journal synchronously FIRST, then flush atomic snapshot + backup
+    appendOrderJournalSync({ op: 'create', ts: orderRecord.createdAt, order: orderRecord });
     await persistOrders();
+    forwardOrderWebhook(orderRecord);
+
     sendJson(res, 201, {
       ok: true,
       id: orderRecord.id,
       reference: orderRecord.reference,
       total: orderRecord.totalAmount,
-      message: 'Order received by Ghana Local Markets Operations Hub'
+      routingQueue: orderRecord.routingQueue,
+      assignedAgent: orderRecord.assignedAgent,
+      involvedAgents: orderRecord.involvedAgents,
+      hubWhatsapp,
+      order: orderRecord,
+      message: 'Order securely saved by Ghana Local Markets Operations Middleware'
     });
     return;
   }
 
-  // GET /api/orders (Admin — view order dashboard)
+  // GET /api/orders/export (Admin — download full CSV or JSON backup of all saved orders)
+  if (method === 'GET' && pathname === '/api/orders/export') {
+    if (!requireAdmin(req, res)) return;
+    const url = new URL(req.url, 'http://localhost');
+    const format = (url.searchParams.get('format') || 'csv').toLowerCase();
+    const sorted = orders.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+    if (format === 'json') {
+      const payload = JSON.stringify({ exportedAt: new Date().toISOString(), count: sorted.length, orders: sorted }, null, 2);
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Disposition': `attachment; filename="ghana-local-markets-orders-${new Date().toISOString().slice(0, 10)}.json"`,
+        'Access-Control-Allow-Origin': '*'
+      });
+      res.end(payload);
+      return;
+    }
+
+    const cols = ['reference', 'createdAt', 'status', 'routingQueue', 'assignedAgent', 'assignedAgentPhone', 'customerName', 'customerPhone', 'city', 'address', 'paymentMethod', 'deliverySpeed', 'itemsDetail', 'subtotal', 'deliveryFee', 'totalAmount', 'notes'];
+    const escCsv = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const lines = [cols.join(',')];
+    for (const o of sorted) {
+      const itemsDetail = (o.items || []).map(it => `${it.quantity}x ${it.product} @ ${it.vendorName} (${it.market}, ${it.stall}, Tel:${it.vendorPhone || 'N/A'})`).join(' | ');
+      lines.push([
+        o.reference,
+        o.createdAt,
+        o.status,
+        o.routingQueue || 'general',
+        o.assignedAgent?.name || 'General Operations Queue',
+        o.assignedAgent?.phone || '',
+        o.customer?.name || '',
+        o.customer?.phone || '',
+        o.customer?.city || '',
+        o.customer?.address || '',
+        o.paymentMethod || '',
+        o.deliverySpeed || '',
+        itemsDetail,
+        o.subtotal || 0,
+        o.deliveryFee || 0,
+        o.totalAmount || 0,
+        o.customer?.notes || ''
+      ].map(escCsv).join(','));
+    }
+    res.writeHead(200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="ghana-local-markets-orders-${new Date().toISOString().slice(0, 10)}.csv"`,
+      'Access-Control-Allow-Origin': '*'
+    });
+    res.end(lines.join('\r\n'));
+    return;
+  }
+
+  // GET /api/orders (Admin — view order dashboard & middleware queues)
   if (method === 'GET' && pathname === '/api/orders') {
     if (!requireAdmin(req, res)) return;
     const url = new URL(req.url, 'http://localhost');
     const status = url.searchParams.get('status');
+    const queue = url.searchParams.get('queue');
     let list = orders.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     if (status && status !== 'all') {
       list = list.filter(o => o.status === status);
+    }
+    if (queue && queue !== 'all') {
+      list = list.filter(o => (o.routingQueue || 'general') === queue);
     }
 
     const stats = {
@@ -635,6 +894,8 @@ async function handleApi(req, res, pathname) {
       packagedAtHub: orders.filter(o => o.status === 'at-hub-packaged').length,
       outForDelivery: orders.filter(o => o.status === 'out-for-delivery').length,
       delivered: orders.filter(o => o.status === 'delivered').length,
+      agentAssigned: orders.filter(o => (o.routingQueue || 'general') === 'agent').length,
+      generalQueue: orders.filter(o => (o.routingQueue || 'general') === 'general').length,
       totalGmv: orders.reduce((sum, o) => sum + (o.totalAmount || 0), 0)
     };
 
@@ -642,7 +903,7 @@ async function handleApi(req, res, pathname) {
     return;
   }
 
-  // PATCH /api/orders/:id  (Admin — update status, runner, rider, notes)
+  // PATCH /api/orders/:id  (Admin — update status, assigned agent, runner, rider, notes)
   const orderPatchMatch = pathname.match(/^\/api\/orders\/(ord_[a-f0-9]+)$/);
   if (method === 'PATCH' && orderPatchMatch) {
     if (!requireAdmin(req, res)) return;
@@ -665,6 +926,20 @@ async function handleApi(req, res, pathname) {
       if (body.status === 'picked-at-stall' && order.runner) order.runner.collectedAt = new Date().toISOString();
       if (body.status === 'out-for-delivery' && order.rider) order.rider.dispatchedAt = new Date().toISOString();
       if (body.status === 'delivered' && order.rider) order.rider.deliveredAt = new Date().toISOString();
+    }
+
+    if (body.routingQueue === 'general') {
+      const hubWhatsapp = (siteContent && siteContent.contact && siteContent.contact.whatsapp) || '0204473577';
+      order.routingQueue = 'general';
+      order.assignedAgent = { id: 'general', name: 'General Operations Queue', phone: hubWhatsapp };
+    } else if (body.assignedAgentName || body.assignedAgentId) {
+      const lookup = body.assignedAgentId ? agents.find(a => a.id === body.assignedAgentId) : null;
+      order.routingQueue = 'agent';
+      order.assignedAgent = {
+        id: (lookup && lookup.id) || body.assignedAgentId || 'agent-manual',
+        name: (lookup && lookup.name) || String(body.assignedAgentName || '').trim(),
+        phone: (lookup && lookup.phone) || String(body.assignedAgentPhone || '').trim()
+      };
     }
 
     if (body.runnerName || body.runnerPhone) {
@@ -691,6 +966,7 @@ async function handleApi(req, res, pathname) {
     }
 
     order.updatedAt = new Date().toISOString();
+    appendOrderJournalSync({ op: 'update', ts: order.updatedAt, order });
     await persistOrders();
     sendJson(res, 200, { ok: true, order });
     return;
@@ -701,9 +977,53 @@ async function handleApi(req, res, pathname) {
     if (!requireAdmin(req, res)) return;
     const idx = orders.findIndex(o => o.id === orderPatchMatch[1]);
     if (idx === -1) { sendJson(res, 404, { ok: false, error: 'Order not found' }); return; }
+    const removedId = orders[idx].id;
     orders.splice(idx, 1);
+    appendOrderJournalSync({ op: 'delete', ts: new Date().toISOString(), id: removedId });
     await persistOrders();
     sendJson(res, 200, { ok: true });
+    return;
+  }
+
+  // Field Agents Registry Endpoints (Admin)
+  if (method === 'GET' && pathname === '/api/admin/agents') {
+    if (!requireAdmin(req, res)) return;
+    sendJson(res, 200, { ok: true, agents });
+    return;
+  }
+
+  if (method === 'POST' && pathname === '/api/admin/agents') {
+    if (!requireAdmin(req, res)) return;
+    const body = await readBody(req);
+    const name = String(body.name || '').trim();
+    const phone = String(body.phone || '').trim();
+    const market = String(body.market || 'All Markets').trim();
+    if (!name || !phone) {
+      sendJson(res, 400, { ok: false, error: 'Agent name and phone number are required' });
+      return;
+    }
+    const newAgent = {
+      id: 'agt-' + crypto.randomBytes(4).toString('hex'),
+      name,
+      phone,
+      market,
+      active: true,
+      createdAt: new Date().toISOString()
+    };
+    agents.push(newAgent);
+    await persistAgents();
+    sendJson(res, 201, { ok: true, agent: newAgent, agents });
+    return;
+  }
+
+  const agentMatch = pathname.match(/^\/api\/admin\/agents\/([a-zA-Z0-9_\-]+)$/);
+  if (method === 'DELETE' && agentMatch) {
+    if (!requireAdmin(req, res)) return;
+    const idx = agents.findIndex(a => a.id === agentMatch[1]);
+    if (idx === -1) { sendJson(res, 404, { ok: false, error: 'Agent not found' }); return; }
+    agents.splice(idx, 1);
+    await persistAgents();
+    sendJson(res, 200, { ok: true, agents });
     return;
   }
 
@@ -900,6 +1220,13 @@ async function handleApi(req, res, pathname) {
       hours: body.hours || 'Mon – Sat: 6:30 AM – 6:30 PM',
       contactPerson: body.contactPerson || body.name,
       altPhone: body.altPhone || '',
+      registeredByAgent: body.registeredByAgent && (body.registeredByAgent.name || body.registeredByAgent.id)
+        ? {
+            id: body.registeredByAgent.id || 'agent-custom',
+            name: String(body.registeredByAgent.name || '').trim(),
+            phone: String(body.registeredByAgent.phone || '').trim()
+          }
+        : null,
       paymentMethods: Array.isArray(body.paymentMethods) && body.paymentMethods.length ? body.paymentMethods : ['MTN Mobile Money', 'Cash at Stall'],
       deliveryOptions: body.deliveryOptions || 'Same-day courier within municipality • Inter-city dispatch via Lorry Station',
       established: body.established || `Est. ${new Date().getFullYear()}`,
@@ -1089,6 +1416,7 @@ function serveStatic(req, res, pathname) {
 
 loadStore();
 loadOrdersStore();
+loadAgentsStore();
 loadVendorsStore();
 loadGalleryStore();
 loadContentStore();

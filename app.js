@@ -1317,6 +1317,7 @@ function resetProductFilter() {
   const homeGrid = document.getElementById('homeProductsGrid');
   if (homeGrid && typeof window.__defaultHomeProductsHtml === 'string') {
     homeGrid.innerHTML = window.__defaultHomeProductsHtml;
+    if (typeof enhanceStaticProductCardsWithBasket === 'function') enhanceStaticProductCardsWithBasket();
   } else if (homeGrid) {
     homeGrid.querySelectorAll('.product-card').forEach((card) => {
       card.style.display = 'flex';
@@ -2226,7 +2227,7 @@ function renderBusinessCard(v) {
 
         <div style="display:flex; flex-direction:column; gap:0.45rem; margin-top:auto;">
           <button class="btn btn-gold btn-sm" onclick="addToCart('${v.id}')" style="width:100%; font-size:0.82rem; padding:0.6rem; display:flex; align-items:center; justify-content:center; gap:0.4rem; font-weight:800;">
-            <i class="fa fa-shopping-bag"></i> Order for Delivery (Basket)
+            <i class="fa fa-shopping-bag"></i> Add to Basket (Order)
           </button>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem;">
             <button class="btn btn-outline btn-sm" onclick="openBusinessDirectoryModal('${v.id}')" style="font-size:0.75rem; padding:0.5rem 0.2rem; display:flex; align-items:center; justify-content:center; gap:0.25rem;">
@@ -2472,6 +2473,15 @@ window.openBusinessDirectoryModal = function(businessId) {
    ========================================================================== */
 
 window.CART = [];
+window.__lastConfirmedOrderSlip = '';
+
+function formatWaPhone(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return '233204473577';
+  if (digits.startsWith('233')) return digits;
+  if (digits.startsWith('0')) return '233' + digits.slice(1);
+  return '233' + digits;
+}
 
 function initCart() {
   try {
@@ -2484,7 +2494,76 @@ function initCart() {
     window.CART = [];
   }
   updateCartBadge();
+  enhanceStaticProductCardsWithBasket();
+  syncPendingOrders();
+  window.addEventListener('online', syncPendingOrders);
 }
+
+/**
+ * Add an "Add to Basket" button to static featured cards on Home so customers can cart any item
+ */
+function enhanceStaticProductCardsWithBasket() {
+  document.querySelectorAll('#homeProductsGrid .product-card').forEach(card => {
+    const actions = card.querySelector('.product-card-actions');
+    if (!actions || actions.querySelector('.static-add-basket-btn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-gold btn-sm static-add-basket-btn';
+    btn.style.cssText = 'width:100%; margin-bottom:0.45rem; font-size:0.82rem; padding:0.6rem; font-weight:800; display:flex; align-items:center; justify-content:center; gap:0.4rem;';
+    btn.innerHTML = '<i class="fa fa-shopping-bag"></i> Add to Basket (Order)';
+    btn.addEventListener('click', () => addStaticCardToCart(card));
+    actions.style.display = 'flex';
+    actions.style.flexDirection = 'column';
+    actions.insertBefore(btn, actions.firstChild);
+  });
+}
+
+window.addStaticCardToCart = function(card) {
+  if (!card) return;
+  const productName = (card.querySelector('.product-name')?.textContent || card.getAttribute('data-product') || 'Market Item').trim();
+  const priceText = (card.querySelector('.product-price-val')?.textContent || 'GH₵ 0').trim();
+  const priceVal = parsePrice(priceText);
+  const marketTag = (card.querySelector('.product-category-tag')?.textContent || card.getAttribute('data-market') || 'Ghana Market').trim();
+  const traderRaw = (card.querySelector('.trader-name')?.textContent || card.getAttribute('data-trader') || 'Verified Trader').trim();
+  const stallRaw = (card.querySelector('.trader-stall-loc')?.textContent || 'Main Market Alley').replace(/📍/g, '').trim();
+  const imgSrc = card.querySelector('img')?.getAttribute('src') || 'assets/images/products/wax_prints.jpg';
+
+  // Try matching to a full vendor record if loaded
+  const matchedVendor = (window.MARKET_VENDORS || []).find(v =>
+    v.name.toLowerCase().includes(traderRaw.split('—')[0].trim().toLowerCase()) &&
+    (v.marketName || '').toLowerCase().includes((card.getAttribute('data-market') || '').toLowerCase())
+  );
+
+  const vendorId = matchedVendor ? matchedVendor.id : ('static-' + productName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 28));
+  const existingIdx = window.CART.findIndex(i => i.vendorId === vendorId && i.product === productName);
+
+  if (existingIdx > -1) {
+    window.CART[existingIdx].quantity += 1;
+  } else {
+    window.CART.push({
+      vendorId,
+      vendorName: matchedVendor ? matchedVendor.name : traderRaw,
+      vendorPhone: matchedVendor ? (matchedVendor.phone || '0204473577') : '0204473577',
+      contactPerson: matchedVendor ? (matchedVendor.contactPerson || matchedVendor.name) : traderRaw.split('—')[0].trim(),
+      market: matchedVendor ? matchedVendor.marketName : marketTag,
+      stall: matchedVendor ? matchedVendor.location : stallRaw,
+      registeredByAgent: matchedVendor ? (matchedVendor.registeredByAgent || null) : null,
+      product: productName,
+      price: priceVal,
+      displayPrice: priceText,
+      unit: matchedVendor ? (matchedVendor.unit || 'unit') : 'unit',
+      image: imgSrc,
+      quantity: 1,
+      note: ''
+    });
+  }
+
+  saveCart();
+  if (typeof showToast === 'function') {
+    showToast(`✓ Added "${productName}" to your Market Basket!`, 'green');
+  }
+  openCartDrawer();
+};
 
 function saveCart() {
   try {
@@ -2526,8 +2605,11 @@ window.addToCart = function(vendorId, customProduct, customPrice) {
     window.CART.push({
       vendorId: v.id,
       vendorName: v.name,
+      vendorPhone: v.phone || '',
+      contactPerson: v.contactPerson || v.name || '',
       market: v.marketName,
       stall: v.location,
+      registeredByAgent: v.registeredByAgent || null,
       product: productName,
       price: priceVal,
       displayPrice: displayPrice,
@@ -2626,6 +2708,9 @@ window.renderCartDrawer = function() {
       groups[groupKey] = {
         title: groupKey,
         vendorName: item.vendorName,
+        vendorPhone: item.vendorPhone || '',
+        contactPerson: item.contactPerson || '',
+        registeredByAgent: item.registeredByAgent || null,
         items: []
       };
     }
@@ -2634,11 +2719,19 @@ window.renderCartDrawer = function() {
 
   let html = '';
   for (const [key, grp] of Object.entries(groups)) {
+    const agentBadge = grp.registeredByAgent && grp.registeredByAgent.name
+      ? `<span style="background:rgba(41,176,84,0.12); color:var(--color-green-deep); padding:2px 7px; border-radius:6px; font-size:0.68rem; font-weight:800;">Agent: ${grp.registeredByAgent.name}</span>`
+      : `<span style="background:rgba(15,23,42,0.08); color:var(--color-ink-muted); padding:2px 7px; border-radius:6px; font-size:0.68rem; font-weight:700;">General Desk</span>`;
     html += `
       <div class="cart-stall-group">
-        <div class="cart-stall-header">
-          <span><i class="fa fa-map-marker-alt" style="color:var(--color-crimson);"></i> ${grp.title}</span>
-          <span style="font-weight:700; color:var(--color-ink-muted);">${grp.vendorName}</span>
+        <div class="cart-stall-header" style="flex-direction:column; align-items:flex-start; gap:0.25rem;">
+          <div style="display:flex; justify-content:space-between; width:100%; align-items:center; gap:0.5rem;">
+            <span><i class="fa fa-map-marker-alt" style="color:var(--color-crimson);"></i> ${grp.title}</span>
+            ${agentBadge}
+          </div>
+          <div style="font-size:0.74rem; color:var(--color-ink-muted); font-weight:600;">
+            Seller: <strong style="color:var(--color-ink-primary);">${grp.vendorName}</strong>${grp.vendorPhone ? ` • Tel: ${grp.vendorPhone}` : ''}
+          </div>
         </div>
         <div>
           ${grp.items.map(it => `
@@ -2679,9 +2772,186 @@ window.openCheckoutModal = function() {
     return;
   }
   closeCartDrawer();
+  renderCheckoutSellerPreview();
   updateDeliveryFee();
   openModal('modal-checkout');
 };
+
+function renderCheckoutSellerPreview() {
+  const el = document.getElementById('checkoutSellerPreview');
+  if (!el) return;
+  const rows = (window.CART || []).map((it, idx) => `
+    <div style="padding:0.4rem 0; ${idx > 0 ? 'border-top:1px dashed var(--border-hairline);' : ''}">
+      <div style="display:flex; justify-content:space-between; gap:0.5rem;">
+        <strong>${it.quantity}x ${it.product}</strong>
+        <strong style="color:var(--color-green-deep);">GH₵ ${(it.price * it.quantity).toFixed(2)}</strong>
+      </div>
+      <div style="font-size:0.74rem; color:var(--color-ink-muted); margin-top:2px;">
+        Seller: <strong>${it.vendorName}</strong>${it.vendorPhone ? ` (${it.vendorPhone})` : ''} • ${it.market} • ${it.stall}
+        ${it.registeredByAgent?.name ? ` • <span style="color:var(--color-green-deep); font-weight:700;">Agent: ${it.registeredByAgent.name}</span>` : ' • <span>General Desk</span>'}
+      </div>
+    </div>
+  `).join('');
+
+  el.innerHTML = `
+    <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.05em; font-weight:800; color:var(--color-gold-deep); margin-bottom:0.35rem;">
+      Selected Sellers &amp; Items (${window.CART.length}) — Included in WhatsApp Slip
+    </div>
+    ${rows}
+  `;
+}
+
+function buildWhatsAppOrderSlip(order) {
+  const routingText = order.routingQueue === 'agent' && order.assignedAgent?.name
+    ? `Assigned Agent — ${order.assignedAgent.name}${order.assignedAgent.phone ? ` (${order.assignedAgent.phone})` : ''}`
+    : 'General Operations Queue (Any Available Agent)';
+
+  const itemsText = (order.items || []).map((it, idx) => {
+    const lineTotal = (Number(it.price || 0) * Number(it.quantity || 1)).toFixed(2);
+    const agentLine = it.registeredByAgent?.name
+      ? `   • Stall Agent: ${it.registeredByAgent.name}${it.registeredByAgent.phone ? ` (${it.registeredByAgent.phone})` : ''}`
+      : `   • Stall Agent: General Operations Queue`;
+    const noteLine = it.note ? `\n   • Note: ${it.note}` : '';
+    const sellerContact = it.contactPerson && it.contactPerson !== it.vendorName ? ` (${it.contactPerson})` : '';
+    return (
+      `${idx + 1}. *${it.quantity}x ${it.product}* — GH₵ ${lineTotal}\n` +
+      `   • Seller: ${it.vendorName}${sellerContact}\n` +
+      `   • Seller Phone: ${it.vendorPhone || 'Hub Verified'}\n` +
+      `   • Market: ${it.market}\n` +
+      `   • Stall: ${it.stall}\n` +
+      `${agentLine}${noteLine}`
+    );
+  }).join('\n\n');
+
+  const extraNotes = order.customer?.notes ? `\n• Instructions: ${order.customer.notes}` : '';
+
+  return (
+    `*NEW ORDER — GHANA LOCAL MARKETS*\n` +
+    `*Order Ref:* ${order.reference}\n` +
+    `*Middleware Routing:* ${routingText}\n\n` +
+    `*CUSTOMER DETAILS*\n` +
+    `• Name: ${order.customer?.name || 'Customer'}\n` +
+    `• Phone: ${order.customer?.phone || ''}\n` +
+    `• Delivery Area: ${order.customer?.city || ''}\n` +
+    `• Address: ${order.customer?.address || ''}\n` +
+    `• Speed: ${order.deliverySpeed || 'Standard Same-Day'}\n` +
+    `• Payment: ${order.paymentMethod || 'Mobile Money'}${extraNotes}\n\n` +
+    `*SELECTED ITEMS & SELLER DETAILS*\n` +
+    `${itemsText}\n\n` +
+    `*ORDER SUMMARY*\n` +
+    `• Items Subtotal: GH₵ ${Number(order.subtotal || 0).toFixed(2)}\n` +
+    `• Packaging: GH₵ ${Number(order.packagingFee || 5).toFixed(2)}\n` +
+    `• Delivery: GH₵ ${Number(order.deliveryFee || 0).toFixed(2)}\n` +
+    `• *TOTAL PAYABLE: GH₵ ${Number(order.totalAmount || 0).toFixed(2)}*\n\n` +
+    `Please assist to confirm availability and fulfill this order.`
+  );
+}
+
+function getPendingSyncOrders() {
+  try {
+    const raw = localStorage.getItem('glm_pending_sync_orders');
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function savePendingSyncOrders(arr) {
+  try {
+    localStorage.setItem('glm_pending_sync_orders', JSON.stringify(arr));
+  } catch (e) {}
+}
+
+function saveLocalOrderHistory(order) {
+  try {
+    const raw = localStorage.getItem('glm_order_history');
+    const arr = raw ? JSON.parse(raw) : [];
+    arr.unshift(order);
+    localStorage.setItem('glm_order_history', JSON.stringify(arr.slice(0, 50)));
+  } catch (e) {}
+}
+
+async function syncPendingOrders() {
+  const pending = getPendingSyncOrders();
+  if (!pending.length) return;
+  const remaining = [];
+  for (const payload of pending) {
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        remaining.push(payload);
+      }
+    } catch (e) {
+      remaining.push(payload);
+    }
+  }
+  savePendingSyncOrders(remaining);
+}
+
+window.copyConfirmedOrderSlip = function() {
+  if (!window.__lastConfirmedOrderSlip) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(window.__lastConfirmedOrderSlip).then(() => {
+      if (typeof showToast === 'function') showToast('✓ Full order slip copied to clipboard!', 'green');
+    });
+  }
+};
+
+function showOrderConfirmedModal(order, hubWhatsapp, syncedToServer) {
+  const slip = buildWhatsAppOrderSlip(order);
+  window.__lastConfirmedOrderSlip = slip;
+
+  const hubWaNumber = formatWaPhone(hubWhatsapp || '0204473577');
+  const hubWaUrl = `https://wa.me/${hubWaNumber}?text=${encodeURIComponent(slip)}`;
+
+  const titleEl = document.getElementById('confirmedOrderTitle');
+  const routingEl = document.getElementById('confirmedOrderRoutingBadge');
+  const hubBtn = document.getElementById('confirmedWaHubBtn');
+  const agentBtn = document.getElementById('confirmedWaAgentBtn');
+  const agentBtnLabel = document.getElementById('confirmedWaAgentBtnLabel');
+  const previewEl = document.getElementById('confirmedOrderSlipPreview');
+
+  if (titleEl) titleEl.textContent = `Order ${order.reference} — GH₵ ${Number(order.totalAmount || 0).toFixed(2)}`;
+  if (previewEl) previewEl.textContent = slip;
+  if (hubBtn) hubBtn.href = hubWaUrl;
+
+  if (routingEl) {
+    const syncNote = syncedToServer
+      ? '<span style="color:var(--color-green-deep); font-weight:800;">✓ Stored in Operations Middleware</span>'
+      : '<span style="color:#b45309; font-weight:800;">⏳ Saved locally (will auto-sync when connection restores)</span>';
+
+    if (order.routingQueue === 'agent' && order.assignedAgent?.name) {
+      routingEl.innerHTML = `
+        <div style="margin-bottom:4px;">${syncNote}</div>
+        <div><strong>Assigned Field Agent:</strong> ${order.assignedAgent.name}${order.assignedAgent.phone ? ` (${order.assignedAgent.phone})` : ''}</div>
+      `;
+    } else {
+      routingEl.innerHTML = `
+        <div style="margin-bottom:4px;">${syncNote}</div>
+        <div><strong>Middleware Queue:</strong> General Operations Desk (next available agent will assist)</div>
+      `;
+    }
+  }
+
+  if (agentBtn) {
+    const agentWa = order.routingQueue === 'agent' && order.assignedAgent?.phone ? formatWaPhone(order.assignedAgent.phone) : '';
+    if (agentWa && agentWa !== hubWaNumber) {
+      agentBtn.style.display = 'flex';
+      agentBtn.href = `https://wa.me/${agentWa}?text=${encodeURIComponent(slip)}`;
+      if (agentBtnLabel) agentBtnLabel.textContent = `Message Stall Agent: ${order.assignedAgent.name}`;
+    } else {
+      agentBtn.style.display = 'none';
+    }
+  }
+
+  openModal('modal-order-confirmed');
+}
 
 window.updateDeliveryFee = function() {
   const zoneSelect = document.getElementById('checkoutZone');
@@ -2704,72 +2974,112 @@ window.updateDeliveryFee = function() {
 
 window.handleCheckoutSubmit = async function(e) {
   e.preventDefault();
+  if (!window.CART || !window.CART.length) {
+    if (typeof showToast === 'function') showToast('Your basket is empty!', 'default');
+    return;
+  }
+
   const btn = document.getElementById('checkoutSubmitBtn');
   if (btn) {
     btn.disabled = true;
-    btn.textContent = 'Submitting Order to Hub...';
+    btn.textContent = 'Saving Order to Hub...';
   }
 
-  try {
-    const zoneSelect = document.getElementById('checkoutZone');
-    const selectedOption = zoneSelect.options[zoneSelect.selectedIndex];
-    const deliveryFee = parseFloat(selectedOption?.getAttribute('data-fee') || '35');
-    const subtotal = window.CART.reduce((sum, it) => sum + (it.price * it.quantity), 0);
-    const packagingFee = 5.00;
-    const totalAmount = subtotal + packagingFee + deliveryFee;
+  const zoneSelect = document.getElementById('checkoutZone');
+  const selectedOption = zoneSelect.options[zoneSelect.selectedIndex];
+  const deliveryFee = parseFloat(selectedOption?.getAttribute('data-fee') || '35');
+  const subtotal = window.CART.reduce((sum, it) => sum + (it.price * it.quantity), 0);
+  const packagingFee = 5.00;
+  const totalAmount = subtotal + packagingFee + deliveryFee;
+  const clientOrderId = 'cli_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
 
-    const payload = {
-      customerName: document.getElementById('checkoutName').value.trim(),
-      customerPhone: document.getElementById('checkoutPhone').value.trim(),
-      deliveryCity: zoneSelect.options[zoneSelect.selectedIndex].text.split('(')[0].trim(),
-      deliveryAddress: document.getElementById('checkoutAddress').value.trim(),
-      deliverySpeed: document.getElementById('checkoutSpeed').value,
-      paymentMethod: document.getElementById('checkoutPayment').value,
-      customerNotes: document.getElementById('checkoutNotes').value.trim(),
-      items: window.CART,
+  const payload = {
+    clientOrderId,
+    channel: 'web-basket-whatsapp',
+    customerName: document.getElementById('checkoutName').value.trim(),
+    customerPhone: document.getElementById('checkoutPhone').value.trim(),
+    deliveryCity: zoneSelect.options[zoneSelect.selectedIndex].text.split('(')[0].trim(),
+    deliveryAddress: document.getElementById('checkoutAddress').value.trim(),
+    deliverySpeed: document.getElementById('checkoutSpeed').value,
+    paymentMethod: document.getElementById('checkoutPayment').value,
+    customerNotes: document.getElementById('checkoutNotes').value.trim(),
+    items: JSON.parse(JSON.stringify(window.CART)),
+    subtotal,
+    packagingFee,
+    deliveryFee,
+    totalAmount
+  };
+
+  // Persist locally BEFORE network call so the order can never be lost
+  const pendingList = getPendingSyncOrders();
+  pendingList.push(payload);
+  savePendingSyncOrders(pendingList);
+
+  let savedOrder = null;
+  let hubWhatsapp = '0204473577';
+  let syncedToServer = false;
+
+  // Submit to backend middleware with automatic retry on transient failure
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (res.ok && json.ok) {
+        savedOrder = json.order;
+        hubWhatsapp = json.hubWhatsapp || hubWhatsapp;
+        syncedToServer = true;
+        break;
+      }
+    } catch (err) {
+      if (attempt === 1) await new Promise(r => setTimeout(r, 600));
+    }
+  }
+
+  if (syncedToServer) {
+    savePendingSyncOrders(getPendingSyncOrders().filter(p => p.clientOrderId !== clientOrderId));
+  } else {
+    // Build offline fallback order object so WhatsApp handoff STILL works with all seller details
+    const agentsInCart = payload.items.map(i => i.registeredByAgent).filter(a => a && a.name);
+    savedOrder = {
+      reference: `ORD-${new Date().getFullYear()}-LOCAL-${String(Date.now()).slice(-4)}`,
+      routingQueue: agentsInCart.length ? 'agent' : 'general',
+      assignedAgent: agentsInCart.length ? agentsInCart[0] : { id: 'general', name: 'General Operations Queue', phone: hubWhatsapp },
+      customer: {
+        name: payload.customerName,
+        phone: payload.customerPhone,
+        city: payload.deliveryCity,
+        address: payload.deliveryAddress,
+        notes: payload.customerNotes
+      },
+      deliverySpeed: payload.deliverySpeed,
+      paymentMethod: payload.paymentMethod,
+      items: payload.items,
       subtotal,
       packagingFee,
       deliveryFee,
       totalAmount
     };
+  }
 
-    const res = await fetch('/api/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+  saveLocalOrderHistory(savedOrder);
+  window.CART = [];
+  saveCart();
+  closeModal('modal-checkout');
+  if (typeof launchConfetti === 'function') launchConfetti();
 
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error || 'Failed to place order');
+  if (typeof showToast === 'function') {
+    showToast(`✓ Order ${savedOrder.reference} saved! Tap the button to send it on WhatsApp.`, 'green', 8000);
+  }
 
-    // Order Success
-    const ref = json.reference;
-    window.CART = [];
-    saveCart();
-    closeModal('modal-checkout');
-    if (typeof launchConfetti === 'function') launchConfetti();
+  showOrderConfirmedModal(savedOrder, hubWhatsapp, syncedToServer);
 
-    if (typeof showToast === 'function') {
-      showToast(`🎉 Order Placed! Ref: ${ref}. Our runner is picking your items from the market stalls.`, 'green', 9000);
-    }
-
-    // Pre-create customer WhatsApp direct concierge link
-    const waMsg = `Hello Ghana Local Markets Operations Hub! I just placed delivery order *${ref}* for GH₵ ${totalAmount.toFixed(2)} to be delivered to ${payload.deliveryAddress}. Please confirm receipt.`;
-    const waUrl = `https://wa.me/233204473577?text=${encodeURIComponent(waMsg)}`;
-    
-    setTimeout(() => {
-      if (confirm(`Order ${ref} placed successfully!\n\nTotal: GH₵ ${totalAmount.toFixed(2)}\n\nWould you like to open WhatsApp to connect directly with our Makola Operations Hub Dispatcher?`)) {
-        window.open(waUrl, '_blank');
-      }
-    }, 600);
-
-  } catch (err) {
-    alert('Order submission error: ' + err.message);
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = 'Confirm Order & Dispatch Runner';
-    }
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = 'Save Order & Push to WhatsApp Desk →';
   }
 };
 
