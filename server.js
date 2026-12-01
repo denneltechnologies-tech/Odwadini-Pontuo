@@ -746,7 +746,23 @@ async function handleApi(req, res, pathname) {
     let data = body.data && typeof body.data === 'object' ? { ...body.data } : {};
     if (Object.keys(data).length === 0) {
       for (const [k, v] of Object.entries(body || {})) {
-        if (k !== 'type' && k !== 'data') data[k] = v;
+        if (k !== 'type' && k !== 'data' && k !== 'clientSubmissionId') data[k] = v;
+      }
+    }
+
+    // Idempotency guard so silent sendBeacon + fetch retries never duplicate a signup
+    const clientSubmissionId = String(body.clientSubmissionId || data.clientSubmissionId || '').trim();
+    if (clientSubmissionId) {
+      const existing = submissions.find(s => s.clientSubmissionId === clientSubmissionId);
+      if (existing) {
+        sendJson(res, 200, {
+          ok: true,
+          deduped: true,
+          id: existing.id,
+          reference: existing.reference,
+          registeredByAgent: existing.registeredByAgent || null
+        });
+        return;
       }
     }
 
@@ -796,6 +812,7 @@ async function handleApi(req, res, pathname) {
 
     const record = {
       id: 'sub_' + crypto.randomBytes(8).toString('hex'),
+      clientSubmissionId: clientSubmissionId || undefined,
       reference: makeReference(type),
       type,
       status: 'new',

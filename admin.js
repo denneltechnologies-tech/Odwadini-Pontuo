@@ -73,12 +73,12 @@ function selectLoginRole(role) {
   } else if (role === 'packaging') {
     $('staffIdLabel').textContent = 'Packaging Store Code or Phone';
     $('staffIdentifier').placeholder = 'e.g. PKG-HUB01 or 0200001111';
-    $('staffLoginHint').innerHTML = 'Default Packaging Desk: <strong>PKG-HUB01</strong> / PIN <strong>1234</strong>';
+    $('staffLoginHint').innerHTML = 'Default Packaging Store: <strong>PKG-HUB01</strong> (or <strong>0200001111</strong>) / PIN <strong>1234</strong>';
     $('loginBtn').textContent = 'Open Branding & Packaging Desk';
   } else {
     $('staffIdLabel').textContent = 'Field Agent Code or Phone';
-    $('staffIdentifier').placeholder = 'e.g. AGT-MAK01 or 0204473577';
-    $('staffLoginHint').innerHTML = 'Default Field Agent: <strong>AGT-MAK01</strong> / PIN <strong>1234</strong>';
+    $('staffIdentifier').placeholder = 'e.g. AGT-101, 234, or Phone';
+    $('staffLoginHint').innerHTML = 'Agents: <strong>AGT-101</strong> (0204473577) or your Agent Code / Phone + PIN (default <strong>1234</strong>)';
     $('loginBtn').textContent = 'Open Field & Pickup Agent App';
   }
 }
@@ -301,13 +301,28 @@ async function boot() {
     loadAdminGallery()
   ]);
 
-  // Background auto-refresh every 20 seconds
+  // Background auto-refresh every 12 seconds + instant refresh whenever tab regains focus
   if (pollTimer) clearInterval(pollTimer);
   pollTimer = setInterval(async () => {
     try {
       await Promise.all([loadAll(true), loadOrders(true)]);
     } catch (e) { /* ignore silent error in poll */ }
-  }, 20000);
+  }, 12000);
+
+  if (!window.__odwFocusRefreshBound) {
+    window.__odwFocusRefreshBound = true;
+    const instantSync = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (token) {
+        loadAll(true).catch(() => {});
+        loadOrders(true).catch(() => {});
+      } else if (packagingToken) {
+        loadPackagingOrders().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', instantSync);
+    window.addEventListener('focus', instantSync);
+  }
 }
 
 async function loadAll(isSilent = false) {

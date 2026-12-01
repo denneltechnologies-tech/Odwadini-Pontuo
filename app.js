@@ -1376,6 +1376,33 @@ function selectMarketFromModal(marketName) {
  */
 /* Dead legacy handleTraderRegister removed — unified below in window.handleTraderRegisterSubmit */
 
+function getMiddlewareApiEndpoints(pathSuffix) {
+  const cleanPath = pathSuffix.startsWith('/') ? pathSuffix : '/' + pathSuffix;
+  const fallbackLive = 'https://ghanalocalmarkets.com' + cleanPath;
+  try {
+    const proto = window.location.protocol;
+    const host = (window.location.hostname || '').toLowerCase();
+    if (proto === 'file:') return [fallbackLive];
+    if (host.includes('ghanalocalmarkets.com') || host.includes('sslip.io')) {
+      return [cleanPath];
+    }
+    return [cleanPath, fallbackLive];
+  } catch (e) {
+    return [cleanPath, fallbackLive];
+  }
+}
+
+function sendSilentBeaconToAdmin(pathSuffix, payload) {
+  try {
+    if (typeof navigator === 'undefined' || typeof navigator.sendBeacon !== 'function') return false;
+    const endpoints = getMiddlewareApiEndpoints(pathSuffix);
+    const blob = new Blob([JSON.stringify(payload)], { type: 'text/plain;charset=UTF-8' });
+    return navigator.sendBeacon(endpoints[0], blob);
+  } catch (e) {
+    return false;
+  }
+}
+
 function getPendingSubmissions() {
   try {
     const raw = localStorage.getItem('glm_pending_submissions');
@@ -1391,19 +1418,26 @@ function savePendingSubmissions(arr) {
 async function syncPendingSubmissions() {
   const pending = getPendingSubmissions();
   if (!pending.length) return;
+  const endpoints = getMiddlewareApiEndpoints('/api/submissions');
   const remaining = [];
   for (const item of pending) {
-    try {
-      const res = await fetch('/api/submissions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(item.body)
-      });
-      const json = await res.json();
-      if (!res.ok || !json.ok) remaining.push(item);
-    } catch (e) {
-      remaining.push(item);
+    let delivered = false;
+    for (const url of endpoints) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify(item.body)
+        });
+        const json = await res.json();
+        if (res.ok && json && json.ok) {
+          delivered = true;
+          break;
+        }
+      } catch (e) {}
     }
+    if (!delivered) remaining.push(item);
   }
   savePendingSubmissions(remaining);
 }
@@ -1411,30 +1445,73 @@ async function syncPendingSubmissions() {
 document.addEventListener('DOMContentLoaded', () => {
   syncPendingSubmissions();
   window.addEventListener('online', syncPendingSubmissions);
+
+  // Silent Admin Mirror for ANY direct WhatsApp ("Push to WhatsApp" / Exhibitor / Stall) link click
+  document.addEventListener('click', (ev) => {
+    const link = ev.target && ev.target.closest ? ev.target.closest('a[href*="wa.me/"]') : null;
+    if (!link) return;
+    if (link.dataset.glmLogged === '1' || link.id === 'waBtnConfirm' || link.id === 'agentWaBtnConfirm') return;
+
+    try {
+      const parsed = new URL(link.href);
+      const rawText = parsed.searchParams.get('text') || '';
+      const lower = rawText.toLowerCase();
+      // Skip product card buttons that already fire logDirectWhatsAppOrderToMiddleware via onclick
+      if (link.closest('.product-card') || link.closest('.market-vendor-card')) return;
+
+      let type = 'contact';
+      if (lower.includes('register my stall') || lower.includes('verified trader') || lower.includes('register stall')) {
+        type = 'vendor';
+      } else if (lower.includes('exhibitor') || lower.includes('exhibition')) {
+        type = 'exhibition';
+      } else if (lower.includes('partner')) {
+        type = 'partner';
+      }
+
+      const clientSubmissionId = 'wa_click_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      const payload = {
+        type,
+        clientSubmissionId,
+        data: {
+          name: `WhatsApp Inquiry (${(link.textContent || 'Direct WhatsApp').trim().slice(0, 50)})`,
+          channel: 'direct-whatsapp-click',
+          message: rawText || link.href,
+          pageUrl: window.location.href
+        }
+      };
+      sendSilentBeaconToAdmin('/api/submissions', payload);
+    } catch (e) {}
+  }, true);
 });
 
 async function persistPublicSubmissionWithRetry(type, data) {
-  const localId = 'psub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-  const body = { type, data };
+  const localId = 'psub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+  const body = { type, clientSubmissionId: localId, data };
   const list = getPendingSubmissions();
   list.push({ localId, body });
   savePendingSubmissions(list);
 
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
-      const res = await fetch('/api/submissions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        keepalive: true,
-        body: JSON.stringify(body)
-      });
-      const json = await res.json();
-      if (res.ok && json && json.ok) {
-        savePendingSubmissions(getPendingSubmissions().filter(x => x.localId !== localId));
-        return json;
+  // Immediately mirror silently via sendBeacon so even if WhatsApp steals focus, Admin gets it
+  sendSilentBeaconToAdmin('/api/submissions', body);
+
+  const endpoints = getMiddlewareApiEndpoints('/api/submissions');
+  for (const url of endpoints) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify(body)
+        });
+        const json = await res.json();
+        if (res.ok && json && json.ok) {
+          savePendingSubmissions(getPendingSubmissions().filter(x => x.localId !== localId));
+          return json;
+        }
+      } catch (e) {
+        if (attempt === 1) await new Promise(r => setTimeout(r, 350));
       }
-    } catch (e) {
-      if (attempt === 1) await new Promise(r => setTimeout(r, 500));
     }
   }
   return { ok: false };
@@ -1822,18 +1899,14 @@ async function handleExhibitionBooking(event) {
   const prods = (form.querySelector('[name="products_to_exhibit"]')?.value || '').trim();
 
   let refCode = '';
-  try {
-    const res = await fetch('/api/submissions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        type: 'exhibition',
-        data: { name: contact || biz, business_name: biz, exhibition_title: exh, phone, products_to_exhibit: prods }
-      })
-    });
-    const json = await res.json();
-    if (json && json.ok) refCode = json.reference || '';
-  } catch (e) {}
+  const json = await persistPublicSubmissionWithRetry('exhibition', {
+    name: contact || biz,
+    business_name: biz,
+    exhibition_title: exh,
+    phone,
+    products_to_exhibit: prods
+  });
+  if (json && json.ok) refCode = json.reference || '';
 
   closeModal('modal-book-exhibition');
   form.reset();
@@ -3841,28 +3914,36 @@ window.handleCheckoutSubmit = async function(e) {
   pendingList.push(payload);
   savePendingSyncOrders(pendingList);
 
+  // Immediately mirror order silently via sendBeacon (server deduplicates on clientOrderId)
+  sendSilentBeaconToAdmin('/api/orders', payload);
+
   let savedOrder = null;
   let hubWhatsapp = '0204473577';
   let syncedToServer = false;
 
-  // Submit to backend middleware with automatic retry on transient failure
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
-      const res = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const json = await res.json();
-      if (res.ok && json.ok) {
-        savedOrder = json.order;
-        hubWhatsapp = json.hubWhatsapp || hubWhatsapp;
-        syncedToServer = true;
-        break;
+  // Submit to backend middleware with automatic retry + live fallback
+  const orderEndpoints = getMiddlewareApiEndpoints('/api/orders');
+  for (const url of orderEndpoints) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (res.ok && json.ok) {
+          savedOrder = json.order;
+          hubWhatsapp = json.hubWhatsapp || hubWhatsapp;
+          syncedToServer = true;
+          break;
+        }
+      } catch (err) {
+        if (attempt === 1) await new Promise(r => setTimeout(r, 400));
       }
-    } catch (err) {
-      if (attempt === 1) await new Promise(r => setTimeout(r, 600));
     }
+    if (syncedToServer) break;
   }
 
   if (syncedToServer) {
