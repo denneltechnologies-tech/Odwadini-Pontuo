@@ -4537,6 +4537,21 @@
               <input type="tel" name="phone" required placeholder="e.g. 0204473577"
                 style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
             </div>
+            <div style="padding-top:0.5rem; border-top:1px dashed var(--border-hairline);">
+              <label style="font-size:0.82rem; font-weight:700;">Field Agent Who Registered This Stall (Optional)</label>
+              <select name="agent_id" id="registerVendorAgentSelect" class="public-agent-select"
+                onchange="toggleCustomAgentInputs('vendorCustomAgentWrap', this.value)"
+                style="width:100%; padding:0.6rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:4px;">
+                <option value="">Self-Registered (General Operations Desk)</option>
+                <option value="__new__">+ Add New Field Agent Name &amp; Phone</option>
+              </select>
+              <div id="vendorCustomAgentWrap" style="display:none; grid-template-columns:1fr 1fr; gap:0.5rem; margin-top:0.5rem;">
+                <input type="text" name="agent_name" placeholder="Agent Full Name"
+                  style="width:100%; padding:0.55rem 0.75rem; border-radius:8px; border:1px solid var(--border-medium); font-size:0.85rem;">
+                <input type="tel" name="agent_phone" placeholder="Agent WhatsApp"
+                  style="width:100%; padding:0.55rem 0.75rem; border-radius:8px; border:1px solid var(--border-medium); font-size:0.85rem;">
+              </div>
+            </div>
             <button type="submit" class="btn btn-primary" style="margin-top:0.75rem; width:100%;">Complete Free
               Registration</button>
           </div>
@@ -4575,6 +4590,11 @@
                 style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
             </div>
             <div>
+              <label style="font-size:0.82rem; font-weight:700;">Phone / WhatsApp Number *</label>
+              <input type="tel" name="phone" required placeholder="e.g. 0244123456"
+                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
+            </div>
+            <div>
               <label style="font-size:0.82rem; font-weight:700;">Support / Partnership Area *</label>
               <select name="support_type"
                 style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium);">
@@ -4584,6 +4604,21 @@
                 <option value="Market Infrastructure & Sanitation">Market Infrastructure &amp; Sanitation</option>
                 <option value="Donor / Grant Funding">Donor / Grant Funding</option>
               </select>
+            </div>
+            <div style="padding-top:0.5rem; border-top:1px dashed var(--border-hairline);">
+              <label style="font-size:0.82rem; font-weight:700;">Referring / Liaison Field Agent (Optional)</label>
+              <select name="agent_id" id="registerPartnerAgentSelect" class="public-agent-select"
+                onchange="toggleCustomAgentInputs('partnerCustomAgentWrap', this.value)"
+                style="width:100%; padding:0.6rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:4px;">
+                <option value="">Direct Partner Inquiry (General Desk)</option>
+                <option value="__new__">+ Add Liaison Agent Name &amp; Phone</option>
+              </select>
+              <div id="partnerCustomAgentWrap" style="display:none; grid-template-columns:1fr 1fr; gap:0.5rem; margin-top:0.5rem;">
+                <input type="text" name="agent_name" placeholder="Agent Full Name"
+                  style="width:100%; padding:0.55rem 0.75rem; border-radius:8px; border:1px solid var(--border-medium); font-size:0.85rem;">
+                <input type="tel" name="agent_phone" placeholder="Agent WhatsApp"
+                  style="width:100%; padding:0.55rem 0.75rem; border-radius:8px; border:1px solid var(--border-medium); font-size:0.85rem;">
+              </div>
             </div>
             <button type="submit" class="btn btn-gold" style="margin-top:0.75rem; width:100%;">Submit Partnership
               Request</button>
@@ -4675,10 +4710,13 @@
             <path d="M16 10a4 4 0 0 1-8 0" />
           </svg>
           <span>Your Market Basket</span>
-          <span id="cartHeaderCount" style="font-family:var(--font-sans); font-size:0.78rem; font-weight:800; background:rgba(41,176,84,0.14); color:var(--color-green-deep); padding:2px 8px; border-radius:999px;">0 items</span>
+          <span id="cartHeaderCount"
+            style="font-family:var(--font-sans); font-size:0.78rem; font-weight:800; background:rgba(41,176,84,0.14); color:var(--color-green-deep); padding:2px 8px; border-radius:999px;">0
+            items</span>
         </h3>
         <div style="display:flex; align-items:center; gap:0.4rem;">
-          <button type="button" id="cartClearAllBtn" class="cart-clear-all-btn" onclick="clearCart()" style="display:none;" title="Remove all items from basket">Clear All</button>
+          <button type="button" id="cartClearAllBtn" class="cart-clear-all-btn" onclick="clearCart()"
+            style="display:none;" title="Remove all items from basket">Clear All</button>
           <button class="cart-drawer-close" onclick="closeCartDrawer()" aria-label="Close basket">&times;</button>
         </div>
       </div>
@@ -4899,6 +4937,10 @@
             style="width:100%; padding:0.65rem;">
             📋 Copy Full Order Slip
           </button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="openTrackOrderModal(window.__lastConfirmedOrderRef)"
+            style="width:100%; padding:0.65rem;">
+            🚚 Track Live Order Progress
+          </button>
         </div>
 
         <details
@@ -4912,10 +4954,30 @@
     </div>
   </div>
 
+  <!-- Modal 6: Live Customer Order Tracker -->
+  <div class="modal-backdrop" id="modal-track-order">
+    <div class="modal-dialog" style="max-width:540px;">
+      <div class="modal-header">
+        <h3 class="modal-title">🚚 Track Your Market Order</h3>
+        <button class="modal-close-btn" onclick="closeModal('modal-track-order')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form onsubmit="handleTrackOrderLookup(event)" style="display:flex; gap:0.5rem; margin-bottom:1rem;">
+          <input type="text" id="trackOrderRefInput" required placeholder="Enter Order Ref e.g. ORD-2026-123456"
+            style="flex:1; padding:0.65rem 0.85rem; border-radius:10px; border:1.5px solid var(--border-medium); font-weight:700; text-transform:uppercase;">
+          <button type="submit" class="btn btn-primary btn-sm" style="padding:0.65rem 1.15rem;">Track</button>
+        </form>
+        <div id="trackOrderResultBox" style="font-size:0.86rem; color:var(--color-ink-secondary);">
+          Enter your order reference to see live updates from Stall Preparation &rarr; Field Agent Pickup &rarr; Delivery Hub &rarr; Rider Delivery.
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toastNotification" class="toast-notification"></div>
 
   <!-- Master JavaScript Application -->
-  <script src="app.js?v=2026.47"></script>
+  <script src="app.js?v=2026.48"></script>
 </body>
 
 </html>

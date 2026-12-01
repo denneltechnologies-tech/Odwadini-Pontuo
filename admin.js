@@ -227,6 +227,9 @@ function renderTable() {
       <td>
         <span class="cell-name">${esc(r.view.name || 'Anonymous')}</span>
         <div class="cell-sub">${esc(truncate(r.view.detail, 60))}</div>
+        ${(r.registeredByAgent?.name || r.data?.registeredByAgent?.name)
+          ? `<div style="font-size:0.72rem; color:var(--green-rich); font-weight:700; margin-top:2px;">👤 Agent: ${esc(r.registeredByAgent?.name || r.data?.registeredByAgent?.name)}</div>`
+          : ''}
       </td>
       <td>
         <div class="contact-group">
@@ -254,7 +257,9 @@ function renderTable() {
       </td>
       <td style="text-align:right;">
         <div class="row-actions">
-          <button class="icon-btn primary" data-act="pass" title="Generate Event Pass">Pass</button>
+          ${r.type === 'vendor' && !r.publishedVendorId ? `<button class="icon-btn primary" data-act="publish-vendor" title="Approve & Publish Live Stall Linked to Agent">Publish Stall</button>` : ''}
+          ${r.publishedVendorId ? `<span style="font-size:0.72rem; font-weight:800; color:var(--green-rich); padding:2px 6px;">✓ Live</span>` : ''}
+          <button class="icon-btn" data-act="pass" title="Generate Event Pass">Pass</button>
           <button class="icon-btn" data-act="view" title="View details">View</button>
           <button class="icon-btn danger" data-act="del" title="Delete record">Delete</button>
         </div>
@@ -273,6 +278,11 @@ function renderTable() {
     // Row click listeners
     tr.addEventListener('click', (e) => {
       const act = e.target.dataset && e.target.dataset.act;
+      if (act === 'publish-vendor') {
+        e.stopPropagation();
+        approveAndPublishVendor(r.id);
+        return;
+      }
       if (act === 'del') {
         e.stopPropagation();
         deleteRow(r.id);
@@ -287,6 +297,19 @@ function renderTable() {
     });
 
     tbody.appendChild(tr);
+  }
+}
+
+async function approveAndPublishVendor(subId) {
+  if (!confirm('Approve this Trader signup and publish their stall live in the Marketplace (linked to their registering Field Agent)?')) return;
+  try {
+    const res = await api(`/api/admin/submissions/${subId}/approve-vendor`, { method: 'POST' });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Could not publish stall');
+    toast(`✓ Stall "${json.vendor.name}" is now LIVE in ${json.vendor.marketName}!`, false, 'gold');
+    await Promise.all([loadAll(true), loadVendors(true)]);
+  } catch (err) {
+    toast('Publish failed: ' + err.message, true);
   }
 }
 
@@ -681,14 +704,17 @@ function renderOrdersTable() {
       <td>
         <select class="inline-status-select status-${o.status}" data-order-id="${o.id}" onchange="updateOrderStatus('${o.id}', this.value, this)" onclick="event.stopPropagation()">
           <option value="pending" ${o.status === 'pending' ? 'selected' : ''}>1. Pending Verification</option>
-          <option value="runner-assigned" ${o.status === 'runner-assigned' ? 'selected' : ''}>2. Runner Assigned</option>
-          <option value="picked-at-stall" ${o.status === 'picked-at-stall' ? 'selected' : ''}>3. Picked at Stall</option>
-          <option value="at-hub-packaged" ${o.status === 'at-hub-packaged' ? 'selected' : ''}>4. Packaged at Hub</option>
-          <option value="out-for-delivery" ${o.status === 'out-for-delivery' ? 'selected' : ''}>5. Out for Delivery</option>
-          <option value="delivered" ${o.status === 'delivered' ? 'selected' : ''}>6. Delivered &amp; Closed</option>
+          <option value="stall-notified" ${o.status === 'stall-notified' ? 'selected' : ''}>2. Stall Notified / Preparing</option>
+          <option value="runner-assigned" ${o.status === 'runner-assigned' ? 'selected' : ''}>3. Agent Dispatched to Stall</option>
+          <option value="picked-at-stall" ${o.status === 'picked-at-stall' ? 'selected' : ''}>4. Picked (En Route to Hub)</option>
+          <option value="at-hub-packaged" ${o.status === 'at-hub-packaged' ? 'selected' : ''}>5. Prepared at Delivery Hub</option>
+          <option value="out-for-delivery" ${o.status === 'out-for-delivery' ? 'selected' : ''}>6. Handed to Rider (Delivering)</option>
+          <option value="delivered" ${o.status === 'delivered' ? 'selected' : ''}>7. Delivered &amp; Closed</option>
           <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
         </select>
-        ${o.runner?.name ? `<div style="font-size:0.72rem; color:var(--ink-muted); margin-top:3px;">Runner: <strong>${esc(o.runner.name)}</strong></div>` : ''}
+        ${getOrderNextActionBtnHtml(o)}
+        ${o.runner?.name ? `<div style="font-size:0.71rem; color:var(--ink-muted); margin-top:3px;">Agent/Runner: <strong>${esc(o.runner.name)}</strong></div>` : ''}
+        ${o.rider?.name ? `<div style="font-size:0.71rem; color:var(--green-rich); margin-top:2px;">Rider: <strong>${esc(o.rider.name)}</strong></div>` : ''}
       </td>
       <td style="text-align:right;">
         <div class="row-actions">
@@ -706,6 +732,142 @@ function renderOrdersTable() {
     `;
 
     tbody.appendChild(tr);
+  }
+}
+
+function getOrderNextActionBtnHtml(o) {
+  const nextLabelMap = {
+    'pending': '1. Notify Stall to Prepare →',
+    'stall-notified': '2. Dispatch Agent to Pick →',
+    'runner-assigned': '3. Confirm Agent Picked →',
+    'picked-at-stall': '4. Mark Prepared at Hub →',
+    'at-hub-packaged': '5. Hand Over to Rider →',
+    'out-for-delivery': '6. Confirm Delivered ✓'
+  };
+  const label = nextLabelMap[o.status];
+  if (!label) return '';
+  return `<button type="button" class="btn-primary" onclick="advanceOrderStage('${o.id}')" style="margin-top:5px; width:100%; padding:0.34rem 0.55rem; font-size:0.72rem; font-weight:800; border-radius:7px; text-align:center;">${label}</button>`;
+}
+
+async function advanceOrderStage(orderId) {
+  const o = ordersList.find(x => x.id === orderId);
+  if (!o) return;
+
+  const extra = {};
+  if (o.status === 'at-hub-packaged') {
+    const rName = prompt(`Hand Over Order ${o.reference} to Delivery Rider:\nEnter Rider Name:`, o.rider?.name || 'Kofi Dispatch Rider');
+    if (rName === null) return;
+    const rPhone = prompt(`Enter Rider Phone Number:`, o.rider?.phone || '0547652091');
+    if (rPhone === null) return;
+    extra.riderName = rName.trim();
+    extra.riderPhone = rPhone.trim();
+  }
+
+  try {
+    const res = await api(`/api/orders/${orderId}/advance`, {
+      method: 'POST',
+      body: JSON.stringify(extra)
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Could not advance workflow');
+
+    toast(`✓ ${o.reference}: ${json.stageLabel}`, false, 'gold');
+    await loadOrders(true);
+
+    if (json.notification && json.notification.whatsappUrl) {
+      const targetLabel = json.notification.target === 'stall'
+        ? `Stall (${json.notification.recipientName}) to prepare items`
+        : json.notification.target === 'agent'
+          ? `Field Agent (${json.notification.recipientName}) to pick items`
+          : `Customer (${json.notification.recipientName}) with status update`;
+      if (confirm(`Stage updated to "${json.stageLabel}"!\n\nOpen WhatsApp now to notify ${targetLabel}?`)) {
+        window.open(json.notification.whatsappUrl, '_blank', 'noopener');
+      }
+    }
+  } catch (err) {
+    toast('Workflow advance error: ' + err.message, true);
+  }
+}
+
+function openManualOrderModal() {
+  const modal = $('manualOrderModalBackdrop');
+  const sel = $('moVendorId');
+  if (!modal || !sel) return;
+  if (!vendorsList.length) {
+    toast('Loading market stalls...', false);
+    loadVendors().then(() => openManualOrderModal());
+    return;
+  }
+  sel.innerHTML = vendorsList.map(v =>
+    `<option value="${esc(v.id)}">${esc(v.name)} — ${esc(v.marketName)} (${esc(v.location)}) [${v.registeredByAgent?.name ? 'Agent: ' + esc(v.registeredByAgent.name) : 'General Queue'}]</option>`
+  ).join('');
+  if (vendorsList[0]) onManualOrderVendorChange(vendorsList[0].id);
+  modal.style.display = 'flex';
+}
+
+function closeManualOrderModal() {
+  const modal = $('manualOrderModalBackdrop');
+  if (modal) modal.style.display = 'none';
+}
+
+function onManualOrderVendorChange(vendorId) {
+  const v = vendorsList.find(x => x.id === vendorId);
+  if (!v) return;
+  if ($('moProduct')) $('moProduct').value = v.product || '';
+  if ($('moPrice')) $('moPrice').value = v.rawPrice || 0;
+}
+
+async function handleManualOrderSubmit(e) {
+  e.preventDefault();
+  const vendorId = $('moVendorId')?.value;
+  const v = vendorsList.find(x => x.id === vendorId);
+  const qty = Math.max(1, parseInt($('moQty')?.value || '1', 10));
+  const unitPrice = parseFloat($('moPrice')?.value || '0') || 0;
+  const deliveryFee = parseFloat($('moDeliveryFee')?.value || '0') || 0;
+  const packagingFee = 5.00;
+  const subtotal = qty * unitPrice;
+  const totalAmount = subtotal + packagingFee + deliveryFee;
+
+  try {
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        channel: 'whatsapp-admin-logged',
+        customerName: $('moCustomerName').value.trim(),
+        customerPhone: $('moCustomerPhone').value.trim(),
+        deliveryCity: $('moCity').value.trim(),
+        deliveryAddress: $('moAddress').value.trim(),
+        deliveryOption: 'motorbike',
+        deliveryOptionLabel: 'Dispatch Rider (Motorbike)',
+        deliverySpeed: 'Standard Same-Day',
+        paymentMethod: 'Mobile Money (MoMo)',
+        customerNotes: $('moNotes').value.trim(),
+        items: [{
+          vendorId: v ? v.id : '',
+          vendorName: v ? v.name : 'Market Stall',
+          vendorPhone: v ? v.phone : '0204473577',
+          market: v ? v.marketName : 'Makola Market',
+          stall: v ? v.location : 'Main Lane',
+          product: $('moProduct').value.trim(),
+          price: unitPrice,
+          quantity: qty
+        }],
+        subtotal,
+        packagingFee,
+        deliveryFee,
+        totalAmount
+      })
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Could not log order');
+
+    closeManualOrderModal();
+    $('manualOrderForm').reset();
+    toast(`✓ WhatsApp order ${json.reference} logged (${json.routingQueue === 'agent' ? 'Agent: ' + json.assignedAgent.name : 'General Queue'})!`, false, 'gold');
+    await loadOrders(true);
+  } catch (err) {
+    toast('Error logging order: ' + err.message, true);
   }
 }
 

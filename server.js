@@ -29,8 +29,10 @@ const MIME_TYPES = {
 };
 
 const SUBMISSION_TYPES = {
-  member: 'Membership Registration',
+  vendor: 'Trader / Stall Registration',
   partner: 'Partnership Inquiry',
+  exhibition: 'Exhibition Booth',
+  member: 'Membership Registration',
   donate: 'Donation Pledge',
   contact: 'Contact Inquiry',
   newsletter: 'Newsletter Signup',
@@ -38,8 +40,10 @@ const SUBMISSION_TYPES = {
 };
 
 const REF_PREFIX = {
-  member: 'MBR',
+  vendor: 'VND',
   partner: 'PRN',
+  exhibition: 'EXH',
+  member: 'MBR',
   donate: 'GIV',
   contact: 'MSG',
   newsletter: 'NL',
@@ -303,10 +307,7 @@ function loadContentStore() {
 }
 
 function persistSync() {
-  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tmp = DATA_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(submissions, null, 2), 'utf8');
-  fs.renameSync(tmp, DATA_FILE);
+  writeFileDurableSync(DATA_FILE, JSON.stringify(submissions, null, 2), DATA_FILE + '.bak');
 }
 
 function persistOrdersSync() {
@@ -574,7 +575,19 @@ async function handleApi(req, res, pathname) {
     return;
   }
 
-  // POST /api/submissions  (public — anyone signing up)
+  // GET /api/agents  (Public — list active Field Agents for vendor/partner onboarding forms)
+  if (method === 'GET' && pathname === '/api/agents') {
+    const publicAgents = agents.filter(a => a.active !== false).map(a => ({
+      id: a.id,
+      name: a.name,
+      phone: a.phone,
+      market: a.market || 'All Markets'
+    }));
+    sendJson(res, 200, { ok: true, agents: publicAgents });
+    return;
+  }
+
+  // POST /api/submissions  (public — Vendor, Partner, Exhibition, Membership signups)
   if (method === 'POST' && pathname === '/api/submissions') {
     const body = await readBody(req);
     const type = String(body.type || '');
@@ -583,18 +596,172 @@ async function handleApi(req, res, pathname) {
       return;
     }
     const data = body.data && typeof body.data === 'object' ? body.data : {};
+
+    // If a Field Agent was specified during Vendor/Partner signup, resolve or register them cleanly
+    let linkedAgent = null;
+    if (data.agentId) {
+      const existingAgent = agents.find(a => a.id === data.agentId);
+      if (existingAgent) {
+        linkedAgent = { id: existingAgent.id, name: existingAgent.name, phone: existingAgent.phone };
+      }
+    }
+    if (!linkedAgent && data.agentName && String(data.agentName).trim()) {
+      const aName = String(data.agentName).trim();
+      const aPhone = String(data.agentPhone || '').trim();
+      let existing = agents.find(a => a.name.toLowerCase() === aName.toLowerCase() || (aPhone && a.phone.replace(/\D/g, '') === aPhone.replace(/\D/g, '')));
+      if (!existing && aPhone) {
+        existing = {
+          id: 'agt-' + crypto.randomBytes(4).toString('hex'),
+          name: aName,
+          phone: aPhone,
+          market: String(data.market || 'All Markets').trim(),
+          active: true,
+          createdAt: new Date().toISOString()
+        };
+        agents.push(existing);
+        await persistAgents();
+      }
+      linkedAgent = existing
+        ? { id: existing.id, name: existing.name, phone: existing.phone }
+        : { id: 'agent-custom', name: aName, phone: aPhone };
+    }
+    if (linkedAgent) {
+      data.registeredByAgent = linkedAgent;
+    }
+
     const record = {
       id: 'sub_' + crypto.randomBytes(8).toString('hex'),
       reference: makeReference(type),
       type,
       status: 'new',
       data,
+      registeredByAgent: linkedAgent,
       ua: req.headers['user-agent'] || '',
       createdAt: new Date().toISOString()
     };
     submissions.push(record);
     await persist();
-    sendJson(res, 201, { ok: true, id: record.id, reference: record.reference });
+    sendJson(res, 201, { ok: true, id: record.id, reference: record.reference, registeredByAgent: linkedAgent });
+    return;
+  }
+
+  // POST /api/admin/submissions/:id/approve-vendor (Admin — 1-click publish vendor signup as live stall linked to its Field Agent)
+  const approveVendorMatch = pathname.match(/^\/api\/admin\/submissions\/(sub_[a-f0-9]+)\/approve-vendor$/);
+  if (method === 'POST' && approveVendorMatch) {
+    if (!requireAdmin(req, res)) return;
+    const sub = submissions.find(s => s.id === approveVendorMatch[1]);
+    if (!sub) { sendJson(res, 404, { ok: false, error: 'Submission not found' }); return; }
+
+    const d = sub.data || {};
+    const traderName = String(d.trader_name || d.businessName || d.name || 'Verified Market Trader').trim();
+    const rawMarket = String(d.market || 'Makola').trim();
+    const marketLower = rawMarket.toLowerCase();
+    const marketKey = marketLower.includes('24') || marketLower.includes('night') ? 'night-market'
+      : marketLower.includes('kejetia') ? 'kejetia'
+      : marketLower.includes('kaneshie') ? 'kaneshie'
+      : marketLower.includes('takoradi') ? 'takoradi'
+      : marketLower.includes('tamale') ? 'tamale'
+      : marketLower.includes('agbogbloshie') ? 'agbogbloshie'
+      : marketLower.includes('techiman') ? 'techiman'
+      : marketLower.includes('kotokuraba') ? 'kotokuraba'
+      : 'makola';
+    const marketNameMap = {
+      makola: 'Makola Market (Accra)',
+      kejetia: 'Kejetia Market (Kumasi)',
+      kaneshie: 'Kaneshie Market Complex (Accra)',
+      takoradi: 'Takoradi Market Circle (Takoradi)',
+      tamale: 'Tamale Central Market (Tamale)',
+      agbogbloshie: 'Agbogbloshie Market (Accra)',
+      techiman: 'Techiman Central Market (Techiman)',
+      kotokuraba: 'Kotokuraba Market (Cape Coast)',
+      'night-market': '24 Hour Market (Available Anytime)'
+    };
+    const phone = String(d.phone || '0204473577').trim();
+    const cleanPhone = phone.replace(/\D/g, '');
+    const intlPhone = cleanPhone.startsWith('0') ? '233' + cleanPhone.slice(1) : (cleanPhone.startsWith('233') ? cleanPhone : '233' + cleanPhone);
+    const product = String(d.product_category || d.product || 'Assorted Local Goods').trim();
+    const stall = String(d.stall_number || d.stall || 'Main Market Lane').trim();
+    const rawPrice = parseFloat(String(d.starting_price || d.price || '50').replace(/[^\d.]/g, '')) || 50;
+    const waUrl = `https://wa.me/${intlPhone}?text=${encodeURIComponent(`Hello ${traderName}, I found your stall ${stall} at ${marketNameMap[marketKey]} on Ghana Local Markets. I would like to order: ${product}.`)}`;
+
+    const newVendor = {
+      id: `${marketKey.replace(/[^a-z0-9]/g, '')}-${crypto.randomInt(100, 999)}`,
+      name: traderName,
+      market: marketKey,
+      marketName: marketNameMap[marketKey],
+      location: stall,
+      category: 'produce',
+      categoryName: 'Verified Stall Goods',
+      product,
+      price: `GH₵ ${rawPrice}`,
+      rawPrice,
+      unit: 'per order',
+      phone,
+      whatsappUrl: waUrl,
+      rating: 5.0,
+      reviews: 1,
+      verified: true,
+      isNightMarket: marketKey === 'night-market',
+      logo: 'assets/images/logo.png',
+      description: `Verified stall onboarded via Ghana Local Markets (${sub.reference}).`,
+      tags: [marketKey, product.toLowerCase(), traderName.toLowerCase()],
+      image: 'assets/images/products/produce_fresh_tomatoes.jpg',
+      hours: marketKey === 'night-market' ? 'Open 24 Hours Daily (Available Anytime)' : 'Mon – Sat: 6:30 AM – 6:30 PM',
+      contactPerson: traderName,
+      altPhone: '',
+      registeredByAgent: sub.registeredByAgent || d.registeredByAgent || null,
+      paymentMethods: ['MTN Mobile Money', 'Telecel Cash', 'Cash at Stall'],
+      deliveryOptions: 'Same-day courier within municipality • Inter-city dispatch via Lorry Station',
+      established: `Est. ${new Date().getFullYear()}`,
+      catalog: [
+        {
+          name: product,
+          price: `GH₵ ${rawPrice}`,
+          unit: 'per order',
+          image: 'assets/images/products/produce_fresh_tomatoes.jpg',
+          status: 'In Stock • Stall Verified',
+          orderUrl: waUrl
+        }
+      ]
+    };
+
+    vendors.unshift(newVendor);
+    sub.status = 'approved';
+    sub.publishedVendorId = newVendor.id;
+    await persistVendors();
+    await persist();
+
+    sendJson(res, 201, { ok: true, vendor: newVendor, submission: sub });
+    return;
+  }
+
+  // GET /api/orders/track/:reference  (Public — Live 5-Stage Order Tracking for Customers)
+  const trackMatch = pathname.match(/^\/api\/orders\/track\/([A-Za-z0-9\-]+)$/);
+  if (method === 'GET' && trackMatch) {
+    const refQuery = trackMatch[1].toUpperCase();
+    const order = orders.find(o => String(o.reference || '').toUpperCase() === refQuery);
+    if (!order) {
+      sendJson(res, 404, { ok: false, error: 'Order reference not found. Please check your ORD-... code.' });
+      return;
+    }
+    sendJson(res, 200, {
+      ok: true,
+      order: {
+        reference: order.reference,
+        status: order.status,
+        routingQueue: order.routingQueue || 'general',
+        assignedAgent: order.assignedAgent ? { name: order.assignedAgent.name } : null,
+        deliveryOptionLabel: order.deliveryOptionLabel || order.deliveryOption || 'Dispatch Rider',
+        deliverySpeed: order.deliverySpeed,
+        deliveryCity: order.customer?.city || '',
+        totalAmount: order.totalAmount,
+        itemCount: (order.items || []).reduce((s, i) => s + (i.quantity || 1), 0),
+        items: (order.items || []).map(i => ({ product: i.product, quantity: i.quantity, market: i.market, vendorName: i.vendorName })),
+        workflowLog: order.workflowLog || [],
+        createdAt: order.createdAt,
+        updatedAt: order.updatedAt || order.createdAt
+      }
+    });
     return;
   }
 
@@ -800,6 +967,16 @@ async function handleApi(req, res, pathname) {
         dispatchedAt: null,
         deliveredAt: null
       },
+      workflowLog: [
+        {
+          stage: 'pending',
+          label: 'Order received in Operations Middleware',
+          detail: routingQueue === 'agent'
+            ? `Auto-routed to Field Agent: ${assignedAgent.name}`
+            : 'Auto-routed to General Operations Queue',
+          at: new Date().toISOString()
+        }
+      ],
       adminNotes: '',
       createdAt: new Date().toISOString()
     };
@@ -894,6 +1071,7 @@ async function handleApi(req, res, pathname) {
     const stats = {
       total: orders.length,
       pending: orders.filter(o => o.status === 'pending').length,
+      stallNotified: orders.filter(o => o.status === 'stall-notified').length,
       runnerAssigned: orders.filter(o => o.status === 'runner-assigned').length,
       pickedAtStall: orders.filter(o => o.status === 'picked-at-stall').length,
       packagedAtHub: orders.filter(o => o.status === 'at-hub-packaged').length,
@@ -908,6 +1086,151 @@ async function handleApi(req, res, pathname) {
     return;
   }
 
+  // POST /api/orders/:id/advance  (Admin — 1-click automated next fulfillment step + WhatsApp dispatch generator)
+  const orderAdvanceMatch = pathname.match(/^\/api\/orders\/(ord_[a-f0-9]+)\/advance$/);
+  if (method === 'POST' && orderAdvanceMatch) {
+    if (!requireAdmin(req, res)) return;
+    const body = await readBody(req);
+    const order = orders.find(o => o.id === orderAdvanceMatch[1]);
+    if (!order) { sendJson(res, 404, { ok: false, error: 'Order not found' }); return; }
+
+    const flow = ['pending', 'stall-notified', 'runner-assigned', 'picked-at-stall', 'at-hub-packaged', 'out-for-delivery', 'delivered'];
+    const currIdx = flow.indexOf(order.status);
+    const nextStage = body.targetStatus && flow.includes(body.targetStatus)
+      ? body.targetStatus
+      : (currIdx >= 0 && currIdx < flow.length - 1 ? flow[currIdx + 1] : order.status);
+
+    const nowIso = new Date().toISOString();
+    order.status = nextStage;
+    if (!Array.isArray(order.workflowLog)) order.workflowLog = [];
+
+    const toIntlWa = (ph) => {
+      const d = String(ph || '').replace(/\D/g, '');
+      if (!d) return '';
+      if (d.startsWith('233')) return d;
+      if (d.startsWith('0')) return '233' + d.slice(1);
+      return '233' + d;
+    };
+
+    const itemsSummary = (order.items || [])
+      .map((it, i) => `${i + 1}. ${it.quantity}x ${it.product} (${it.market} — ${it.stall}, Seller: ${it.vendorName})`)
+      .join('\n');
+
+    let stageLabel = nextStage;
+    let stageDetail = '';
+    let notification = null;
+
+    if (nextStage === 'stall-notified') {
+      stageLabel = 'Stall notified to prepare items';
+      const primaryItem = (order.items || [])[0] || {};
+      const stallPhone = toIntlWa(primaryItem.vendorPhone || '0204473577');
+      stageDetail = `Preparation alert sent to ${primaryItem.vendorName || 'Market Stall'}`;
+      const msg =
+        `*PREPARE ORDER — GHANA LOCAL MARKETS*\n` +
+        `*Order Ref:* ${order.reference}\n` +
+        `Hello ${primaryItem.contactPerson || primaryItem.vendorName || 'Trader'}, please prepare the following items for pickup by our Field Agent:\n\n` +
+        `${itemsSummary}\n\n` +
+        `Our agent (${order.assignedAgent?.name || 'Operations Runner'}) will arrive shortly to collect and pay/confirm.`;
+      notification = {
+        target: 'stall',
+        recipientName: primaryItem.vendorName || 'Market Stall',
+        phone: stallPhone,
+        message: msg,
+        whatsappUrl: stallPhone ? `https://wa.me/${stallPhone}?text=${encodeURIComponent(msg)}` : ''
+      };
+    } else if (nextStage === 'runner-assigned') {
+      stageLabel = 'Field Agent dispatched to pick items from stall';
+      const agentName = body.runnerName || order.runner?.name || order.assignedAgent?.name || 'Field Agent';
+      const agentPhone = body.runnerPhone || order.runner?.phone || order.assignedAgent?.phone || '0204473577';
+      order.runner = {
+        name: agentName,
+        phone: agentPhone,
+        assignedAt: nowIso,
+        collectedAt: order.runner?.collectedAt || null
+      };
+      stageDetail = `Agent ${agentName} (${agentPhone}) dispatched to stalls`;
+      const waPhone = toIntlWa(agentPhone);
+      const msg =
+        `*FIELD AGENT PICKUP DISPATCH [${order.reference}]*\n` +
+        `Hi ${agentName}, please collect these prepared items from the stall(s) and bring them to the Delivery Hub:\n\n` +
+        `${itemsSummary}\n\n` +
+        `Customer: ${order.customer?.name || ''} • Destination: ${order.customer?.city || ''}`;
+      notification = {
+        target: 'agent',
+        recipientName: agentName,
+        phone: waPhone,
+        message: msg,
+        whatsappUrl: waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}` : ''
+      };
+    } else if (nextStage === 'picked-at-stall') {
+      stageLabel = 'Items picked up by Field Agent (en route to Delivery Hub)';
+      if (order.runner) order.runner.collectedAt = nowIso;
+      stageDetail = `Collected from stall(s) by ${order.runner?.name || order.assignedAgent?.name || 'Field Agent'}`;
+    } else if (nextStage === 'at-hub-packaged') {
+      stageLabel = 'Prepared & sealed at Delivery Hub';
+      stageDetail = 'Inspected, quality-checked, and packed in branded Ghana Local Markets packaging';
+      const custPhone = toIntlWa(order.customer?.phone);
+      const msg =
+        `Hello ${order.customer?.name || 'Customer'}! Good news from Ghana Local Markets 🇬🇭\n` +
+        `Your order *${order.reference}* has been collected from the market stall(s) and is now inspected & packaged at our Delivery Hub. We are handing it to your delivery rider next!`;
+      notification = {
+        target: 'customer',
+        recipientName: order.customer?.name || 'Customer',
+        phone: custPhone,
+        message: msg,
+        whatsappUrl: custPhone ? `https://wa.me/${custPhone}?text=${encodeURIComponent(msg)}` : ''
+      };
+    } else if (nextStage === 'out-for-delivery') {
+      stageLabel = 'Handed over to Delivery Rider (Out for Delivery)';
+      const riderName = body.riderName || order.rider?.name || 'Hub Dispatch Rider';
+      const riderPhone = body.riderPhone || order.rider?.phone || '0547652091';
+      order.rider = {
+        name: riderName,
+        phone: riderPhone,
+        dispatchedAt: nowIso,
+        deliveredAt: null
+      };
+      stageDetail = `Handed to rider ${riderName} (${riderPhone}) for drop-off at ${order.customer?.city || ''}`;
+      const custPhone = toIntlWa(order.customer?.phone);
+      const msg =
+        `Hello ${order.customer?.name || 'Customer'}! Your Ghana Local Markets order *${order.reference}* is now *OUT FOR DELIVERY* 🚚\n` +
+        `• Rider: ${riderName} (${riderPhone})\n` +
+        `• Destination: ${order.customer?.city || ''} — ${order.customer?.address || ''}\n` +
+        `• Total: GH₵ ${Number(order.totalAmount || 0).toFixed(2)} (${order.paymentMethod || 'MoMo'})`;
+      notification = {
+        target: 'customer',
+        recipientName: order.customer?.name || 'Customer',
+        phone: custPhone,
+        message: msg,
+        whatsappUrl: custPhone ? `https://wa.me/${custPhone}?text=${encodeURIComponent(msg)}` : ''
+      };
+    } else if (nextStage === 'delivered') {
+      stageLabel = 'Delivered to Customer & Closed';
+      if (order.rider) order.rider.deliveredAt = nowIso;
+      stageDetail = 'Confirmed delivered to customer';
+      const custPhone = toIntlWa(order.customer?.phone);
+      const msg =
+        `Thank you for shopping with *Ghana Local Markets*! 🎉\n` +
+        `Your order *${order.reference}* has been marked *DELIVERED*. We appreciate your support for local Ghanaian market traders!`;
+      notification = {
+        target: 'customer',
+        recipientName: order.customer?.name || 'Customer',
+        phone: custPhone,
+        message: msg,
+        whatsappUrl: custPhone ? `https://wa.me/${custPhone}?text=${encodeURIComponent(msg)}` : ''
+      };
+    }
+
+    order.workflowLog.push({ stage: nextStage, label: stageLabel, detail: stageDetail, at: nowIso });
+    order.updatedAt = nowIso;
+    appendOrderJournalSync({ op: 'update', ts: nowIso, order });
+    await persistOrders();
+    forwardOrderWebhook(order);
+
+    sendJson(res, 200, { ok: true, order, nextStage, stageLabel, notification });
+    return;
+  }
+
   // PATCH /api/orders/:id  (Admin — update status, assigned agent, runner, rider, notes)
   const orderPatchMatch = pathname.match(/^\/api\/orders\/(ord_[a-f0-9]+)$/);
   if (method === 'PATCH' && orderPatchMatch) {
@@ -918,6 +1241,7 @@ async function handleApi(req, res, pathname) {
 
     const validOrderStatuses = [
       'pending',
+      'stall-notified',
       'runner-assigned',
       'picked-at-stall',
       'at-hub-packaged',
@@ -931,6 +1255,8 @@ async function handleApi(req, res, pathname) {
       if (body.status === 'picked-at-stall' && order.runner) order.runner.collectedAt = new Date().toISOString();
       if (body.status === 'out-for-delivery' && order.rider) order.rider.dispatchedAt = new Date().toISOString();
       if (body.status === 'delivered' && order.rider) order.rider.deliveredAt = new Date().toISOString();
+      if (!Array.isArray(order.workflowLog)) order.workflowLog = [];
+      order.workflowLog.push({ stage: body.status, label: `Stage updated to ${body.status}`, detail: 'Updated in Operations Hub', at: new Date().toISOString() });
     }
 
     if (body.routingQueue === 'general') {

@@ -137,14 +137,16 @@
         <div class="filter-bar" style="flex-wrap:wrap; gap:0.75rem;">
           <div class="type-chips" id="orderStatusChips">
             <button class="chip active" data-status="all" onclick="filterOrdersByStatus('all', this)">All</button>
-            <button class="chip" data-status="pending" onclick="filterOrdersByStatus('pending', this)">Pending Verification</button>
-            <button class="chip" data-status="runner-assigned" onclick="filterOrdersByStatus('runner-assigned', this)">Runner Assigned</button>
-            <button class="chip" data-status="picked-at-stall" onclick="filterOrdersByStatus('picked-at-stall', this)">Picked at Stall</button>
-            <button class="chip" data-status="at-hub-packaged" onclick="filterOrdersByStatus('at-hub-packaged', this)">Packaged at Hub</button>
-            <button class="chip" data-status="out-for-delivery" onclick="filterOrdersByStatus('out-for-delivery', this)">Out for Delivery</button>
-            <button class="chip" data-status="delivered" onclick="filterOrdersByStatus('delivered', this)">Delivered</button>
+            <button class="chip" data-status="pending" onclick="filterOrdersByStatus('pending', this)">1. Pending</button>
+            <button class="chip" data-status="stall-notified" onclick="filterOrdersByStatus('stall-notified', this)">2. Stall Preparing</button>
+            <button class="chip" data-status="runner-assigned" onclick="filterOrdersByStatus('runner-assigned', this)">3. Agent Picking</button>
+            <button class="chip" data-status="picked-at-stall" onclick="filterOrdersByStatus('picked-at-stall', this)">4. To Hub</button>
+            <button class="chip" data-status="at-hub-packaged" onclick="filterOrdersByStatus('at-hub-packaged', this)">5. Hub Prepared</button>
+            <button class="chip" data-status="out-for-delivery" onclick="filterOrdersByStatus('out-for-delivery', this)">6. Out for Delivery</button>
+            <button class="chip" data-status="delivered" onclick="filterOrdersByStatus('delivered', this)">7. Delivered</button>
           </div>
           <div class="filter-right" style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+            <button type="button" class="btn-primary" style="padding:0.42rem 0.85rem; font-size:0.78rem; font-weight:700;" onclick="openManualOrderModal()">+ Log WhatsApp Order</button>
             <select class="status-select" id="orderQueueFilter" onchange="renderOrdersTable()" title="Filter by Middleware Routing Queue">
               <option value="all">All Queues (Agent + General)</option>
               <option value="agent">Assigned to Field Agent</option>
@@ -1008,8 +1010,77 @@
     </div>
   </div>
 
+  <!-- Log Manual / WhatsApp Order Modal -->
+  <div class="vendor-modal-backdrop" id="manualOrderModalBackdrop" style="display:none;" onclick="if(event.target===this) closeManualOrderModal()">
+    <div class="vendor-modal" style="max-width:600px;">
+      <div class="vendor-modal-head">
+        <div>
+          <span class="badge-verified-sm" style="background:var(--green-rich); color:#fff; padding:2px 8px; border-radius:4px; font-size:0.7rem; font-weight:800;">WHATSAPP INTAKE</span>
+          <h3 style="margin:0.25rem 0 0 0;">Log Incoming WhatsApp / Phone Order</h3>
+        </div>
+        <button type="button" class="drawer-close" onclick="closeManualOrderModal()">&times;</button>
+      </div>
+      <form id="manualOrderForm" onsubmit="handleManualOrderSubmit(event)">
+        <div class="vendor-modal-body" style="display:flex; flex-direction:column; gap:0.85rem;">
+          <div class="form-row-2">
+            <div class="cms-field-group">
+              <label class="cms-label">Customer Name *</label>
+              <input type="text" id="moCustomerName" class="cms-input" placeholder="e.g. Ama Serwaa" required>
+            </div>
+            <div class="cms-field-group">
+              <label class="cms-label">Customer WhatsApp / Phone *</label>
+              <input type="tel" id="moCustomerPhone" class="cms-input" placeholder="e.g. 0244123456" required>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="cms-field-group">
+              <label class="cms-label">Delivery Area / City *</label>
+              <input type="text" id="moCity" class="cms-input" placeholder="e.g. Madina / UPSA" required>
+            </div>
+            <div class="cms-field-group">
+              <label class="cms-label">Exact Landmark / Address *</label>
+              <input type="text" id="moAddress" class="cms-input" placeholder="e.g. Shell Filling Station near UPSA" required>
+            </div>
+          </div>
+          <div class="cms-field-group">
+            <label class="cms-label">Select Market Stall / Seller * (Auto-links Seller &amp; Field Agent)</label>
+            <select id="moVendorId" class="cms-input" onchange="onManualOrderVendorChange(this.value)" required></select>
+          </div>
+          <div class="form-row-3">
+            <div class="cms-field-group">
+              <label class="cms-label">Product Ordered *</label>
+              <input type="text" id="moProduct" class="cms-input" required>
+            </div>
+            <div class="cms-field-group">
+              <label class="cms-label">Qty *</label>
+              <input type="number" id="moQty" class="cms-input" value="1" min="1" required>
+            </div>
+            <div class="cms-field-group">
+              <label class="cms-label">Unit Price (GH₵) *</label>
+              <input type="number" id="moPrice" class="cms-input" step="any" min="0" required>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="cms-field-group">
+              <label class="cms-label">Delivery Fee (GH₵)</label>
+              <input type="number" id="moDeliveryFee" class="cms-input" value="35" step="any" min="0">
+            </div>
+            <div class="cms-field-group">
+              <label class="cms-label">Order Notes (Optional)</label>
+              <input type="text" id="moNotes" class="cms-input" placeholder="Special instructions from WhatsApp...">
+            </div>
+          </div>
+        </div>
+        <div class="vendor-modal-foot">
+          <button type="button" class="btn-header-ghost" onclick="closeManualOrderModal()">Cancel</button>
+          <button type="submit" class="btn-primary" style="padding:0.65rem 1.5rem; font-weight:700;">Save to Middleware &amp; Start Workflow</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="admin.js?v=2026.11"></script>
+  <script src="admin.js?v=2026.12"></script>
 </body>
 </html>

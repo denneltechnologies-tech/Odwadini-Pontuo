@@ -1408,28 +1408,70 @@ function handleTraderRegister(event) {
 }
 
 /**
- * Handle Support Organization Partner submission
+ * Handle Support Organization Partner submission (logs to middleware + WhatsApp)
  */
-function handlePartnerSubmit(event) {
+async function handlePartnerSubmit(event) {
   event.preventDefault();
   const form = event.target;
-  const org = form.querySelector('[name="org_name"]')?.value || 'Partner';
-  const contact = form.querySelector('[name="contact_name"]')?.value || '';
-  const email = form.querySelector('[name="email"]')?.value || '';
+  const org = (form.querySelector('[name="org_name"]')?.value || 'Partner').trim();
+  const contact = (form.querySelector('[name="contact_name"]')?.value || '').trim();
+  const email = (form.querySelector('[name="email"]')?.value || '').trim();
+  const phone = (form.querySelector('[name="phone"]')?.value || '').trim();
   const supportType = form.querySelector('[name="support_type"]')?.value || 'Trader Support';
+  const agentSel = form.querySelector('[name="agent_id"]');
+  const agentIdVal = agentSel ? agentSel.value : '';
+  const agentName = (form.querySelector('[name="agent_name"]')?.value || '').trim();
+  const agentPhone = (form.querySelector('[name="agent_phone"]')?.value || '').trim();
+
+  let refCode = '';
+  let agentLabel = 'Direct Inquiry (General Desk)';
+  try {
+    const res = await fetch('/api/submissions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'partner',
+        data: {
+          organization: org,
+          name: contact || org,
+          contact_name: contact,
+          email,
+          phone,
+          support_type: supportType,
+          agentId: agentIdVal && agentIdVal !== '__new__' ? agentIdVal : '',
+          agentName,
+          agentPhone
+        }
+      })
+    });
+    const json = await res.json();
+    if (json && json.ok) {
+      refCode = json.reference || '';
+      if (json.registeredByAgent?.name) {
+        agentLabel = `${json.registeredByAgent.name}${json.registeredByAgent.phone ? ` (${json.registeredByAgent.phone})` : ''}`;
+      }
+      loadPublicFieldAgents();
+    }
+  } catch (e) {}
 
   closeModal('modal-partner');
-  showToast('Thank you for partnering! Our leadership will reach out within 24 hours.', 'gold');
+  form.reset();
+  toggleCustomAgentInputs('partnerCustomAgentWrap', '');
+  showToast(`✓ Partnership request logged${refCode ? ` (${refCode})` : ''}! Our leadership will reach out within 24 hours.`, 'gold');
 
   const text = encodeURIComponent(
     `Hello Odwadini Mpuntuo / Ghana Local Markets,\n\n` +
     `We represent *${org}* and would like to partner to support Ghana's local traders.\n` +
+    (refCode ? `*Middleware Ref:* ${refCode}\n` : '') +
     `*Contact Person:* ${contact}\n` +
+    `*Phone:* ${phone}\n` +
     `*Email:* ${email}\n` +
-    `*Support Area:* ${supportType}\n\nLet's schedule an alignment discussion.`
+    `*Support Area:* ${supportType}\n` +
+    `*Liaison Agent:* ${agentLabel}\n\nLet's schedule an alignment discussion.`
   );
   window.open(`https://wa.me/233204473577?text=${text}`, '_blank');
 }
+window.handlePartnerSubmit = handlePartnerSubmit;
 
 var handleTraderRegisterSubmit = handleTraderRegister;
 
@@ -1703,21 +1745,37 @@ function openExhibitionBooking(exhibitionTitle) {
 /**
  * Handle Exhibition Booking submission
  */
-function handleExhibitionBooking(event) {
+async function handleExhibitionBooking(event) {
   event.preventDefault();
   const form = event.target;
   const exh = form.querySelector('[name="exhibition_title"]')?.value || 'Exhibition 2026';
-  const biz = form.querySelector('[name="business_name"]')?.value || 'Market Business';
-  const contact = form.querySelector('[name="contact_person"]')?.value || '';
-  const phone = form.querySelector('[name="phone"]')?.value || '';
-  const prods = form.querySelector('[name="products_to_exhibit"]')?.value || '';
+  const biz = (form.querySelector('[name="business_name"]')?.value || 'Market Business').trim();
+  const contact = (form.querySelector('[name="contact_person"]')?.value || '').trim();
+  const phone = (form.querySelector('[name="phone"]')?.value || '').trim();
+  const prods = (form.querySelector('[name="products_to_exhibit"]')?.value || '').trim();
+
+  let refCode = '';
+  try {
+    const res = await fetch('/api/submissions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'exhibition',
+        data: { name: contact || biz, business_name: biz, exhibition_title: exh, phone, products_to_exhibit: prods }
+      })
+    });
+    const json = await res.json();
+    if (json && json.ok) refCode = json.reference || '';
+  } catch (e) {}
 
   closeModal('modal-book-exhibition');
-  showToast('Exhibition booth reservation received! Our coordinator will contact you shortly.', 'gold');
+  form.reset();
+  showToast(`✓ Exhibition booth reservation saved${refCode ? ` (${refCode})` : ''}!`, 'gold');
 
   const text = encodeURIComponent(
     `Hello ODWADINI Mpuntuo Team,\n\n` +
     `I would like to reserve an exhibition booth for:\n` +
+    (refCode ? `*Ref:* ${refCode}\n` : '') +
     `*Event:* ${exh}\n` +
     `*Business Name:* ${biz}\n` +
     `*Contact Person:* ${contact}\n` +
@@ -1758,32 +1816,96 @@ window.closeModal = function(modalId) {
   }
 };
 
-window.handleTraderRegisterSubmit = function(event) {
+window.toggleCustomAgentInputs = function(wrapId, val) {
+  const wrap = document.getElementById(wrapId);
+  if (wrap) wrap.style.display = val === '__new__' ? 'grid' : 'none';
+};
+
+window.loadPublicFieldAgents = async function() {
+  try {
+    const res = await fetch('/api/agents');
+    if (!res.ok) return;
+    const json = await res.json();
+    if (!json.ok || !Array.isArray(json.agents)) return;
+    window.PUBLIC_FIELD_AGENTS = json.agents;
+    document.querySelectorAll('.public-agent-select').forEach(sel => {
+      const firstText = sel.options[0]?.textContent || 'Self-Registered (General Desk)';
+      const current = sel.value;
+      sel.innerHTML =
+        `<option value="">${firstText}</option>` +
+        json.agents.map(a => `<option value="${a.id}">${a.name} (${a.phone}) — ${a.market || 'All Markets'}</option>`).join('') +
+        `<option value="__new__">+ Add New Field Agent Name &amp; Phone</option>`;
+      if (current) sel.value = current;
+    });
+  } catch (e) {}
+};
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof loadPublicFieldAgents === 'function') loadPublicFieldAgents();
+});
+
+window.handleTraderRegisterSubmit = async function(event) {
   if (event) event.preventDefault();
   const form = event ? event.target : null;
   if (!form) return;
-  
-  const name = form.querySelector('[name="trader_name"]')?.value || 'Ghanaian Trader';
+
+  const name = (form.querySelector('[name="trader_name"]')?.value || 'Ghanaian Trader').trim();
   const market = form.querySelector('[name="market"]')?.value || 'Makola';
-  const stall = form.querySelector('[name="stall_number"]')?.value || 'TBD';
-  const product = form.querySelector('[name="product_category"]')?.value || 'Local Goods';
-  const phone = form.querySelector('[name="phone"]')?.value || '';
+  const stall = (form.querySelector('[name="stall_number"]')?.value || 'TBD').trim();
+  const product = (form.querySelector('[name="product_category"]')?.value || 'Local Goods').trim();
+  const phone = (form.querySelector('[name="phone"]')?.value || '').trim();
+  const agentIdVal = form.querySelector('[name="agent_id"]')?.value || '';
+  const agentName = (form.querySelector('[name="agent_name"]')?.value || '').trim();
+  const agentPhone = (form.querySelector('[name="agent_phone"]')?.value || '').trim();
+
+  let refCode = '';
+  let agentLabel = 'Self-Registered (General Operations Desk)';
+  try {
+    const res = await fetch('/api/submissions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'vendor',
+        data: {
+          name,
+          trader_name: name,
+          market,
+          stall_number: stall,
+          product_category: product,
+          phone,
+          agentId: agentIdVal && agentIdVal !== '__new__' ? agentIdVal : '',
+          agentName,
+          agentPhone
+        }
+      })
+    });
+    const json = await res.json();
+    if (json && json.ok) {
+      refCode = json.reference || '';
+      if (json.registeredByAgent?.name) {
+        agentLabel = `${json.registeredByAgent.name}${json.registeredByAgent.phone ? ` (${json.registeredByAgent.phone})` : ''}`;
+      }
+      loadPublicFieldAgents();
+    }
+  } catch (e) {}
 
   closeModal('modal-register');
   form.reset();
-  
+  toggleCustomAgentInputs('vendorCustomAgentWrap', '');
+
   const text = encodeURIComponent(
     `Hello Ghana Local Markets team, I want to register my stall as a verified trader!\n\n` +
+    (refCode ? `• Registration Ref: ${refCode}\n` : '') +
     `• Trader Name: ${name}\n` +
     `• Market: ${market}\n` +
     `• Stall Number: ${stall}\n` +
     `• Products: ${product}\n` +
-    `• Phone: ${phone}\n\nPlease arrange our stall verification visit.`
+    `• Phone: ${phone}\n` +
+    `• Registering Agent: ${agentLabel}\n\nPlease arrange our stall verification visit.`
   );
-  
+
   window.open(`https://wa.me/233204473577?text=${text}`, '_blank');
   if (typeof showToast === 'function') {
-    showToast(`Thank you, ${name}! Your trader registration request has been submitted.`, 'green');
+    showToast(`✓ Thank you, ${name}! Registration saved in Hub${refCode ? ` (${refCode})` : ''}.`, 'green');
   }
 };
 
@@ -3114,9 +3236,75 @@ window.copyConfirmedOrderSlip = function() {
   }
 };
 
+window.openTrackOrderModal = function(prefillRef) {
+  closeModal('modal-order-confirmed');
+  const inp = document.getElementById('trackOrderRefInput');
+  if (inp && prefillRef) {
+    inp.value = prefillRef;
+  }
+  openModal('modal-track-order');
+  if (prefillRef) {
+    handleTrackOrderLookup(null, prefillRef);
+  }
+};
+
+window.handleTrackOrderLookup = async function(e, directRef) {
+  if (e) e.preventDefault();
+  const ref = (directRef || document.getElementById('trackOrderRefInput')?.value || '').trim().toUpperCase();
+  const box = document.getElementById('trackOrderResultBox');
+  if (!ref || !box) return;
+  box.innerHTML = `<div style="padding:1rem; text-align:center;">⏳ Checking Operations Hub for <strong>${ref}</strong>...</div>`;
+
+  try {
+    const res = await fetch(`/api/orders/track/${encodeURIComponent(ref)}`);
+    const json = await res.json();
+    if (!res.ok || !json.ok) {
+      box.innerHTML = `<div style="padding:1rem; border-radius:10px; background:#fef2f2; color:#b91c1c; font-weight:600;">${json.error || 'Order not found.'}</div>`;
+      return;
+    }
+    const o = json.order;
+    const stages = [
+      { key: 'pending', label: '1. Order Received in Operations Hub' },
+      { key: 'stall-notified', label: '2. Stall Notified to Prepare Items' },
+      { key: 'runner-assigned', label: '3. Field Agent Dispatched to Stall' },
+      { key: 'picked-at-stall', label: '4. Agent Picked Items (Heading to Delivery Hub)' },
+      { key: 'at-hub-packaged', label: '5. Prepared & Sealed at Delivery Hub' },
+      { key: 'out-for-delivery', label: '6. Handed to Delivery Rider (On the Way)' },
+      { key: 'delivered', label: '7. Delivered to Customer' }
+    ];
+    const currIdx = stages.findIndex(s => s.key === o.status);
+    const stepsHtml = stages.map((st, idx) => {
+      const done = currIdx >= idx;
+      const isCurrent = currIdx === idx;
+      return `
+        <div style="display:flex; align-items:center; gap:0.6rem; padding:0.4rem 0.55rem; border-radius:8px; ${isCurrent ? 'background:rgba(41,176,84,0.12); font-weight:800;' : ''}">
+          <span style="width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:0.72rem; font-weight:900; background:${done ? 'var(--color-green-deep)' : '#e2e8f0'}; color:${done ? '#fff' : '#64748b'};">${done ? '✓' : idx + 1}</span>
+          <span style="color:${done ? 'var(--color-ink-primary)' : 'var(--color-ink-muted)'}; font-size:0.82rem;">${st.label}</span>
+        </div>
+      `;
+    }).join('');
+
+    box.innerHTML = `
+      <div style="background:var(--color-surface-subtle); padding:0.9rem; border-radius:12px; border:1px solid var(--border-hairline);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
+          <strong style="font-size:0.95rem; color:var(--color-green-deep);">${o.reference}</strong>
+          <span style="font-weight:800;">GH₵ ${Number(o.totalAmount || 0).toFixed(2)}</span>
+        </div>
+        <div style="font-size:0.78rem; color:var(--color-ink-muted); margin-bottom:0.75rem;">
+          ${o.assignedAgent?.name ? `Agent: <strong>${o.assignedAgent.name}</strong> • ` : ''}Destination: <strong>${o.deliveryCity || 'Ghana'}</strong>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:0.25rem;">${stepsHtml}</div>
+      </div>
+    `;
+  } catch (err) {
+    box.innerHTML = `<div style="padding:1rem; border-radius:10px; background:#fef2f2; color:#b91c1c;">Could not reach server. Please try again.</div>`;
+  }
+};
+
 function showOrderConfirmedModal(order, hubWhatsapp, syncedToServer) {
   const slip = buildWhatsAppOrderSlip(order);
   window.__lastConfirmedOrderSlip = slip;
+  window.__lastConfirmedOrderRef = order.reference || '';
 
   const hubWaNumber = formatWaPhone(hubWhatsapp || '0204473577');
   const hubWaUrl = `https://wa.me/${hubWaNumber}?text=${encodeURIComponent(slip)}`;
