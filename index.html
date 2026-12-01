@@ -137,6 +137,7 @@
             <div class="hero-carousel-slide" data-title="Takoradi Market Circle — Coastal Smoked Fisheries &amp; Commodities">
               <img src="assets/images/hero/takoradi_fisheries.jpg" alt="Takoradi Coastal Fisheries" loading="lazy">
               <div class="hero-carousel-slide-overlay"></div>
+            </div>
           </div>
           <div class="hero-carousel-tag" id="heroCarouselTag">Makola Market — Accra Commercial Epicenter</div>
           <div class="hero-carousel-controls">
@@ -168,13 +169,13 @@
         <div class="hero-search-box" role="search">
           <div class="search-input-group">
             <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="text" id="heroProductInput" class="hero-search-input" placeholder='Type product e.g. "white gari", "kente", "tomatoes"...' aria-label="Product Search" onkeydown="if(event.key==='Enter') performMarketSearch()">
+            <input type="text" id="heroProductInput" class="hero-search-input" placeholder='Type product e.g. "white gari", "kente", "tomatoes"...' aria-label="Product Search" onkeydown="if(event.key==='Enter'){ event.preventDefault(); performMarketSearch(); }">
           </div>
           <div class="search-divider"></div>
           <div class="search-select-group">
             <svg class="market-pin-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
             <select id="heroMarketSelect" class="hero-search-select" aria-label="Select Market">
-              <option value="">All Markets ▼</option>
+              <option value="">All Markets</option>
               <option value="Makola">Makola Market - Accra</option>
               <option value="Kaneshie">Kaneshie Market - Accra</option>
               <option value="Kejetia">Kejetia Market - Kumasi</option>
@@ -183,10 +184,10 @@
               <option value="Agbogbloshie">Agbogbloshie Market - Accra</option>
               <option value="Techiman">Techiman Market - Bono East</option>
               <option value="Kotokuraba">Kotokuraba Market - Cape Coast</option>
-              <option value="Night Market">🌙 The Night Market (Anadwo Dwa - Cross-Market)</option>
+              <option value="24-hour-market">⏰ 24 Hour Market (Available Anytime)</option>
             </select>
           </div>
-          <button class="hero-search-btn" onclick="performMarketSearch()" aria-label="Search">
+          <button type="button" class="hero-search-btn" onclick="performMarketSearch()" aria-label="Search">
             <span>SEARCH</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </button>
@@ -200,15 +201,6 @@
           <button type="button" class="popular-search-pill" onclick="searchPopular('Smock')">Smock</button>
           <button type="button" class="popular-search-pill" onclick="searchPopular('Tomatoes')">Tomatoes</button>
           <button type="button" class="popular-search-pill" onclick="searchPopular('Second-hand Clothes')">Second-hand Clothes</button>
-        </div>
-
-        <div class="hero-bottom-status">
-          <div class="hero-carousel-tag" id="heroCarouselTag">Makola Market Queens in Traditional Prints</div>
-          <div class="hero-carousel-controls">
-            <button class="hero-carousel-btn hero-carousel-btn-prev" id="heroPrevBtn" aria-label="Previous Slide">‹</button>
-            <div class="hero-carousel-dots" id="heroCarouselDots"></div>
-            <button class="hero-carousel-btn hero-carousel-btn-next" id="heroNextBtn" aria-label="Next Slide">›</button>
-          </div>
         </div>
       </div>
     </section>
@@ -324,7 +316,7 @@
                 <span class="step-num gold">3</span>
                 <div class="step-body">
                   <strong>START SELLING</strong>
-                  <p>Customers find you directly on Google, WhatsApp, and social media with direct orders.</p>
+                  <p>Customers can find you directly on Google and can message you through our platform and on WhatsApp.</p>
                 </div>
               </li>
             </ol>
@@ -380,8 +372,8 @@
 
         
       <div class="market-filter-tabs-wrap" id="homeMarketsTabs">
-        <button type="button" class="market-tab-btn active" onclick="switchMarketTab('all', this, 'homeMarkets')">All Markets (8 Flagships + Night Market)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Makola', this, 'homeMarkets')">Makola Market (Accra Central)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kejetia', this, 'homeMarkets')">Kejetia Market (Kumasi)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kaneshie', this, 'homeMarkets')">Kaneshie Market Complex (Accra West)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Takoradi', this, 'homeMarkets')">Takoradi Market Circle (Sekondi-Takoradi)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Tamale', this, 'homeMarkets')">Tamale Central Market (Tamale)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Agbogbloshie', this, 'homeMarkets')">Agbogbloshie Market (Accra Central)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Techiman', this, 'homeMarkets')">Techiman Central Market (Techiman)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kotokuraba', this, 'homeMarkets')">Kotokuraba Market (Cape Coast)</button>
-          <button type="button" class="market-tab-btn " onclick="switchMarketTab('NightMarket', this, 'homeMarkets')">🌙 The Night Market (Anadwo Dwa)</button>
+        <button type="button" class="market-tab-btn active" onclick="switchMarketTab('all', this, 'homeMarkets')">All Markets (8 Flagships + 24 Hour Market)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Makola', this, 'homeMarkets')">Makola Market (Accra Central)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kejetia', this, 'homeMarkets')">Kejetia Market (Kumasi)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kaneshie', this, 'homeMarkets')">Kaneshie Market Complex (Accra West)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Takoradi', this, 'homeMarkets')">Takoradi Market Circle (Sekondi-Takoradi)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Tamale', this, 'homeMarkets')">Tamale Central Market (Tamale)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Agbogbloshie', this, 'homeMarkets')">Agbogbloshie Market (Accra Central)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Techiman', this, 'homeMarkets')">Techiman Central Market (Techiman)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kotokuraba', this, 'homeMarkets')">Kotokuraba Market (Cape Coast)</button>
+          <button type="button" class="market-tab-btn " onclick="switchMarketTab('NightMarket', this, 'homeMarkets')">⏰ 24 Hour Market (Open Anytime)</button>
       </div>
 
         <div class="markets-grid" id="homeMarketsGrid" style="margin-top:2rem;">
@@ -587,25 +579,25 @@
           </div>
           <div class="market-card" data-market-id="NightMarket">
             <div class="market-card-img-wrap">
-              <img src="assets/images/markets/night_market.jpg" alt="The Night Market (Anadwo Dwa)" loading="lazy">
+              <img src="assets/images/markets/night_market.jpg" alt="24 Hour Market — Available Anytime" loading="lazy">
               <span class="market-region-tag" style="background:#0f172a; color:#fbbf24;">Nationwide Hub</span>
-              <span class="market-card-badge" style="background:rgba(217,119,6,0.95); color:#fff;">🌙 5:00 PM – Dawn</span>
+              <span class="market-card-badge" style="background:rgba(217,119,6,0.95); color:#fff;">⏰ Open 24/7 Anytime</span>
             </div>
             <div class="market-card-body">
               <div class="market-card-head">
-                <h3 class="market-card-title">The Night Market (Anadwo Dwa)</h3>
-                <span class="market-city">📍 Nationwide (Cross-Market Hub)</span>
+                <h3 class="market-card-title">24 Hour Market</h3>
+                <span class="market-city">📍 Nationwide (Available Anytime)</span>
               </div>
-              <p class="market-card-desc">Ghana's unified nocturnal commercial space. From Osu &amp; Lapaz night spots, Kejetia grills, and midnight Agbogbloshie &amp; Techiman truck offload depots to coastal night wharf landings.</p>
+              <p class="market-card-desc">Ghana's always-open commercial marketplace available every hour of the day and night. Shop round-the-clock stalls, 24/7 provisions, hot meals, farm offloads, and fresh ocean catches anytime across Ghana.</p>
               <div class="market-commodities-strip" style="font-size:0.78rem; color:var(--color-gold-deep); font-weight:600; margin-bottom:0.85rem;">
-                🏷️ Suya &amp; Chichinga Grills • Midnight Farm Offloads • Fresh Ocean Catches • Piping Hot Kenkey &amp; Waakye
+                🏷️ 24/7 Provisions &amp; Essentials • Hot Meals &amp; Grills • Round-the-Clock Farm Offloads • Fresh Ocean Catches
               </div>
               <div class="market-meta-row">
-                <span class="market-meta-item">🌙 Anadwo Dwa Nocturnal Traders Council</span>
+                <span class="market-meta-item">⏰ 24 Hour Round-the-Clock Traders Network</span>
               </div>
               <div class="market-card-actions">
-                <button class="btn btn-primary btn-sm" style="flex:1;" onclick="viewMarketDetail('NightMarket')">Explore Night Market ➔</button>
-                <button class="btn btn-outline btn-sm" onclick="filterByMarketName('Night Market')">Filter Products</button>
+                <button class="btn btn-primary btn-sm" style="flex:1;" onclick="viewMarketDetail('NightMarket')">Explore 24 Hour Market ➔</button>
+                <button class="btn btn-outline btn-sm" onclick="filterByMarketName('24-hour-market')">Filter Products</button>
               </div>
             </div>
           </div>
@@ -1307,22 +1299,22 @@
         <div class="hero-search-box" style="margin:2rem auto 1.5rem auto;">
           <div class="search-input-group">
             <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="text" id="dedicatedProductSearchInput" class="hero-search-input" placeholder='Type product e.g. "kente", "gari", "shea butter", "yam"...' onkeyup="filterDedicatedProducts()">
+            <input type="text" id="dedicatedProductSearchInput" class="hero-search-input" placeholder='Type product e.g. "kente", "gari", "shea butter", "yam"...' oninput="filterDedicatedProducts(false)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); filterDedicatedProducts(true); }">
           </div>
-          <button class="hero-search-btn" onclick="filterDedicatedProducts()">Filter Directory</button>
+          <button type="button" class="hero-search-btn" onclick="filterDedicatedProducts(true)">Filter Directory</button>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section" style="padding-top:2.25rem;">
       <div class="container">
         <!-- Market Filter Tabs -->
         <div style="margin-bottom:1.25rem;">
           <h4 style="font-size:0.88rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--color-ink-muted); margin-bottom:0.75rem;">Filter By Market:</h4>
           
       <div class="market-filter-tabs-wrap" id="prodPageTabs">
-        <button type="button" class="market-tab-btn active" onclick="switchMarketTab('all', this, 'prodPage')">All Markets (8 Flagships + Night Market)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Makola', this, 'prodPage')">Makola Market (Accra Central)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kejetia', this, 'prodPage')">Kejetia Market (Kumasi)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kaneshie', this, 'prodPage')">Kaneshie Market Complex (Accra West)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Takoradi', this, 'prodPage')">Takoradi Market Circle (Sekondi-Takoradi)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Tamale', this, 'prodPage')">Tamale Central Market (Tamale)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Agbogbloshie', this, 'prodPage')">Agbogbloshie Market (Accra Central)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Techiman', this, 'prodPage')">Techiman Central Market (Techiman)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kotokuraba', this, 'prodPage')">Kotokuraba Market (Cape Coast)</button>
-          <button type="button" class="market-tab-btn " onclick="switchMarketTab('NightMarket', this, 'prodPage')">🌙 The Night Market</button>
+        <button type="button" class="market-tab-btn active" onclick="switchMarketTab('all', this, 'prodPage')">All Markets (8 Flagships + 24 Hour Market)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Makola', this, 'prodPage')">Makola Market (Accra Central)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kejetia', this, 'prodPage')">Kejetia Market (Kumasi)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kaneshie', this, 'prodPage')">Kaneshie Market Complex (Accra West)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Takoradi', this, 'prodPage')">Takoradi Market Circle (Sekondi-Takoradi)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Tamale', this, 'prodPage')">Tamale Central Market (Tamale)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Agbogbloshie', this, 'prodPage')">Agbogbloshie Market (Accra Central)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Techiman', this, 'prodPage')">Techiman Central Market (Techiman)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kotokuraba', this, 'prodPage')">Kotokuraba Market (Cape Coast)</button>
+          <button type="button" class="market-tab-btn " onclick="switchMarketTab('NightMarket', this, 'prodPage')">⏰ 24 Hour Market</button>
       </div>
         </div>
 
@@ -2092,8 +2084,8 @@
         <div style="margin-top:2rem;">
           
       <div class="market-filter-tabs-wrap" id="dirPageTabs">
-        <button type="button" class="market-tab-btn active" onclick="switchMarketTab('all', this, 'dirPage')">All Markets (8 Flagships + Night Market)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Makola', this, 'dirPage')">Makola Market (Accra Central)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kejetia', this, 'dirPage')">Kejetia Market (Kumasi)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kaneshie', this, 'dirPage')">Kaneshie Market Complex (Accra West)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Takoradi', this, 'dirPage')">Takoradi Market Circle (Sekondi-Takoradi)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Tamale', this, 'dirPage')">Tamale Central Market (Tamale)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Agbogbloshie', this, 'dirPage')">Agbogbloshie Market (Accra Central)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Techiman', this, 'dirPage')">Techiman Central Market (Techiman)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kotokuraba', this, 'dirPage')">Kotokuraba Market (Cape Coast)</button>
-          <button type="button" class="market-tab-btn " onclick="switchMarketTab('NightMarket', this, 'dirPage')">🌙 The Night Market</button>
+        <button type="button" class="market-tab-btn active" onclick="switchMarketTab('all', this, 'dirPage')">All Markets (8 Flagships + 24 Hour Market)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Makola', this, 'dirPage')">Makola Market (Accra Central)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kejetia', this, 'dirPage')">Kejetia Market (Kumasi)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kaneshie', this, 'dirPage')">Kaneshie Market Complex (Accra West)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Takoradi', this, 'dirPage')">Takoradi Market Circle (Sekondi-Takoradi)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Tamale', this, 'dirPage')">Tamale Central Market (Tamale)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Agbogbloshie', this, 'dirPage')">Agbogbloshie Market (Accra Central)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Techiman', this, 'dirPage')">Techiman Central Market (Techiman)</button><button type="button" class="market-tab-btn " onclick="switchMarketTab('Kotokuraba', this, 'dirPage')">Kotokuraba Market (Cape Coast)</button>
+          <button type="button" class="market-tab-btn " onclick="switchMarketTab('NightMarket', this, 'dirPage')">⏰ 24 Hour Market</button>
       </div>
         </div>
       </div>
@@ -2631,34 +2623,34 @@
             </div>
           </div>
 
-          <!-- The Night Market (Anadwo Dwa) Detailed Profile Block -->
+          <!-- 24 Hour Market (Available Anytime) Detailed Profile Block -->
           <div class="market-profile-block" id="market-detail-NightMarket" data-market-id="NightMarket" style="margin-bottom:4rem; padding:2rem; background:var(--color-surface-subtle); border-radius:24px; border:1px solid var(--border-hairline);">
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:2.5rem; align-items:center; margin-bottom:2.5rem;" class="market-hero-row">
               <div>
-                <span style="font-size:0.78rem; font-weight:700; color:#d97706; text-transform:uppercase; letter-spacing:0.08em; display:block; margin-bottom:0.5rem;">Unified Nationwide Commercial Space</span>
-                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">🌙 The Night Market (Anadwo Dwa)</h2>
+                <span style="font-size:0.78rem; font-weight:700; color:#d97706; text-transform:uppercase; letter-spacing:0.08em; display:block; margin-bottom:0.5rem;">Always-Open Nationwide Commercial Space</span>
+                <h2 style="font-family:var(--font-serif); font-size:2.2rem; margin-bottom:0.8rem; color:var(--color-ink-primary);">⏰ 24 Hour Market</h2>
                 <p style="font-size:1.02rem; color:var(--color-ink-secondary); line-height:1.6; margin-bottom:1.5rem;">
-                  A single dedicated trading space for vendors and consumers active after sundown (5:00 PM – Dawn). Cuts across Accra, Kumasi, Takoradi, Tamale, Techiman, and Cape Coast with real-time night dispatch and direct WhatsApp order links.
+                  A dedicated round-the-clock marketplace available anytime — morning, afternoon, evening, and late night. Cuts across Accra, Kumasi, Takoradi, Tamale, Techiman, and Cape Coast with 24/7 verified traders, instant dispatch, and direct WhatsApp order links.
                 </p>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1.2rem; background:var(--color-canvas-pure); border-radius:14px; margin-bottom:1.5rem; border:1px solid var(--border-hairline);">
                   <div>
-                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Nocturnal Network</span>
-                    <strong style="color:var(--color-gold-deep); font-size:0.95rem;">🌙 Cross-Market Operations</strong>
+                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">24/7 Network</span>
+                    <strong style="color:var(--color-gold-deep); font-size:0.95rem;">⏰ Cross-Market Operations</strong>
                     <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Accra • Kumasi • Western • Northern</span>
                   </div>
                   <div>
-                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Active Night Hours</span>
-                    <strong style="color:var(--color-brand-green); font-size:0.95rem;">5:00 PM – Dawn</strong>
-                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Verified Night Stalls &amp; Couriers</span>
+                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--color-ink-muted); display:block;">Market Availability</span>
+                    <strong style="color:var(--color-brand-green); font-size:0.95rem;">Open 24 Hours / Every Day</strong>
+                    <span style="font-size:0.78rem; color:var(--color-ink-secondary); display:block;">Verified 24/7 Stalls &amp; Couriers</span>
                   </div>
                 </div>
                 <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
-                  <button class="btn btn-primary btn-sm" onclick="openModal('modal-register')">Register Stall in The Night Market</button>
-                  <a href="https://wa.me/233204473577?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20with%20The%20Night%20Market%20orders." target="_blank" class="btn btn-outline btn-sm">Night Concierge Desk</a>
+                  <button class="btn btn-primary btn-sm" onclick="openModal('modal-register')">Register Stall in 24 Hour Market</button>
+                  <a href="https://wa.me/233204473577?text=Hello%20Ghana%20Local%20Markets,%20I%20need%20assistance%20with%2024%20Hour%20Market%20orders." target="_blank" class="btn btn-outline btn-sm">24/7 Concierge Desk</a>
                 </div>
               </div>
               <div style="border-radius:18px; overflow:hidden; height:320px; box-shadow:var(--shadow-elevated);">
-                <img src="assets/images/markets/night_market.jpg" alt="The Night Market (Anadwo Dwa)" style="width:100%; height:100%; object-fit:cover;">
+                <img src="assets/images/markets/night_market.jpg" alt="24 Hour Market — Available Anytime" style="width:100%; height:100%; object-fit:cover;">
               </div>
             </div>
 
@@ -2669,26 +2661,26 @@
                   <i class="fa fa-search" style="position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:var(--color-ink-muted);"></i>
                   <input type="text" 
                          class="marketplace-search-input" 
-                         placeholder="Search The Night Market by stall, dish, wholesale depot, or location (e.g. Suya, Kenkey, Tilapia, Osu, Lapaz)..." 
+                         placeholder="Search 24 Hour Market by stall, provisions, hot meals, wholesale depot, or location (e.g. Suya, Kenkey, Tilapia, Osu, Lapaz)..." 
                          oninput="handleMarketplaceSearch('night-market', this.value)">
                 </div>
                 <div style="font-size:0.88rem; font-weight:800; color:var(--color-green-deep);" id="marketCount-night-market">
-                  Showing Verified Businesses in The Night Market
+                  Showing Verified Businesses in 24 Hour Market
                 </div>
               </div>
 
               <!-- Category filter chips inside this market -->
               <div class="marketplace-filter-chips" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                <button class="category-chip active" onclick="filterMarketplaceCategory('night-market', 'all', this)">All Night Traders</button>
+                <button class="category-chip active" onclick="filterMarketplaceCategory('night-market', 'all', this)">All 24 Hour Traders</button>
                 <button class="category-chip" onclick="filterMarketplaceCategory('night-market', 'food', this)">Hot Meals &amp; Grills</button>
                 <button class="category-chip" onclick="filterMarketplaceCategory('night-market', 'fish', this)">Fish &amp; Seafood</button>
-                <button class="category-chip" onclick="filterMarketplaceCategory('night-market', 'produce', this)">Midnight Wholesale Produce</button>
+                <button class="category-chip" onclick="filterMarketplaceCategory('night-market', 'produce', this)">24/7 Wholesale Produce</button>
               </div>
             </div>
 
             <!-- Dynamic Market Business Directory Grid -->
             <div class="marketplace-grid" id="marketGrid-night-market">
-              <!-- Rendered dynamically by app.js with night businesses -->
+              <!-- Rendered dynamically by app.js with 24 hour businesses -->
             </div>
           </div>
 
@@ -2763,7 +2755,7 @@
                 <span class="step-num gold">3</span>
                 <div class="step-body">
                   <strong>START SELLING</strong>
-                  <p>Customers find you directly on Google, WhatsApp, and social media with direct orders.</p>
+                  <p>Customers can find you directly on Google and can message you through our platform and on WhatsApp.</p>
                 </div>
               </li>
             </ol>
@@ -3516,6 +3508,7 @@
                 <option value="Agbogbloshie">Agbogbloshie Market</option>
                 <option value="Techiman">Techiman Market</option>
                 <option value="Kotokuraba">Kotokuraba Market</option>
+                <option value="24 Hour Market">⏰ 24 Hour Market (Available Anytime)</option>
               </select>
             </div>
             <div>
@@ -3774,6 +3767,6 @@
   <div id="toastNotification" class="toast-notification"></div>
 
   <!-- Master JavaScript Application -->
-  <script src="app.js?v=2026.42"></script>
+  <script src="app.js?v=2026.44"></script>
 </body>
 </html>

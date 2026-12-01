@@ -1024,52 +1024,247 @@ function handleGallerySearch(term) {
    ========================================================================== */
 
 /**
- * Filter Products in Section 5 based on search inputs
+ * Helper to check if a market filter refers to the 24 Hour Market
+ */
+function is24HourMarketQuery(val) {
+  const m = (val || '').toLowerCase();
+  return m.includes('24') || m.includes('night') || m.includes('always');
+}
+
+/**
+ * Helper to format display name of selected market
+ */
+function formatMarketQueryLabel(marketQuery) {
+  if (!marketQuery) return '';
+  if (is24HourMarketQuery(marketQuery)) return '24 Hour Market';
+  const clean = marketQuery.trim();
+  const title = clean.charAt(0).toUpperCase() + clean.slice(1);
+  return title.toLowerCase().includes('market') ? title : `${title} Market`;
+}
+
+/**
+ * Check if a vendor matches a free-text product query (supports multi-word & popular synonyms)
+ */
+function vendorMatchesHeroQuery(v, productQuery) {
+  if (!productQuery) return true;
+  const q = productQuery.toLowerCase().trim();
+
+  const catalogText = Array.isArray(v.catalog)
+    ? v.catalog.map(c => `${c.name || ''} ${c.unit || ''}`).join(' ')
+    : '';
+  const tagsText = Array.isArray(v.tags) ? v.tags.join(' ') : '';
+  const haystack = [
+    v.name,
+    v.product,
+    v.category,
+    v.categoryName,
+    v.marketName,
+    v.location,
+    v.description,
+    tagsText,
+    catalogText
+  ].filter(Boolean).join(' ').toLowerCase();
+
+  // Direct substring match
+  if (haystack.includes(q)) return true;
+
+  // Synonym groups for popular Ghanaian market searches
+  const synonymGroups = [
+    {
+      triggers: ['second-hand clothes', 'second hand clothes', 'second-hand', 'second hand', 'obroni wawu', 'thrift', 'clothes', 'clothing', 'apparel'],
+      terms: ['dress', 'dresses', 'top', 'tops', 'denim', 'jeans', 'vintage', 'fashion', 'cloth', 'fabric', 'garment', 'wear', 'shirt', 'print', 'seamstress']
+    },
+    {
+      triggers: ['smock', 'fugu', 'batakari'],
+      terms: ['smock', 'fugu', 'batakari', 'northern woven']
+    },
+    {
+      triggers: ['tomatoes', 'tomato'],
+      terms: ['tomato', 'tomatoes']
+    },
+    {
+      triggers: ['kente'],
+      terms: ['kente', 'bonwire', 'woven cloth']
+    },
+    {
+      triggers: ['gari', 'white gari'],
+      terms: ['gari']
+    }
+  ];
+
+  for (const group of synonymGroups) {
+    if (group.triggers.some(t => q === t || q.includes(t))) {
+      if (group.terms.some(term => haystack.includes(term))) {
+        return true;
+      }
+    }
+  }
+
+  // Multi-word token match (all meaningful words must appear somewhere in haystack, allowing simple singular/plural)
+  const tokens = q.split(/[\s,\-]+/).filter(t => t.length > 1);
+  if (tokens.length > 1) {
+    return tokens.every(tok => {
+      if (haystack.includes(tok)) return true;
+      if (tok.endsWith('es') && haystack.includes(tok.slice(0, -2))) return true;
+      if (tok.endsWith('s') && haystack.includes(tok.slice(0, -1))) return true;
+      return false;
+    });
+  }
+
+  // Singular fallback for single-word plurals (e.g. "tomatoes" -> "tomato", "yams" -> "yam")
+  if (q.endsWith('es') && q.length > 3 && haystack.includes(q.slice(0, -2))) return true;
+  if (q.endsWith('s') && q.length > 2 && haystack.includes(q.slice(0, -1))) return true;
+
+  return false;
+}
+
+/**
+ * Filter Products in Section 5 based on hero search inputs
  */
 function performMarketSearch() {
   const productInput = document.getElementById('heroProductInput');
   const marketSelect = document.getElementById('heroMarketSelect');
-  const productQuery = (productInput ? productInput.value : '').trim().toLowerCase();
-  const marketQuery = (marketSelect ? marketSelect.value : '').trim().toLowerCase();
+  const productQueryRaw = (productInput ? productInput.value : '').trim();
+  const productQuery = productQueryRaw.toLowerCase();
+  const marketQueryRaw = (marketSelect ? marketSelect.value : '').trim();
+  const marketQuery = marketQueryRaw.toLowerCase();
 
-  const productCards = document.querySelectorAll('.product-card');
-  let matchCount = 0;
+  // Ensure home view is visible so #section-products can be viewed
+  const homeView = document.getElementById('view-home');
+  if (homeView && !homeView.classList.contains('active-view')) {
+    switchView('home');
+  }
 
-  productCards.forEach((card) => {
-    const cardProduct = (card.getAttribute('data-product') || '').toLowerCase();
-    const cardMarket = (card.getAttribute('data-market') || '').toLowerCase();
-    const cardTrader = (card.getAttribute('data-trader') || '').toLowerCase();
-    const cardText = card.textContent.toLowerCase();
+  const homeGrid = document.getElementById('homeProductsGrid');
+  if (homeGrid && typeof window.__defaultHomeProductsHtml === 'undefined') {
+    window.__defaultHomeProductsHtml = homeGrid.innerHTML;
+  }
 
-    const matchesProduct = !productQuery || cardProduct.includes(productQuery) || cardText.includes(productQuery);
-    const cardIsNight = card.getAttribute('data-is-night') === 'true' || cardMarket.includes('night');
-    const matchesMarket = !marketQuery || (marketQuery.includes('night') ? cardIsNight : cardMarket.includes(marketQuery));
-
-    if (matchesProduct && matchesMarket) {
-      card.style.display = 'flex';
-      matchCount++;
-    } else {
-      card.style.display = 'none';
-    }
-  });
-
-  // Update Status Banner
   const filterBar = document.getElementById('productsFilterBar');
   const filterStatus = document.getElementById('productsFilterStatus');
-  if (filterBar && filterStatus) {
-    if (productQuery || marketQuery) {
-      filterBar.style.display = 'flex';
-      let msg = `Showing ${matchCount} verified product${matchCount === 1 ? '' : 's'}`;
-      if (productQuery) msg += ` for "${productQuery}"`;
-      if (marketQuery) msg += ` in ${marketQuery.toUpperCase()} Market`;
-      filterStatus.textContent = msg;
+
+  // If both search inputs are empty, restore default featured products and scroll to section
+  if (!productQuery && !marketQuery) {
+    resetProductFilter();
+    scrollToSection('section-products');
+    return;
+  }
+
+  const hasVendorDataset = Array.isArray(window.MARKET_VENDORS) && window.MARKET_VENDORS.length > 0;
+  let matchCount = 0;
+
+  if (homeGrid && hasVendorDataset) {
+    const matchedVendors = window.MARKET_VENDORS.filter(v => {
+      const vMarket = (v.market || '').toLowerCase();
+      const vMarketName = (v.marketName || '').toLowerCase();
+      const vIs24Hr = vMarket.includes('night') || vMarket.includes('24') || !!v.isNightMarket;
+
+      const matchesMarket = !marketQuery
+        ? true
+        : is24HourMarketQuery(marketQuery)
+          ? vIs24Hr
+          : (vMarket.includes(marketQuery) || vMarketName.includes(marketQuery));
+
+      if (!matchesMarket) return false;
+      return vendorMatchesHeroQuery(v, productQuery);
+    });
+
+    matchCount = matchedVendors.length;
+
+    if (matchCount === 0) {
+      homeGrid.innerHTML = `
+        <div style="grid-column:1/-1; text-align:center; padding:3rem 1.5rem; background:var(--color-canvas-pure); border-radius:18px; border:1px solid var(--border-hairline);">
+          <div style="font-size:2.4rem; margin-bottom:0.75rem;">🔍</div>
+          <h3 style="font-weight:800; margin-bottom:0.5rem; color:var(--color-ink-primary);">No matching products found</h3>
+          <p style="color:var(--color-ink-secondary); margin-bottom:1.25rem; max-width:520px; margin-left:auto; margin-right:auto;">
+            We couldn't find verified listings${productQueryRaw ? ` for "${productQueryRaw}"` : ''}${marketQueryRaw ? ` in ${formatMarketQueryLabel(marketQueryRaw)}` : ''}. Try another keyword or switch to All Markets.
+          </p>
+          <button type="button" class="btn btn-primary btn-sm" onclick="resetProductFilter()">Show All Featured Products</button>
+        </div>
+      `;
     } else {
-      filterBar.style.display = 'none';
+      const maxVisible = 24;
+      const visibleVendors = matchedVendors.slice(0, maxVisible);
+      homeGrid.innerHTML = visibleVendors.map(renderBusinessCard).join('');
+
+      if (matchCount > maxVisible) {
+        const moreWrap = document.createElement('div');
+        moreWrap.style.gridColumn = '1 / -1';
+        moreWrap.style.textAlign = 'center';
+        moreWrap.style.marginTop = '1.25rem';
+        moreWrap.innerHTML = `
+          <button type="button" class="btn btn-outline btn-lg" onclick="openHeroSearchInDirectory()">
+            View All ${matchCount} Matching Products in Full Directory &rarr;
+          </button>
+        `;
+        homeGrid.appendChild(moreWrap);
+      }
     }
+  } else if (homeGrid) {
+    // Fallback if vendor JSON hasn't loaded yet: filter only static cards in #homeProductsGrid
+    const productCards = homeGrid.querySelectorAll('.product-card');
+    productCards.forEach((card) => {
+      const cardProduct = (card.getAttribute('data-product') || '').toLowerCase();
+      const cardMarket = (card.getAttribute('data-market') || '').toLowerCase();
+      const cardText = card.textContent.toLowerCase();
+
+      const matchesProduct = !productQuery || cardProduct.includes(productQuery) || cardText.includes(productQuery);
+      const cardIs24Hr = card.getAttribute('data-is-night') === 'true' || cardMarket.includes('night') || cardMarket.includes('24');
+      const matchesMarket = !marketQuery || (is24HourMarketQuery(marketQuery) ? cardIs24Hr : cardMarket.includes(marketQuery));
+
+      if (matchesProduct && matchesMarket) {
+        card.style.display = 'flex';
+        matchCount++;
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  }
+
+  // Update Status Banner
+  if (filterBar && filterStatus) {
+    filterBar.style.display = 'flex';
+    let msg = `Showing ${matchCount} verified product${matchCount === 1 ? '' : 's'}`;
+    if (productQueryRaw) msg += ` for "${productQueryRaw}"`;
+    if (marketQueryRaw) msg += ` in ${formatMarketQueryLabel(marketQueryRaw)}`;
+    filterStatus.textContent = msg;
   }
 
   // Smooth scroll to products section
-  scrollToSection('section-products');
+  setTimeout(() => scrollToSection('section-products'), 40);
+}
+
+/**
+ * Open current hero search filters inside the full Products Directory view
+ */
+function openHeroSearchInDirectory() {
+  const productInput = document.getElementById('heroProductInput');
+  const marketSelect = document.getElementById('heroMarketSelect');
+  const q = (productInput ? productInput.value : '').trim();
+  const m = (marketSelect ? marketSelect.value : '').trim().toLowerCase();
+
+  window.activeSearchQuery = q;
+  window.activeCategoryFilter = 'all';
+  window.activeMarketFilter = !m ? 'all' : (is24HourMarketQuery(m) ? 'night-market' : m);
+  window.productsDisplayLimit = 50;
+
+  switchView('products');
+  setTimeout(() => {
+    const dedicatedInput = document.getElementById('dedicatedProductSearchInput');
+    if (dedicatedInput) dedicatedInput.value = q;
+    const prodTabs = document.getElementById('prodPageTabs');
+    if (prodTabs) {
+      prodTabs.querySelectorAll('.market-tab-btn').forEach(btn => {
+        const txt = btn.textContent.toLowerCase();
+        const isMatch =
+          (window.activeMarketFilter === 'all' && txt.includes('all')) ||
+          (window.activeMarketFilter === 'night-market' && (txt.includes('24 hour') || txt.includes('night'))) ||
+          (window.activeMarketFilter !== 'all' && window.activeMarketFilter !== 'night-market' && txt.includes(window.activeMarketFilter));
+        btn.classList.toggle('active', isMatch);
+      });
+    }
+    renderProductsDirectory();
+  }, 80);
 }
 
 /**
@@ -1090,10 +1285,15 @@ function filterByMarketName(marketName) {
   const marketSelect = document.getElementById('heroMarketSelect');
   const productInput = document.getElementById('heroProductInput');
   if (marketSelect) {
-    // Check if option exists, or match substring
     let matched = false;
+    const targetLower = (marketName || '').toLowerCase();
     for (let opt of marketSelect.options) {
-      if (opt.value && marketName.toLowerCase().includes(opt.value.toLowerCase())) {
+      if (!opt.value) continue;
+      if (
+        (is24HourMarketQuery(targetLower) && is24HourMarketQuery(opt.value)) ||
+        targetLower.includes(opt.value.toLowerCase()) ||
+        opt.value.toLowerCase().includes(targetLower)
+      ) {
         marketSelect.value = opt.value;
         matched = true;
         break;
@@ -1106,7 +1306,7 @@ function filterByMarketName(marketName) {
 }
 
 /**
- * Reset all product filters to show full catalog
+ * Reset all product filters to show full featured catalog on home
  */
 function resetProductFilter() {
   const productInput = document.getElementById('heroProductInput');
@@ -1114,14 +1314,24 @@ function resetProductFilter() {
   if (productInput) productInput.value = '';
   if (marketSelect) marketSelect.value = '';
 
-  const productCards = document.querySelectorAll('.product-card');
-  productCards.forEach((card) => {
-    card.style.display = 'flex';
-  });
+  const homeGrid = document.getElementById('homeProductsGrid');
+  if (homeGrid && typeof window.__defaultHomeProductsHtml === 'string') {
+    homeGrid.innerHTML = window.__defaultHomeProductsHtml;
+  } else if (homeGrid) {
+    homeGrid.querySelectorAll('.product-card').forEach((card) => {
+      card.style.display = 'flex';
+    });
+  }
 
   const filterBar = document.getElementById('productsFilterBar');
   if (filterBar) filterBar.style.display = 'none';
 }
+
+window.performMarketSearch = performMarketSearch;
+window.openHeroSearchInDirectory = openHeroSearchInDirectory;
+window.searchPopular = searchPopular;
+window.filterByMarketName = filterByMarketName;
+window.resetProductFilter = resetProductFilter;
 
 /**
  * Smoothly scroll to target section with sticky header offset
@@ -1335,7 +1545,7 @@ function switchMarketTab(marketKey, btnElement, containerId) {
     });
     const countEl = document.getElementById('prodPageCount');
     if (countEl) {
-      const label = isNightTab ? 'The Night Market (Anadwo Dwa)' : `${marketKey} Market`;
+      const label = isNightTab ? '24 Hour Market' : `${marketKey} Market`;
       countEl.textContent = marketKey === 'all' ? 
         `Showing all ${visible} verified business listings` : 
         `Showing ${visible} verified businesses in ${label}`;
@@ -1634,8 +1844,8 @@ function getFilteredVendors() {
     if (window.activeMarketFilter !== 'all') {
       const activeM = window.activeMarketFilter.toLowerCase();
       const vMarket = (v.market || '').toLowerCase();
-      if (activeM.includes('night')) {
-        if (!vMarket.includes('night') && !v.isNightMarket) return false;
+      if (is24HourMarketQuery(activeM)) {
+        if (!vMarket.includes('night') && !vMarket.includes('24') && !v.isNightMarket) return false;
       } else {
         if (vMarket !== activeM) return false;
       }
@@ -1643,7 +1853,7 @@ function getFilteredVendors() {
     // Category filter
     if (window.activeCategoryFilter !== 'all') {
       const activeCat = window.activeCategoryFilter.toLowerCase();
-      const vCat = v.category.toLowerCase();
+      const vCat = (v.category || '').toLowerCase();
       if (vCat !== activeCat) {
         const allowed = catAliases[activeCat] || [];
         if (!allowed.includes(vCat)) {
@@ -1653,13 +1863,7 @@ function getFilteredVendors() {
     }
     // Search query
     if (window.activeSearchQuery) {
-      const q = window.activeSearchQuery.toLowerCase();
-      const inName = v.name.toLowerCase().includes(q);
-      const inProd = v.product.toLowerCase().includes(q);
-      const inStall = v.location.toLowerCase().includes(q);
-      const inMarket = v.marketName.toLowerCase().includes(q);
-      const inDesc = v.description.toLowerCase().includes(q);
-      if (!inName && !inProd && !inStall && !inMarket && !inDesc) {
+      if (!vendorMatchesHeroQuery(v, window.activeSearchQuery)) {
         return false;
       }
     }
@@ -1708,9 +1912,11 @@ function renderProductsDirectory() {
   // Update counter badge
   const countEl = document.getElementById('prodPageCount');
   if (countEl) {
-    const marketName = window.activeMarketFilter === 'all' ? 'All Markets' : 
-      (window.MARKET_VENDORS.find(v => v.market === window.activeMarketFilter)?.marketName.split('(')[0].trim() || window.activeMarketFilter);
-    countEl.textContent = `Showing ${Math.min(visible.length, filtered.length)} of ${filtered.length} verified businesses in ${marketName}`;
+    const marketName = window.activeMarketFilter === 'all' ? 'All Markets' :
+      is24HourMarketQuery(window.activeMarketFilter) ? '24 Hour Market' :
+      (window.MARKET_VENDORS.find(v => (v.market || '').toLowerCase() === window.activeMarketFilter.toLowerCase())?.marketName.split('(')[0].trim() || window.activeMarketFilter);
+    const querySuffix = window.activeSearchQuery ? ` for "${window.activeSearchQuery}"` : '';
+    countEl.textContent = `Showing ${Math.min(visible.length, filtered.length)} of ${filtered.length} verified businesses${querySuffix} in ${marketName}`;
   }
 }
 
@@ -1845,11 +2051,41 @@ window.switchMarketTab = function(marketKey, btnElement, containerId) {
   }
 };
 
-window.filterDedicatedProducts = function() {
+window.filterDedicatedProducts = function(shouldScroll) {
   const input = document.getElementById('dedicatedProductSearchInput');
-  window.activeSearchQuery = input ? input.value.trim() : '';
+  const q = input ? input.value.trim() : '';
+  window.activeSearchQuery = q;
   window.productsDisplayLimit = 50;
-  renderProductsDirectory();
+
+  if (Array.isArray(window.MARKET_VENDORS) && window.MARKET_VENDORS.length > 0) {
+    renderProductsDirectory();
+  } else {
+    // Fallback when vendor JSON has not loaded yet: filter static cards in #dedicatedProductsGrid
+    const qLower = q.toLowerCase();
+    const productCards = document.querySelectorAll('#dedicatedProductsGrid .product-card');
+    let visible = 0;
+    productCards.forEach(card => {
+      const text = card.textContent.toLowerCase();
+      const prod = (card.getAttribute('data-product') || '').toLowerCase();
+      const trader = (card.getAttribute('data-trader') || '').toLowerCase();
+      if (!qLower || text.includes(qLower) || prod.includes(qLower) || trader.includes(qLower)) {
+        card.style.display = 'flex';
+        visible++;
+      } else {
+        card.style.display = 'none';
+      }
+    });
+    const countEl = document.getElementById('prodPageCount');
+    if (countEl) {
+      countEl.textContent = q
+        ? `Showing ${visible} verified business${visible === 1 ? '' : 'es'} for "${q}"`
+        : `Showing all ${visible} verified business listings`;
+    }
+  }
+
+  if (shouldScroll) {
+    scrollToSection('prodPageCount');
+  }
 };
 
 window.filterByCategory = function(category, btnElement) {
@@ -1859,7 +2095,27 @@ window.filterByCategory = function(category, btnElement) {
   }
   window.activeCategoryFilter = category;
   window.productsDisplayLimit = 50;
-  renderProductsDirectory();
+  if (Array.isArray(window.MARKET_VENDORS) && window.MARKET_VENDORS.length > 0) {
+    renderProductsDirectory();
+  } else {
+    const productCards = document.querySelectorAll('#dedicatedProductsGrid .product-card');
+    let visible = 0;
+    productCards.forEach(card => {
+      const cardCat = (card.getAttribute('data-category') || '').toLowerCase();
+      if (category === 'all' || cardCat === category.toLowerCase()) {
+        card.style.display = 'flex';
+        visible++;
+      } else {
+        card.style.display = 'none';
+      }
+    });
+    const countEl = document.getElementById('prodPageCount');
+    if (countEl) {
+      countEl.textContent = category === 'all'
+        ? `Showing all ${visible} verified business listings`
+        : `Showing ${visible} products in category "${category.toUpperCase()}"`;
+    }
+  }
 };
 
 window.resetDedicatedProductFilters = function() {
@@ -1887,7 +2143,16 @@ window.resetDedicatedProductFilters = function() {
     });
   }
 
-  renderProductsDirectory();
+  if (Array.isArray(window.MARKET_VENDORS) && window.MARKET_VENDORS.length > 0) {
+    renderProductsDirectory();
+  } else {
+    const productCards = document.querySelectorAll('#dedicatedProductsGrid .product-card');
+    productCards.forEach(card => card.style.display = 'flex');
+    const countEl = document.getElementById('prodPageCount');
+    if (countEl) {
+      countEl.textContent = `Showing all ${productCards.length} verified business listings`;
+    }
+  }
 };
 
 
@@ -1912,10 +2177,10 @@ window.marketplaceFilters = {
 };
 
 function renderBusinessCard(v) {
-  const isNight = (v.market || '').toLowerCase().includes('night') || !!v.isNightMarket;
+  const isNight = (v.market || '').toLowerCase().includes('night') || (v.market || '').toLowerCase().includes('24') || !!v.isNightMarket;
   const nightBadge = isNight ? `
         <span class="night-badge" style="position:absolute; top:12px; right:12px; background:linear-gradient(135deg,#0f172a,#1e293b); border:1px solid rgba(245,158,11,0.6); color:#f59e0b; padding:4px 10px; border-radius:8px; font-size:0.7rem; font-weight:800; display:flex; align-items:center; gap:4px; z-index:3; backdrop-filter:blur(4px); box-shadow:0 2px 6px rgba(0,0,0,0.4);">
-          <i class="fa fa-moon"></i> Night Trader
+          <i class="fa fa-clock"></i> 24 Hour Market
         </span>
   ` : '';
   return `

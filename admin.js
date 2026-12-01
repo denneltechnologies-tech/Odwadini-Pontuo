@@ -1031,7 +1031,7 @@ function renderVendorsTable() {
             <div class="admin-vendor-name">
               ${esc(v.name)}
               ${v.verified ? `<span class="badge-verified-sm" title="Verified Trader Stall">&#10003;</span>` : ''}
-              ${((v.market || '').toLowerCase().includes('night') || v.isNightMarket) ? `<span style="background:#0f172a; color:#fbbf24; border:1px solid #d97706; padding:1px 6px; border-radius:6px; font-size:0.68rem; font-weight:800; margin-left:4px;" title="Night Market Trader">🌙 Night</span>` : ''}
+              ${((v.market || '').toLowerCase().includes('night') || v.isNightMarket) ? `<span style="background:#0f172a; color:#fbbf24; border:1px solid #d97706; padding:1px 6px; border-radius:6px; font-size:0.68rem; font-weight:800; margin-left:4px;" title="24 Hour Market Trader">⏰ 24 Hr</span>` : ''}
             </div>
             <span class="admin-cat-pill">${esc(v.categoryName || v.category || 'General')}</span>
           </div>
@@ -1185,7 +1185,7 @@ function updateMarketNameFromKey(key) {
     'agbogbloshie': 'Agbogbloshie Market (Accra)',
     'techiman': 'Techiman Central Market (Techiman)',
     'kotokuraba': 'Kotokuraba Market (Cape Coast)',
-    'night-market': 'The Night Market (Anadwo Dwa)'
+    'night-market': '24 Hour Market (Available Anytime)'
   };
   if ($('vMarketName')) $('vMarketName').value = map[key] || (key.toUpperCase() + ' Market');
 }
