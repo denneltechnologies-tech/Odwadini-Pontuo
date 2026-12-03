@@ -3604,18 +3604,23 @@ function showOrderConfirmedModal(order, hubWhatsapp, syncedToServer) {
 
   if (routingEl) {
     const syncNote = syncedToServer
-      ? '<span style="color:var(--color-green-deep); font-weight:800;">✓ Stored in Operations Middleware</span>'
+      ? '<span style="color:var(--color-green-deep); font-weight:800;">✓ Stored in Operations Middleware (Stall &amp; Agent Auto-Notified)</span>'
       : '<span style="color:#b45309; font-weight:800;">⏳ Saved locally (will auto-sync when connection restores)</span>';
+    const pinBlock = order.deliveryPin
+      ? `<div style="margin-top:6px; padding:6px 10px; border-radius:8px; background:#fffbeb; border:1px solid #fde68a; color:#92400e; font-size:0.84rem;">🔐 <strong>Your 4-Digit Delivery PIN:</strong> <span style="font-family:monospace; font-size:1rem; font-weight:900; letter-spacing:2px;">${order.deliveryPin}</span> <span style="font-size:0.75rem;">(share with rider on handover)</span></div>`
+      : '';
 
     if (order.routingQueue === 'agent' && order.assignedAgent?.name) {
       routingEl.innerHTML = `
         <div style="margin-bottom:4px;">${syncNote}</div>
         <div><strong>Assigned Field Agent:</strong> ${order.assignedAgent.name}${order.assignedAgent.phone ? ` (${order.assignedAgent.phone})` : ''}</div>
+        ${pinBlock}
       `;
     } else {
       routingEl.innerHTML = `
         <div style="margin-bottom:4px;">${syncNote}</div>
         <div><strong>Middleware Queue:</strong> General Operations Desk (next available agent will assist)</div>
+        ${pinBlock}
       `;
     }
   }

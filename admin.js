@@ -7,7 +7,40 @@ let token = sessionStorage.getItem('odw_admin_token') || '';
 let packagingToken = sessionStorage.getItem('odw_packaging_token') || '';
 let packagingStaff = null;
 let packagingOrders = [];
+let packagingFilter = 'all';
 let packagingPollTimer = null;
+
+function togglePortalSidebar(sidebarId, backdropId) {
+  const sb = $(sidebarId);
+  const bd = $(backdropId);
+  if (!sb) return;
+  const open = !sb.classList.contains('open');
+  sb.classList.toggle('open', open);
+  if (bd) bd.classList.toggle('open', open);
+}
+
+function closePortalSidebars() {
+  ['adminSidebar', 'pkgSidebar'].forEach(id => { if ($(id)) $(id).classList.remove('open'); });
+  ['adminSidebarBackdrop', 'pkgSidebarBackdrop'].forEach(id => { if ($(id)) $(id).classList.remove('open'); });
+}
+
+function selectPackagingFilter(filterKey) {
+  packagingFilter = filterKey;
+  const navMap = { all: 'pkgNavAll', incoming: 'pkgNavIncoming', packed: 'pkgNavPacked', out: 'pkgNavOut', delivered: 'pkgNavDelivered' };
+  const titleMap = {
+    all: '📦 Branding & Packaging Store Desk — All Active',
+    incoming: '📥 Incoming from Field Agents',
+    packed: '📦 Branded & Packed — Needs Rider',
+    out: '🏍️ Out with Delivery Riders',
+    delivered: '✅ Delivered & Closed Orders'
+  };
+  Object.entries(navMap).forEach(([k, id]) => {
+    if ($(id)) $(id).classList.toggle('active', k === filterKey);
+  });
+  if ($('pkgTopbarTitle')) $('pkgTopbarTitle').textContent = titleMap[filterKey] || titleMap.all;
+  closePortalSidebars();
+  renderPackagingOrdersTable();
+}
 let selectedLoginRole = 'admin';
 let rows = [];
 let typeLabels = {};
@@ -177,6 +210,13 @@ async function loadPackagingOrders() {
     if ($('pkgStatReadyPack')) $('pkgStatReadyPack').textContent = s.readyForPacking || 0;
     if ($('pkgStatPacked')) $('pkgStatPacked').textContent = s.packagedReadyForRider || 0;
     if ($('pkgStatDelivered')) $('pkgStatDelivered').textContent = (s.outForDelivery || 0) + (s.delivered || 0);
+
+    if ($('pkgBadgeAll')) $('pkgBadgeAll').textContent = packagingOrders.filter(o => o.status !== 'cancelled').length;
+    if ($('pkgBadgeIncoming')) $('pkgBadgeIncoming').textContent = packagingOrders.filter(o => ['pending', 'stall-notified', 'runner-assigned', 'picked-at-stall'].includes(o.status)).length;
+    if ($('pkgBadgePacked')) $('pkgBadgePacked').textContent = s.packagedReadyForRider || 0;
+    if ($('pkgBadgeOut')) $('pkgBadgeOut').textContent = s.outForDelivery || 0;
+    if ($('pkgBadgeDelivered')) $('pkgBadgeDelivered').textContent = s.delivered || 0;
+
     renderPackagingOrdersTable();
   } catch (e) {}
 }
@@ -186,16 +226,26 @@ function renderPackagingOrdersTable() {
   const empty = $('packagingEmptyState');
   if (!tbody) return;
   tbody.innerHTML = '';
-  if (empty) empty.style.display = packagingOrders.length ? 'none' : 'block';
 
-  for (const o of packagingOrders) {
+  const filtered = packagingOrders.filter(o => {
+    if (o.status === 'cancelled') return false;
+    if (packagingFilter === 'incoming') return ['pending', 'stall-notified', 'runner-assigned', 'picked-at-stall'].includes(o.status);
+    if (packagingFilter === 'packed') return o.status === 'at-hub-packaged';
+    if (packagingFilter === 'out') return o.status === 'out-for-delivery';
+    if (packagingFilter === 'delivered') return o.status === 'delivered';
+    return true;
+  });
+
+  if (empty) empty.style.display = filtered.length ? 'none' : 'block';
+
+  for (const o of filtered) {
     const tr = document.createElement('tr');
     const itemsHtml = (o.items || []).map(it => `
       <div style="font-size:0.8rem; margin-bottom:3px;">
         <strong>${it.quantity}x ${esc(it.product)}</strong>
         <div style="font-size:0.72rem; color:var(--ink-muted);">${esc(it.vendorName)} • ${esc(it.market)} (${esc(it.stall)})</div>
       </div>
-    `).join('');
+    `).join('') + (o.packagingLabel ? `<div style="font-size:0.72rem; font-weight:800; color:#0b3a5b; margin-top:4px;">📦 ${esc(o.packagingLabel)}</div>` : '');
 
     let actionBtn = '';
     if (['pending', 'stall-notified', 'runner-assigned', 'picked-at-stall'].includes(o.status)) {
@@ -203,7 +253,10 @@ function renderPackagingOrdersTable() {
     } else if (o.status === 'at-hub-packaged') {
       actionBtn = `<button class="btn-primary" style="padding:0.4rem 0.75rem; font-size:0.76rem; font-weight:800; background:#d97706;" onclick="runPackagingAction('${o.id}', 'out-for-delivery')">2. Hand Over to Rider &rarr;</button>`;
     } else if (o.status === 'out-for-delivery') {
-      actionBtn = `<button class="btn-primary" style="padding:0.4rem 0.75rem; font-size:0.76rem; font-weight:800;" onclick="runPackagingAction('${o.id}', 'delivered')">3. Confirm Delivered ✓</button>`;
+      const linkBtn = o.rider?.deliveryLink
+        ? `<a href="${esc(o.rider.deliveryLink)}" target="_blank" rel="noopener" class="icon-btn" style="text-decoration:none; font-size:0.73rem;">🔗 Rider Link</a>`
+        : '';
+      actionBtn = `${linkBtn}<button class="btn-primary" style="padding:0.4rem 0.75rem; font-size:0.76rem; font-weight:800;" onclick="runPackagingAction('${o.id}', 'delivered')">3. Confirm Delivered ✓</button>`;
     } else {
       actionBtn = `<span style="font-size:0.76rem; font-weight:800; color:var(--green-rich);">✓ Completed</span>`;
     }
@@ -218,6 +271,7 @@ function renderPackagingOrdersTable() {
       <td>
         <div class="cell-name">${esc(o.customer?.name || '')} (${esc(o.customer?.phone || '')})</div>
         <div class="cell-sub">${esc(o.customer?.city || '')} • ${esc(o.customer?.address || '')}</div>
+        ${o.deliveryMapUrl ? `<div style="margin-top:2px;"><a href="${esc(o.deliveryMapUrl)}" target="_blank" rel="noopener" style="font-size:0.72rem; font-weight:800; color:#0b3a5b;">📍 GPS Map Pin</a></div>` : ''}
         <div class="cell-sub" style="font-weight:700; color:var(--green-deep);">GH₵ ${Number(o.totalAmount || 0).toFixed(2)} • ${esc(o.deliveryOptionLabel || '')}</div>
       </td>
       <td><span class="type-badge">${esc(o.status.replace(/-/g, ' ').toUpperCase())}</span></td>
@@ -249,7 +303,12 @@ async function runPackagingAction(orderId, action) {
     if (!res.ok || !json.ok) throw new Error(json.error || 'Action failed');
     toast(`✓ ${json.label}`, false, 'gold');
     await loadPackagingOrders();
-    if (json.whatsappUrl && confirm(`Updated: "${json.label}"!\n\nNotify customer on WhatsApp now?`)) {
+    if (action === 'out-for-delivery' && json.riderWhatsAppUrl) {
+      if (confirm(`Handed over to Rider!\n\nSend the 1-Tap Rider Delivery Link to ${payload.riderName} on WhatsApp now?`)) {
+        window.open(json.riderWhatsAppUrl, '_blank', 'noopener');
+      }
+    }
+    if (json.whatsappUrl && confirm(`Notify customer on WhatsApp with live update${action === 'out-for-delivery' ? ' & 4-digit Delivery PIN' : ''}?`)) {
       window.open(json.whatsappUrl, '_blank', 'noopener');
     }
   } catch (err) {
@@ -817,12 +876,22 @@ let activeOrderStatus = 'all';
 
 function switchAdminTab(tabName) {
   const tabs = ['orders', 'vendors', 'content', 'gallery', 'submissions', 'settings'];
+  const titles = {
+    orders: '📦 Orders & Automated Dispatch',
+    vendors: '🏪 Vendors & Stalls Directory',
+    submissions: '📝 Store & Partner Signups',
+    settings: '⚙️ Platform Fees, Payouts & Alerts',
+    content: '🌐 Website Info & CMS',
+    gallery: '📸 Media & Gallery'
+  };
   tabs.forEach(t => {
     const btn = $(`tabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
     const view = $(`adminView${t.charAt(0).toUpperCase() + t.slice(1)}`);
     if (btn) btn.classList.toggle('active', t === tabName);
     if (view) view.style.display = (t === tabName) ? 'block' : 'none';
   });
+  if ($('adminTopbarTitle') && titles[tabName]) $('adminTopbarTitle').textContent = titles[tabName];
+  closePortalSidebars();
 
   if (tabName === 'orders') {
     loadOrders(true);
@@ -979,26 +1048,14 @@ function renderOrdersTable() {
         ${o.status === 'cancelled' && Number(o.cancellationFee) > 0 ? `<div style="font-size:0.7rem; color:#b91c1c; font-weight:800;">Cancel Fee: GH₵ ${Number(o.cancellationFee).toFixed(2)}</div>` : ''}
       </td>
       <td>
-        <select class="inline-status-select status-${o.status}" data-order-id="${o.id}" onchange="updateOrderStatus('${o.id}', this.value, this)" onclick="event.stopPropagation()">
-          <option value="pending" ${o.status === 'pending' ? 'selected' : ''}>1. Pending Verification</option>
-          <option value="stall-notified" ${o.status === 'stall-notified' ? 'selected' : ''}>2. Stall Notified / Preparing</option>
-          <option value="runner-assigned" ${o.status === 'runner-assigned' ? 'selected' : ''}>3. Agent Dispatched to Stall</option>
-          <option value="picked-at-stall" ${o.status === 'picked-at-stall' ? 'selected' : ''}>4. Picked (En Route to Hub)</option>
-          <option value="at-hub-packaged" ${o.status === 'at-hub-packaged' ? 'selected' : ''}>5. Prepared at Delivery Hub</option>
-          <option value="out-for-delivery" ${o.status === 'out-for-delivery' ? 'selected' : ''}>6. Handed to Rider (Delivering)</option>
-          <option value="delivered" ${o.status === 'delivered' ? 'selected' : ''}>7. Delivered &amp; Closed</option>
-          <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
-        </select>
-        ${getOrderNextActionBtnHtml(o)}
-        ${o.runner?.name ? `<div style="font-size:0.71rem; color:var(--ink-muted); margin-top:3px;">Agent/Runner: <strong>${esc(o.runner.name)}</strong></div>` : ''}
-        ${o.rider?.name ? `<div style="font-size:0.71rem; color:var(--green-rich); margin-top:2px;">Rider: <strong>${esc(o.rider.name)}</strong></div>` : ''}
+        ${renderOrderPipelineCell(o)}
       </td>
       <td style="text-align:right;">
         <div class="row-actions">
           <button class="icon-btn primary" onclick="openPickSlipModal('${o.id}')" title="Print Runner Pick Slip">Pick-Slip</button>
           ${o.status !== 'cancelled' && o.payoutStatus !== 'paid' ? `<button class="icon-btn" onclick="markSellerPayoutPaid('${o.id}')" title="Mark Market Woman Payout Paid via MoMo" style="color:#156632; font-weight:800;">Pay Seller</button>` : ''}
+          ${o.status !== 'cancelled' && o.status !== 'delivered' ? `<button class="icon-btn" onclick="overrideOrderStage('${o.id}')" title="Manual Admin Override (Emergency Only)">Override</button>` : ''}
           ${o.status !== 'cancelled' && o.status !== 'delivered' ? `<button class="icon-btn danger" onclick="cancelOrderWithFee('${o.id}')" title="Cancel Order & Apply Cancellation Fee">Cancel</button>` : ''}
-          <button class="icon-btn" onclick="assignOrderAgent('${o.id}')" title="Assign / Reassign Agent">Agent</button>
           ${buyerPhone ? `
             <a href="${buyerWaUrl}" target="_blank" class="btn-wa" style="padding:0.35rem 0.6rem; font-size:0.75rem;" title="Notify Buyer on WhatsApp">
               WhatsApp
@@ -1011,6 +1068,51 @@ function renderOrdersTable() {
 
     tbody.appendChild(tr);
   }
+}
+
+function renderOrderPipelineCell(o) {
+  const stageMeta = {
+    'pending':          { pct: 12, label: 'Auto-Starting', cls: 'stage-hub', owner: 'System routing order...' },
+    'stall-notified':   { pct: 24, label: 'Stall Preparing', cls: 'stage-hub', owner: 'Waiting on Field Agent to claim in /agent' },
+    'runner-assigned':  { pct: 40, label: 'Agent Dispatched', cls: 'stage-hub', owner: `Waiting on Agent: ${o.runner?.name || o.assignedAgent?.name || 'Field Agent'}` },
+    'picked-at-stall':  { pct: 58, label: 'En Route to Hub', cls: 'stage-hub', owner: 'Picked by Agent → Heading to Packaging Store' },
+    'at-hub-packaged':  { pct: 76, label: 'Packed at Hub', cls: 'stage-hub', owner: 'Owned by Packaging Store → Assign Rider' },
+    'out-for-delivery': { pct: 90, label: 'Out with Rider', cls: 'stage-rider', owner: `With Rider: ${o.rider?.name || 'Dispatch Rider'} (Auto-closes via PIN)` },
+    'delivered':        { pct: 100, label: '✓ Delivered', cls: '', owner: 'Completed & Closed Automatically' },
+    'cancelled':        { pct: 100, label: '✖ Cancelled', cls: 'stage-cancelled', owner: o.cancelReason || 'Order cancelled' }
+  };
+  const m = stageMeta[o.status] || stageMeta['pending'];
+  const pinHtml = o.deliveryPin && o.status !== 'cancelled'
+    ? `<span class="pipeline-pin" title="Customer 4-digit delivery PIN">PIN: ${esc(o.deliveryPin)}</span>`
+    : '';
+  const riderLinkHtml = o.rider?.deliveryLink && o.status === 'out-for-delivery'
+    ? ` <a href="${esc(o.rider.deliveryLink)}" target="_blank" rel="noopener" style="font-size:0.7rem; font-weight:800; color:#1d4ed8; margin-left:4px;">🔗 Rider Link</a>`
+    : '';
+  return `
+    <div class="pipeline-card">
+      <div class="pipeline-top">
+        <span class="pipeline-stage-pill ${m.cls}">${m.label}</span>
+        <span style="font-size:0.68rem; font-weight:800; color:#64748b;">${m.pct}%</span>
+      </div>
+      <div class="pipeline-bar"><div class="pipeline-bar-fill" style="width:${m.pct}%; ${o.status === 'cancelled' ? 'background:#ef4444;' : ''}"></div></div>
+      <div class="pipeline-owner">${esc(m.owner)}</div>
+      <div>${pinHtml}${riderLinkHtml}</div>
+    </div>
+  `;
+}
+
+async function overrideOrderStage(orderId) {
+  const o = ordersList.find(x => x.id === orderId);
+  if (!o) return;
+  const target = prompt(
+    `Manual Admin Override for ${o.reference} (Current: ${o.status})\n\n` +
+    `Normally this advances automatically via Agent, Packaging Store & Rider.\n` +
+    `Enter target stage to force-advance:\n` +
+    `stall-notified | runner-assigned | picked-at-stall | at-hub-packaged | out-for-delivery | delivered`,
+    o.status === 'at-hub-packaged' ? 'out-for-delivery' : 'delivered'
+  );
+  if (!target) return;
+  await updateOrderStatus(orderId, target.trim(), null);
 }
 
 function getOrderNextActionBtnHtml(o) {
@@ -2501,6 +2603,12 @@ async function deleteGalleryPhoto(id) {
    ========================================================================== */
 let adminPlatformSettings = null;
 
+function toggleCustomPayoutFields() {
+  const sel = $('setSellerPayoutTiming');
+  const wrap = $('customPayoutWrap');
+  if (sel && wrap) wrap.style.display = sel.value === 'custom' ? 'block' : 'none';
+}
+
 async function loadPlatformSettingsAdmin() {
   try {
     const res = await api('/api/admin/settings');
@@ -2514,6 +2622,10 @@ async function loadPlatformSettingsAdmin() {
     if ($('setBuyerServicePct')) $('setBuyerServicePct').value = s.buyerServiceChargePct ?? 10;
     if ($('setSellerCommissionPct')) $('setSellerCommissionPct').value = s.sellerCommissionPct ?? 10;
     if ($('setSellerPayoutTiming')) $('setSellerPayoutTiming').value = s.sellerPayoutTiming || 'at-pickup';
+    if ($('setCustomPayoutVal')) $('setCustomPayoutVal').value = s.sellerPayoutCustomValue ?? 3;
+    if ($('setCustomPayoutUnit')) $('setCustomPayoutUnit').value = s.sellerPayoutCustomUnit || 'days';
+    if ($('setCustomPayoutLabel')) $('setCustomPayoutLabel').value = s.sellerPayoutCustomLabel || '';
+    toggleCustomPayoutFields();
     if ($('setCancelFeeType')) $('setCancelFeeType').value = s.cancellationFeeType || 'flat';
     if ($('setCancelFeeVal')) $('setCancelFeeVal').value = s.cancellationFeeValue ?? 15;
     if ($('setTopAdWeekly')) $('setTopAdWeekly').value = s.topAdWeeklyFee ?? 50;
@@ -2599,6 +2711,9 @@ async function savePlatformSettings() {
     buyerServiceChargePct: Number($('setBuyerServicePct')?.value) || 0,
     sellerCommissionPct: Number($('setSellerCommissionPct')?.value) || 0,
     sellerPayoutTiming: $('setSellerPayoutTiming')?.value || 'at-pickup',
+    sellerPayoutCustomValue: Number($('setCustomPayoutVal')?.value) || 0,
+    sellerPayoutCustomUnit: $('setCustomPayoutUnit')?.value || 'days',
+    sellerPayoutCustomLabel: $('setCustomPayoutLabel')?.value.trim() || '',
     cancellationFeeType: $('setCancelFeeType')?.value || 'flat',
     cancellationFeeValue: Number($('setCancelFeeVal')?.value) || 0,
     topAdWeeklyFee: Number($('setTopAdWeekly')?.value) || 0,

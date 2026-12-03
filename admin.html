@@ -10,7 +10,7 @@
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
-  <link rel="stylesheet" href="admin.css?v=2026.9">
+  <link rel="stylesheet" href="admin.css?v=2026.17">
 </head>
 <body>
 
@@ -57,128 +57,188 @@
   </section>
 
   <!-- DEDICATED BRANDING & PACKAGING STORE WORKSPACE -->
+  <!-- PACKAGING STORE PORTAL (Left Sidebar Shell) -->
   <section class="dashboard" id="packagingDashboard" style="display:none;">
-    <header class="admin-header">
-      <div class="admin-brand" onclick="loadPackagingOrders()">
-        <img src="assets/images/logo.png" alt="Packaging Store" class="admin-header-logo">
-        <div class="admin-brand-text">
-          <span class="admin-brand-main">📦 Branding &amp; Packaging Store Desk</span>
-          <span class="admin-brand-tag" id="pkgStaffMeta">Makola Central Packaging Store</span>
+    <div class="portal-shell">
+      <div class="portal-sidebar-backdrop" id="pkgSidebarBackdrop" onclick="closePortalSidebars()"></div>
+      <aside class="portal-sidebar" id="pkgSidebar">
+        <div class="portal-sidebar-head">
+          <img src="assets/images/logo.png" alt="Packaging Store" class="portal-sidebar-logo">
+          <div>
+            <div class="portal-sidebar-title">Packaging Store</div>
+            <div class="portal-sidebar-sub" id="pkgStaffMeta">Makola Central Hub</div>
+          </div>
         </div>
-      </div>
-      <div class="admin-header-actions">
-        <div class="live-indicator"><span class="live-dot"></span><span>Live Hub Sync</span></div>
-        <button class="btn-header-ghost" onclick="loadPackagingOrders()">↻ Refresh</button>
-        <button class="btn-header-outline" onclick="logoutPackaging()">Log Out</button>
-      </div>
-    </header>
-    <main class="admin-main">
-      <div class="stat-cards">
-        <div class="stat-card stat-card-alert">
-          <div><span class="stat-num" id="pkgStatIncoming">0</span><span class="stat-cap">Arriving From Agents</span></div>
+        <div class="portal-sidebar-section">Order Queue</div>
+        <nav class="portal-sidebar-nav">
+          <button type="button" class="portal-nav-btn active" id="pkgNavAll" onclick="selectPackagingFilter('all')">
+            <span class="portal-nav-left"><span>📋</span><span>All Active Orders</span></span>
+            <span class="portal-nav-badge" id="pkgBadgeAll">0</span>
+          </button>
+          <button type="button" class="portal-nav-btn" id="pkgNavIncoming" onclick="selectPackagingFilter('incoming')">
+            <span class="portal-nav-left"><span>📥</span><span>Incoming from Agents</span></span>
+            <span class="portal-nav-badge" id="pkgBadgeIncoming">0</span>
+          </button>
+          <button type="button" class="portal-nav-btn" id="pkgNavPacked" onclick="selectPackagingFilter('packed')">
+            <span class="portal-nav-left"><span>📦</span><span>Branded — Needs Rider</span></span>
+            <span class="portal-nav-badge" id="pkgBadgePacked">0</span>
+          </button>
+          <button type="button" class="portal-nav-btn" id="pkgNavOut" onclick="selectPackagingFilter('out')">
+            <span class="portal-nav-left"><span>🏍️</span><span>Out with Riders</span></span>
+            <span class="portal-nav-badge" id="pkgBadgeOut">0</span>
+          </button>
+          <button type="button" class="portal-nav-btn" id="pkgNavDelivered" onclick="selectPackagingFilter('delivered')">
+            <span class="portal-nav-left"><span>✅</span><span>Delivered &amp; Closed</span></span>
+            <span class="portal-nav-badge" id="pkgBadgeDelivered">0</span>
+          </button>
+        </nav>
+        <div class="portal-sidebar-foot">
+          <button type="button" class="portal-nav-btn" onclick="loadPackagingOrders(); closePortalSidebars();">
+            <span class="portal-nav-left"><span>↻</span><span>Refresh Hub</span></span>
+          </button>
+          <button type="button" class="portal-nav-btn" onclick="logoutPackaging()" style="color:#fca5a5;">
+            <span class="portal-nav-left"><span>⎋</span><span>Log Out</span></span>
+          </button>
         </div>
-        <div class="stat-card stat-card-gold">
-          <div><span class="stat-num" id="pkgStatReadyPack">0</span><span class="stat-cap">Picked &amp; Ready to Brand</span></div>
-        </div>
-        <div class="stat-card">
-          <div><span class="stat-num" id="pkgStatPacked">0</span><span class="stat-cap">Branded &amp; Awaiting Rider</span></div>
-        </div>
-        <div class="stat-card">
-          <div><span class="stat-num" id="pkgStatDelivered">0</span><span class="stat-cap">Out / Delivered</span></div>
-        </div>
-      </div>
+      </aside>
 
-      <div class="table-wrap" style="margin-top:1rem;">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Order Ref</th>
-              <th>Pickup Agent / Stall</th>
-              <th>Items to Inspect &amp; Brand</th>
-              <th>Customer &amp; Delivery</th>
-              <th>Current Stage</th>
-              <th style="text-align:right;">Packaging Store Actions</th>
-            </tr>
-          </thead>
-          <tbody id="packagingOrdersBody"></tbody>
-        </table>
-        <div class="empty-state" id="packagingEmptyState" style="display:none;">
-          <div class="empty-icon">📦</div>
-          <h3>No Orders at Packaging Store Yet</h3>
-          <p class="empty-hint">Incoming orders picked by Field Agents will appear here automatically.</p>
-        </div>
+      <div class="portal-content-col">
+        <header class="portal-topbar">
+          <div class="portal-topbar-left">
+            <button type="button" class="portal-menu-toggle" onclick="togglePortalSidebar('pkgSidebar', 'pkgSidebarBackdrop')" aria-label="Menu">☰</button>
+            <span class="portal-topbar-title" id="pkgTopbarTitle">📦 Branding &amp; Packaging Store Desk</span>
+          </div>
+          <div class="admin-header-actions">
+            <div class="live-indicator"><span class="live-dot"></span><span>Live Hub Sync</span></div>
+          </div>
+        </header>
+
+        <main class="admin-main">
+          <div class="stat-cards">
+            <div class="stat-card stat-card-alert">
+              <div><span class="stat-num" id="pkgStatIncoming">0</span><span class="stat-cap">Arriving From Agents</span></div>
+            </div>
+            <div class="stat-card stat-card-gold">
+              <div><span class="stat-num" id="pkgStatReadyPack">0</span><span class="stat-cap">Picked &amp; Ready to Brand</span></div>
+            </div>
+            <div class="stat-card">
+              <div><span class="stat-num" id="pkgStatPacked">0</span><span class="stat-cap">Branded &amp; Awaiting Rider</span></div>
+            </div>
+            <div class="stat-card">
+              <div><span class="stat-num" id="pkgStatDelivered">0</span><span class="stat-cap">Out / Delivered</span></div>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="margin-top:1rem;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Order Ref</th>
+                  <th>Pickup Agent / Stall</th>
+                  <th>Items &amp; Packaging Box</th>
+                  <th>Customer &amp; Delivery</th>
+                  <th>Stage</th>
+                  <th style="text-align:right;">1-Tap Hub Action</th>
+                </tr>
+              </thead>
+              <tbody id="packagingOrdersBody"></tbody>
+            </table>
+            <div class="empty-state" id="packagingEmptyState" style="display:none;">
+              <div class="empty-icon">📦</div>
+              <h3>No Orders in This Queue</h3>
+              <p class="empty-hint">Incoming orders picked by Field Agents will appear here automatically.</p>
+            </div>
+          </div>
+        </main>
       </div>
-    </main>
+    </div>
   </section>
 
-  <!-- DASHBOARD -->
+  <!-- ADMIN OPERATIONS DASHBOARD (Left Sidebar Shell) -->
   <section class="dashboard" id="dashboard" style="display:none;">
-    <header class="admin-header">
-      <div class="admin-brand" onclick="loadAll()">
-        <img src="assets/images/logo.png" alt="Odwadini Mpuntuo Admin" class="admin-header-logo">
-        <div class="admin-brand-text">
-          <span class="admin-brand-main">Odwadini Mpuntuo Admin</span>
-          <span class="admin-brand-tag">360 Group Ltd • Workers' Day 2026 Edition</span>
+    <div class="portal-shell">
+      <div class="portal-sidebar-backdrop" id="adminSidebarBackdrop" onclick="closePortalSidebars()"></div>
+      <aside class="portal-sidebar" id="adminSidebar">
+        <div class="portal-sidebar-head" onclick="loadAll()" style="cursor:pointer;">
+          <img src="assets/images/logo.png" alt="Odwadini Mpuntuo Admin" class="portal-sidebar-logo">
+          <div>
+            <div class="portal-sidebar-title">Odwadini Admin</div>
+            <div class="portal-sidebar-sub">Operations Middleware</div>
+          </div>
         </div>
-      </div>
 
-      <div class="admin-header-actions">
-        <div class="live-indicator" id="liveIndicator" title="Live auto-refresh enabled">
-          <span class="live-dot"></span>
-          <span>Live Sync</span>
+        <div class="portal-sidebar-section">Operations</div>
+        <nav class="portal-sidebar-nav">
+          <button type="button" class="portal-nav-btn active" id="tabBtnOrders" onclick="switchAdminTab('orders')">
+            <span class="portal-nav-left"><span>📦</span><span>Orders &amp; Dispatch</span></span>
+            <span class="portal-nav-badge" id="ordersPendingBadge">0</span>
+          </button>
+          <button type="button" class="portal-nav-btn" id="tabBtnVendors" onclick="switchAdminTab('vendors')">
+            <span class="portal-nav-left"><span>🏪</span><span>Vendors &amp; Stalls</span></span>
+            <span class="portal-nav-badge" id="vendorsCountBadge">400</span>
+          </button>
+          <button type="button" class="portal-nav-btn" id="tabBtnSubmissions" onclick="switchAdminTab('submissions')">
+            <span class="portal-nav-left"><span>📝</span><span>Store &amp; Partner Signups</span></span>
+            <span class="portal-nav-badge" id="submissionsCountBadge">0</span>
+          </button>
+          <button type="button" class="portal-nav-btn" onclick="openAgentsModal(); closePortalSidebars();">
+            <span class="portal-nav-left"><span>👥</span><span>Agents &amp; Hub Staff</span></span>
+          </button>
+
+          <div class="portal-sidebar-section" style="padding-left:0.45rem;">Monetization &amp; CMS</div>
+          <button type="button" class="portal-nav-btn" id="tabBtnSettings" onclick="switchAdminTab('settings')">
+            <span class="portal-nav-left"><span>⚙️</span><span>Fees, Payouts &amp; Alerts</span></span>
+          </button>
+          <button type="button" class="portal-nav-btn" id="tabBtnContent" onclick="switchAdminTab('content')">
+            <span class="portal-nav-left"><span>🌐</span><span>Website Info &amp; CMS</span></span>
+          </button>
+          <button type="button" class="portal-nav-btn" id="tabBtnGallery" onclick="switchAdminTab('gallery')">
+            <span class="portal-nav-left"><span>📸</span><span>Media &amp; Gallery</span></span>
+            <span class="portal-nav-badge" id="galleryCountBadge">111</span>
+          </button>
+        </nav>
+
+        <div class="portal-sidebar-foot">
+          <a href="/" target="_blank" class="portal-nav-btn">
+            <span class="portal-nav-left"><span>↗</span><span>View Public Site</span></span>
+          </a>
+          <a href="/agent" target="_blank" class="portal-nav-btn">
+            <span class="portal-nav-left"><span>📱</span><span>Field Agent App</span></span>
+          </a>
+          <button type="button" class="portal-nav-btn" onclick="exportCsv()">
+            <span class="portal-nav-left"><span>⬇</span><span>Export CSV</span></span>
+          </button>
+          <button type="button" class="portal-nav-btn" onclick="logout()" style="color:#fca5a5;">
+            <span class="portal-nav-left"><span>⎋</span><span>Log Out</span></span>
+          </button>
         </div>
-        <a href="/" target="_blank" class="btn-header-ghost">View Public Site &nearr;</a>
-        <button class="btn-header-ghost" onclick="exportCsv()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-          Export CSV
-        </button>
-        <a href="/agent" target="_blank" class="btn-header-ghost" style="text-decoration:none;">📱 Agent Portal</a>
-        <button class="btn-header-outline" onclick="logout()">Log Out</button>
-      </div>
-    </header>
+      </aside>
 
-    <main class="admin-main">
-      <!-- LIVE UNREAD STORE & PARTNER SIGNUPS ALERT BANNER -->
-      <div id="adminUnreadSignupsBanner" style="display:none; margin-bottom:1rem; padding:0.75rem 1.1rem; border-radius:12px; background:linear-gradient(90deg,#fef3c7,#fde68a); border:1.5px solid #f59e0b; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap;">
-        <div style="font-size:0.88rem; font-weight:800; color:#78350f;" id="adminUnreadSignupsText">
-          🆕 New Store &amp; Partner Signups Waiting Review!
-        </div>
-        <button type="button" class="btn-primary" style="padding:0.45rem 0.95rem; font-size:0.8rem; font-weight:800;" onclick="switchAdminTab('submissions')">
-          Review Store &amp; Partner Signups &rarr;
-        </button>
-      </div>
+      <div class="portal-content-col">
+        <header class="portal-topbar">
+          <div class="portal-topbar-left">
+            <button type="button" class="portal-menu-toggle" onclick="togglePortalSidebar('adminSidebar', 'adminSidebarBackdrop')" aria-label="Menu">☰</button>
+            <span class="portal-topbar-title" id="adminTopbarTitle">📦 Orders &amp; Automated Dispatch</span>
+          </div>
+          <div class="admin-header-actions">
+            <div class="live-indicator" id="liveIndicator" title="Live auto-refresh enabled">
+              <span class="live-dot"></span>
+              <span>Live Sync</span>
+            </div>
+            <button type="button" class="btn-header-ghost" onclick="loadAll(); loadOrders(true);">↻ Sync</button>
+          </div>
+        </header>
 
-      <!-- TOP NAVIGATION TABS -->
-      <div class="admin-nav-tabs">
-        <button class="admin-tab-btn active" id="tabBtnOrders" onclick="switchAdminTab('orders')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-          <span>📦 Orders &amp; Dispatch</span>
-          <span class="admin-tab-badge" id="ordersPendingBadge">0</span>
-        </button>
-        <button class="admin-tab-btn" id="tabBtnVendors" onclick="switchAdminTab('vendors')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>
-          <span>🏪 Vendors &amp; Stalls</span>
-          <span class="admin-tab-badge" id="vendorsCountBadge">400</span>
-        </button>
-        <button class="admin-tab-btn" id="tabBtnContent" onclick="switchAdminTab('content')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-          <span>🌐 Website Info &amp; CMS</span>
-        </button>
-        <button class="admin-tab-btn" id="tabBtnGallery" onclick="switchAdminTab('gallery')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-          <span>📸 Media &amp; Gallery</span>
-          <span class="admin-tab-badge" id="galleryCountBadge">111</span>
-        </button>
-        <button class="admin-tab-btn" id="tabBtnSubmissions" onclick="switchAdminTab('submissions')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>📝 Store &amp; Partner Signups</span>
-          <span class="admin-tab-badge" id="submissionsCountBadge">0</span>
-        </button>
-        <button class="admin-tab-btn" id="tabBtnSettings" onclick="switchAdminTab('settings')">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>⚙️ Fees, Payouts &amp; Alerts</span>
-        </button>
-      </div>
+        <main class="admin-main">
+          <!-- LIVE UNREAD STORE & PARTNER SIGNUPS ALERT BANNER -->
+          <div id="adminUnreadSignupsBanner" style="display:none; margin-bottom:1rem; padding:0.75rem 1.1rem; border-radius:12px; background:linear-gradient(90deg,#fef3c7,#fde68a); border:1.5px solid #f59e0b; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap;">
+            <div style="font-size:0.88rem; font-weight:800; color:#78350f;" id="adminUnreadSignupsText">
+              🆕 New Store &amp; Partner Signups Waiting Review!
+            </div>
+            <button type="button" class="btn-primary" style="padding:0.45rem 0.95rem; font-size:0.8rem; font-weight:800;" onclick="switchAdminTab('submissions')">
+              Review Store &amp; Partner Signups &rarr;
+            </button>
+          </div>
 
       <!-- VIEW 1: ORDERS & CONCIERGE DISPATCH BOARD -->
       <section id="adminViewOrders">
@@ -770,13 +830,33 @@
             </div>
             <div class="cms-field-group">
               <label class="cms-label">Market Women Payout Timing</label>
-              <select id="setSellerPayoutTiming" class="cms-input">
+              <select id="setSellerPayoutTiming" class="cms-input" onchange="toggleCustomPayoutFields()">
                 <option value="at-pickup">At Pickup Verification (Instant MoMo — Recommended)</option>
                 <option value="same-day-qc">Same Day (After Packaging Hub QC)</option>
                 <option value="t+1">T+1 — 1 Day (24 Hours after Delivery)</option>
                 <option value="t+2">T+2 — 2 Days (48 Hours after Delivery)</option>
                 <option value="t+3">T+3 — 3 Days (72 Hours after Delivery)</option>
+                <option value="custom">Custom Payment Timing (Set Hours / Days below)</option>
               </select>
+            </div>
+            <div id="customPayoutWrap" style="display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:0.75rem; margin-top:0.5rem;">
+              <div class="form-row-2" style="margin-bottom:0.45rem;">
+                <div class="cms-field-group" style="margin:0;">
+                  <label class="cms-label">Custom Delay</label>
+                  <input type="number" min="0" step="1" id="setCustomPayoutVal" class="cms-input" value="3">
+                </div>
+                <div class="cms-field-group" style="margin:0;">
+                  <label class="cms-label">Unit</label>
+                  <select id="setCustomPayoutUnit" class="cms-input">
+                    <option value="hours">Hours</option>
+                    <option value="days" selected>Days</option>
+                  </select>
+                </div>
+              </div>
+              <div class="cms-field-group" style="margin:0;">
+                <label class="cms-label">Custom Payout Schedule Label (Optional)</label>
+                <input type="text" id="setCustomPayoutLabel" class="cms-input" placeholder="e.g. Every Friday at 4:00 PM or 48h after QC">
+              </div>
             </div>
           </div>
 
@@ -913,7 +993,9 @@
           <div id="settingsPackagingList" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:0.85rem;"></div>
         </div>
       </section>
-    </main>
+        </main>
+      </div>
+    </div>
   </section>
 
   <!-- DETAIL DRAWER -->
@@ -1386,6 +1468,6 @@
 
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="admin.js?v=2026.16"></script>
+  <script src="admin.js?v=2026.17"></script>
 </body>
 </html>

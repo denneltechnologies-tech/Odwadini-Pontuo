@@ -259,11 +259,22 @@ window.refreshAgentData = async function(isSilent) {
       bPick.textContent = s.activePickups || 0;
       bPick.style.display = (s.activePickups || 0) > 0 ? 'inline-block' : 'none';
     }
+    const sbPick = $('sideBadgePickups');
+    if (sbPick) {
+      sbPick.textContent = s.activePickups || 0;
+      sbPick.style.display = (s.activePickups || 0) > 0 ? 'inline-block' : 'none';
+    }
     const bGen = $('badgeGeneral');
     if (bGen) {
       bGen.textContent = s.generalAvailable || 0;
       bGen.style.display = (s.generalAvailable || 0) > 0 ? 'inline-block' : 'none';
     }
+    const sbGen = $('sideBadgeGeneral');
+    if (sbGen) {
+      sbGen.textContent = s.generalAvailable || 0;
+      sbGen.style.display = (s.generalAvailable || 0) > 0 ? 'inline-block' : 'none';
+    }
+    if ($('sideAgentCode') && currentAgent?.code) $('sideAgentCode').textContent = currentAgent.code;
 
     renderMyPickups();
     renderGeneralQueue();
@@ -539,19 +550,36 @@ function renderMyStalls() {
   box.innerHTML = html;
 }
 
+window.toggleAgentSidebar = function() {
+  const sb = $('agentSidebar');
+  const bd = $('agentSidebarBackdrop');
+  if (!sb) return;
+  const open = !sb.classList.contains('open');
+  sb.classList.toggle('open', open);
+  if (bd) bd.classList.toggle('open', open);
+};
+
+window.closeAgentSidebar = function() {
+  if ($('agentSidebar')) $('agentSidebar').classList.remove('open');
+  if ($('agentSidebarBackdrop')) $('agentSidebarBackdrop').classList.remove('open');
+};
+
 window.switchAgentTab = function(tab) {
   const map = {
-    pickups: ['viewPickups', 'navPickups'],
-    general: ['viewGeneral', 'navGeneral'],
-    register: ['viewRegister', 'navRegister'],
-    stalls: ['viewStalls', 'navStalls']
+    pickups: ['viewPickups', 'navPickups', 'sideNavPickups'],
+    general: ['viewGeneral', 'navGeneral', 'sideNavGeneral'],
+    register: ['viewRegister', 'navRegister', 'sideNavRegister'],
+    stalls: ['viewStalls', 'navStalls', 'sideNavStalls']
   };
-  Object.entries(map).forEach(([key, [viewId, navId]]) => {
+  Object.entries(map).forEach(([key, [viewId, navId, sideId]]) => {
     const v = $(viewId);
     const n = $(navId);
+    const s = $(sideId);
     if (v) v.style.display = key === tab ? 'block' : 'none';
     if (n) n.classList.toggle('active', key === tab);
+    if (s) s.classList.toggle('active', key === tab);
   });
+  closeAgentSidebar();
   if (tab === 'stalls') loadMyStalls();
 };
 

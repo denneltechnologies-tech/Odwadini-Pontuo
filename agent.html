@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="agent.css?v=2026.1">
+  <link rel="stylesheet" href="agent.css?v=2026.3">
 </head>
 <body>
   <div id="agentToast" class="agent-toast"></div>
@@ -50,31 +50,68 @@
     </div>
   </section>
 
-  <!-- MAIN AGENT APP -->
+  <!-- MAIN AGENT APP (Left Sidebar Shell) -->
   <div id="agentAppShell" class="agent-app" style="display:none;">
-    <header class="agent-header">
-      <div class="agent-header-top">
-        <div>
-          <h1 class="agent-profile-name" id="hdrAgentName">Field Agent</h1>
-          <div class="agent-profile-sub" id="hdrAgentMeta">Market Operations</div>
+    <div class="agent-shell">
+      <div class="agent-sidebar-backdrop" id="agentSidebarBackdrop" onclick="closeAgentSidebar()"></div>
+      <aside class="agent-sidebar" id="agentSidebar">
+        <div class="agent-sidebar-head">
+          <img src="assets/images/logo.png" alt="Field Agent" style="width:36px; height:36px; border-radius:9px; background:#fff; padding:3px; object-fit:contain;">
+          <div>
+            <div style="font-weight:800; font-size:0.92rem; color:#fff;">Field Agent App</div>
+            <div style="font-size:0.72rem; color:#a7f3d0;" id="sideAgentCode">AGT-000</div>
+          </div>
         </div>
-        <div style="display:flex; gap:0.4rem;">
-          <button type="button" id="btnPhoneAlerts" class="btn btn-gold btn-sm" onclick="enablePhoneAlerts()">🔔 Enable Alerts</button>
-          <button type="button" class="btn btn-outline btn-sm" onclick="agentLogout()" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);">Logout</button>
+        <nav class="agent-sidebar-nav">
+          <button type="button" class="agent-side-btn active" id="sideNavPickups" onclick="switchAgentTab('pickups')">
+            <span>📦 My Pickups</span>
+            <span class="tab-badge" id="sideBadgePickups" style="position:static; display:none;">0</span>
+          </button>
+          <button type="button" class="agent-side-btn" id="sideNavGeneral" onclick="switchAgentTab('general')">
+            <span>🌐 General Queue</span>
+            <span class="tab-badge" id="sideBadgeGeneral" style="position:static; display:none;">0</span>
+          </button>
+          <button type="button" class="agent-side-btn" id="sideNavRegister" onclick="switchAgentTab('register')">
+            <span>➕ Register New Store</span>
+          </button>
+          <button type="button" class="agent-side-btn" id="sideNavStalls" onclick="switchAgentTab('stalls')">
+            <span>🏪 My Stores &amp; Referrals</span>
+          </button>
+        </nav>
+        <div class="agent-sidebar-foot">
+          <button type="button" class="agent-side-btn" onclick="copyMyAgentCode(); closeAgentSidebar();">📋 Copy Agent Code</button>
+          <button type="button" class="agent-side-btn" onclick="shareMyAgentCodeOnWhatsApp(); closeAgentSidebar();">💬 Share Code on WhatsApp</button>
+          <button type="button" class="agent-side-btn" id="btnPhoneAlertsSide" onclick="enablePhoneAlerts(); closeAgentSidebar();">🔔 Enable Sound Alerts</button>
+          <button type="button" class="agent-side-btn" onclick="agentLogout()" style="color:#fca5a5;">⎋ Log Out</button>
         </div>
-      </div>
+      </aside>
 
-      <div class="agent-code-bar">
-        <div>
-          <span style="color:#cbd5e1;">Your Referral Code:</span>
-          <span class="agent-code-pill" id="hdrAgentCode">AGT-000</span>
-        </div>
-        <div style="display:flex; gap:0.35rem;">
-          <button type="button" class="btn btn-sm" style="background:rgba(255,255,255,0.15); color:#fff; padding:0.3rem 0.6rem;" onclick="copyMyAgentCode()">📋 Copy</button>
-          <button type="button" class="btn btn-wa btn-sm" style="padding:0.3rem 0.6rem;" onclick="shareMyAgentCodeOnWhatsApp()">💬 Share</button>
-        </div>
-      </div>
-    </header>
+      <div class="agent-main-col">
+        <header class="agent-header">
+          <div class="agent-header-top">
+            <div style="display:flex; align-items:center; gap:0.65rem;">
+              <button type="button" class="agent-menu-btn" onclick="toggleAgentSidebar()" aria-label="Open Menu">☰</button>
+              <div>
+                <h1 class="agent-profile-name" id="hdrAgentName">Field Agent</h1>
+                <div class="agent-profile-sub" id="hdrAgentMeta">Market Operations</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:0.4rem;">
+              <button type="button" id="btnPhoneAlerts" class="btn btn-gold btn-sm" onclick="enablePhoneAlerts()">🔔 Alerts</button>
+            </div>
+          </div>
+
+          <div class="agent-code-bar">
+            <div>
+              <span style="color:#cbd5e1;">Your Referral Code:</span>
+              <span class="agent-code-pill" id="hdrAgentCode">AGT-000</span>
+            </div>
+            <div style="display:flex; gap:0.35rem;">
+              <button type="button" class="btn btn-sm" style="background:rgba(255,255,255,0.15); color:#fff; padding:0.3rem 0.6rem;" onclick="copyMyAgentCode()">📋 Copy</button>
+              <button type="button" class="btn btn-wa btn-sm" style="padding:0.3rem 0.6rem;" onclick="shareMyAgentCodeOnWhatsApp()">💬 Share</button>
+            </div>
+          </div>
+        </header>
 
     <!-- Live Incoming Order Alert Banner -->
     <div id="liveNewOrderBanner" class="agent-alert-banner" style="display:none;">
@@ -238,8 +275,10 @@
         <span>My Stores</span>
       </button>
     </nav>
+      </div>
+    </div>
   </div>
 
-  <script src="agent.js?v=2026.2"></script>
+  <script src="agent.js?v=2026.3"></script>
 </body>
 </html>

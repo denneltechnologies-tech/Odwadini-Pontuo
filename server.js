@@ -98,7 +98,10 @@ const DEFAULT_PLATFORM_SETTINGS = {
   subscriptionPromoFree: true,
   subscriptionFreeLimit: 500,
   subscriptionMonthlyFee: 30,
-  sellerPayoutTiming: 'at-pickup', // 'at-pickup' | 'same-day-qc' | 't+1' | 't+2' | 't+3'
+  sellerPayoutTiming: 'at-pickup', // 'at-pickup' | 'same-day-qc' | 't+1' | 't+2' | 't+3' | 'custom'
+  sellerPayoutCustomValue: 3,
+  sellerPayoutCustomUnit: 'days', // 'hours' | 'days'
+  sellerPayoutCustomLabel: '',
   deliveryRates: {
     baseFee: 15,
     perKmFee: 2,
@@ -166,6 +169,9 @@ function getPublicSettings() {
     subscriptionFreeLimit: Number(s.subscriptionFreeLimit) || 500,
     subscriptionMonthlyFee: Number(s.subscriptionMonthlyFee) || 0,
     sellerPayoutTiming: s.sellerPayoutTiming || 'at-pickup',
+    sellerPayoutCustomValue: Number(s.sellerPayoutCustomValue) || 3,
+    sellerPayoutCustomUnit: s.sellerPayoutCustomUnit === 'hours' ? 'hours' : 'days',
+    sellerPayoutCustomLabel: String(s.sellerPayoutCustomLabel || '').trim(),
     deliveryRates: s.deliveryRates,
     packagingTypes: s.packagingTypes,
     autoNotifyOnPurchase: s.notifications?.autoNotifyOnPurchase !== false
@@ -298,7 +304,7 @@ async function dispatchOrderNotifications(order, eventType = 'order.created') {
       party: 'customer',
       name: order.customer.name || 'Customer',
       phone: order.customer.phone,
-      message: `Ghana Local Markets: Order ${order.reference} confirmed! Items: ${itemsShort}. Total: GH₵ ${Number(order.totalAmount || 0).toFixed(2)} (incl. ${order.buyerServiceChargePct || 10}% service fee). Track live at ghanalocalmarkets.com.`
+      message: `Ghana Local Markets: Order ${order.reference} confirmed! Items: ${itemsShort}. Total: GH₵ ${Number(order.totalAmount || 0).toFixed(2)} (incl. ${order.buyerServiceChargePct || 10}% service fee).${order.deliveryPin ? ` Your 4-digit Delivery PIN: ${order.deliveryPin}.` : ''} Track live at ghanalocalmarkets.com.`
     });
   }
   if (cfg.notifyStall && primaryItem.vendorPhone) {
@@ -1371,8 +1377,21 @@ async function handleApi(req, res, pathname) {
     const sellerCommissionAmount = roundMoney(subtotal * sellerCommissionPct / 100);
     const sellerNetPayout = roundMoney(Math.max(0, subtotal - sellerCommissionAmount));
     const payoutTiming = s.sellerPayoutTiming || 'at-pickup';
-    const payoutDelayDays = payoutTiming === 't+3' ? 3 : (payoutTiming === 't+2' ? 2 : (payoutTiming === 't+1' ? 1 : 0));
-    const payoutDueAt = new Date(Date.now() + payoutDelayDays * 24 * 60 * 60 * 1000).toISOString();
+    let payoutDelayMs = 0;
+    let payoutTimingLabel = payoutTiming;
+    if (payoutTiming === 'custom') {
+      const cVal = Math.max(0, Number(s.sellerPayoutCustomValue) || 0);
+      const cUnit = s.sellerPayoutCustomUnit === 'hours' ? 'hours' : 'days';
+      payoutDelayMs = cUnit === 'hours' ? cVal * 60 * 60 * 1000 : cVal * 24 * 60 * 60 * 1000;
+      payoutTimingLabel = (s.sellerPayoutCustomLabel || '').trim() || `Custom (${cVal} ${cUnit})`;
+    } else if (payoutTiming === 't+3') {
+      payoutDelayMs = 3 * 24 * 60 * 60 * 1000;
+    } else if (payoutTiming === 't+2') {
+      payoutDelayMs = 2 * 24 * 60 * 60 * 1000;
+    } else if (payoutTiming === 't+1') {
+      payoutDelayMs = 1 * 24 * 60 * 60 * 1000;
+    }
+    const payoutDueAt = new Date(Date.now() + payoutDelayMs).toISOString();
 
     const rawCoords = body.deliveryCoords && typeof body.deliveryCoords === 'object' ? body.deliveryCoords : null;
     const deliveryCoords = rawCoords && typeof rawCoords.lat === 'number' && typeof rawCoords.lng === 'number'
@@ -1398,12 +1417,22 @@ async function handleApi(req, res, pathname) {
       ? involvedAgents[0]
       : { id: 'general', name: 'General Operations Queue', phone: hubWhatsapp };
 
+    const nowIso = new Date().toISOString();
+    const deliveryPin = String(crypto.randomInt(1000, 9999));
+    const riderDeliveryToken = 'rdr_' + crypto.randomBytes(10).toString('hex');
+    // Automated Pipeline Start: skip manual Pending/Stall-Notify clicks!
+    // If stall has an assigned Field Agent -> auto-dispatch to that Agent ('runner-assigned').
+    // Otherwise -> auto-notify stall & drop into General Agent Queue ('stall-notified').
+    const initialStatus = routingQueue === 'agent' ? 'runner-assigned' : 'stall-notified';
+
     const orderRecord = {
       id: 'ord_' + crypto.randomBytes(8).toString('hex'),
       clientOrderId: clientOrderId || null,
       reference,
       channel: String(body.channel || 'web-basket'),
-      status: 'pending', // pending, runner-assigned, picked-at-stall, at-hub-packaged, out-for-delivery, delivered, cancelled
+      status: initialStatus,
+      deliveryPin,
+      riderDeliveryToken,
       routingQueue, // 'agent' | 'general'
       assignedAgent,
       involvedAgents,
@@ -1437,6 +1466,7 @@ async function handleApi(req, res, pathname) {
       sellerCommissionAmount,
       sellerNetPayout,
       payoutTiming,
+      payoutTimingLabel,
       payoutDueAt,
       payoutStatus: 'pending', // pending | due | paid
       payoutPaidAt: null,
@@ -1445,12 +1475,9 @@ async function handleApi(req, res, pathname) {
       cancelReason: '',
       cancelledAt: null,
       notificationLog: [],
-      runner: {
-        name: '',
-        phone: '',
-        assignedAt: null,
-        collectedAt: null
-      },
+      runner: routingQueue === 'agent'
+        ? { name: assignedAgent.name, phone: assignedAgent.phone || '', assignedAt: nowIso, collectedAt: null }
+        : { name: '', phone: '', assignedAt: null, collectedAt: null },
       rider: {
         name: '',
         phone: '',
@@ -1459,16 +1486,16 @@ async function handleApi(req, res, pathname) {
       },
       workflowLog: [
         {
-          stage: 'pending',
-          label: 'Order received in Operations Middleware',
-          detail: routingQueue === 'agent'
-            ? `Auto-routed to Field Agent: ${assignedAgent.name}`
-            : 'Auto-routed to General Operations Queue',
-          at: new Date().toISOString()
+          stage: initialStatus,
+          label: routingQueue === 'agent'
+            ? `Auto-Notified Stall & Auto-Dispatched to Field Agent (${assignedAgent.name})`
+            : 'Auto-Notified Stall & Queued for Next Available Field Agent',
+          detail: `Delivery PIN generated (${deliveryPin}) • Zero manual admin dispatch needed`,
+          at: nowIso
         }
       ],
       adminNotes: '',
-      createdAt: new Date().toISOString()
+      createdAt: nowIso
     };
 
     orders.push(orderRecord);
@@ -2048,6 +2075,8 @@ async function handleApi(req, res, pathname) {
     let label = '';
     let detail = '';
     let whatsappUrl = '';
+    let riderWhatsAppUrl = '';
+    let riderDeliveryUrl = '';
 
     if (action === 'at-hub-packaged') {
       order.status = 'at-hub-packaged';
@@ -2058,15 +2087,26 @@ async function handleApi(req, res, pathname) {
     } else if (action === 'out-for-delivery') {
       const riderName = String(body.riderName || order.rider?.name || 'Hub Dispatch Rider').trim();
       const riderPhone = String(body.riderPhone || order.rider?.phone || '0547652091').trim();
+      if (!order.riderDeliveryToken) order.riderDeliveryToken = 'rdr_' + crypto.randomBytes(10).toString('hex');
+      if (!order.deliveryPin) order.deliveryPin = String(crypto.randomInt(1000, 9999));
+      const hostHeader = req.headers['x-forwarded-host'] || req.headers.host || 'ghanalocalmarkets.com';
+      const protoHeader = req.headers['x-forwarded-proto'] || (String(hostHeader).includes('localhost') || String(hostHeader).includes('127.0.0.1') ? 'http' : 'https');
+      riderDeliveryUrl = `${protoHeader}://${hostHeader}/deliver/${order.riderDeliveryToken}`;
+
       order.status = 'out-for-delivery';
-      order.rider = { name: riderName, phone: riderPhone, dispatchedAt: nowIso, deliveredAt: null };
+      order.rider = { name: riderName, phone: riderPhone, dispatchedAt: nowIso, deliveredAt: null, deliveryLink: riderDeliveryUrl };
       label = 'Handed Over to Delivery Rider';
       detail = `Dispatched from Packaging Store by ${staff.name} to Rider ${riderName} (${riderPhone})`;
-      const msg = `Hello ${order.customer?.name || 'Customer'}! Your order *${order.reference}* is now *OUT FOR DELIVERY* 🚚\n• Rider: ${riderName} (${riderPhone})\n• Drop-off: ${order.customer?.city || ''} — ${order.customer?.address || ''}\n• Total: GH₵ ${Number(order.totalAmount || 0).toFixed(2)}`;
+      const msg = `Hello ${order.customer?.name || 'Customer'}! Your order *${order.reference}* is now *OUT FOR DELIVERY* 🚚\n• Rider: ${riderName} (${riderPhone})\n• Drop-off: ${order.customer?.city || ''} — ${order.customer?.address || ''}\n• Total: GH₵ ${Number(order.totalAmount || 0).toFixed(2)}\n• *Your 4-Digit Delivery PIN:* ${order.deliveryPin} (share with rider upon handover)`;
       whatsappUrl = custWa ? `https://wa.me/${custWa}?text=${encodeURIComponent(msg)}` : '';
+
+      const riderWa = toIntlWa(riderPhone);
+      const riderMsg = `*DELIVERY JOB — GHANA LOCAL MARKETS*\n• Order Ref: ${order.reference}\n• Customer: ${order.customer?.name || ''} (${order.customer?.phone || ''})\n• Location: ${order.customer?.city || ''} — ${order.customer?.address || ''}${order.deliveryMapUrl ? `\n• Map Pin: ${order.deliveryMapUrl}` : ''}\n• Packaging: ${order.packagingLabel || 'Branded Box'}\n• Payment: ${order.paymentMethod || ''} (GH₵ ${Number(order.totalAmount || 0).toFixed(2)})\n\n*Tap to confirm delivery when handed over:*\n${riderDeliveryUrl}`;
+      riderWhatsAppUrl = riderWa ? `https://wa.me/${riderWa}?text=${encodeURIComponent(riderMsg)}` : '';
     } else if (action === 'delivered') {
       order.status = 'delivered';
       if (order.rider) order.rider.deliveredAt = nowIso;
+      if (order.payoutStatus === 'pending') order.payoutStatus = 'due';
       label = 'Confirmed Delivered to Customer';
       detail = `Closed by ${staff.name}`;
       const msg = `Thank you for shopping with *Ghana Local Markets*! 🎉 Your order *${order.reference}* is confirmed *DELIVERED*.`;
@@ -2083,7 +2123,51 @@ async function handleApi(req, res, pathname) {
     await persistOrders();
     forwardOrderWebhook(order);
 
-    sendJson(res, 200, { ok: true, order, label, whatsappUrl });
+    sendJson(res, 200, { ok: true, order, label, whatsappUrl, riderWhatsAppUrl, riderDeliveryUrl });
+    return;
+  }
+
+  // ==========================================
+  // ZERO-LOGIN 1-TAP RIDER DELIVERY CONFIRMATION API
+  // ==========================================
+  const deliverApiMatch = pathname.match(/^\/api\/deliver\/(rdr_[a-f0-9]+)$/);
+  if (method === 'POST' && deliverApiMatch) {
+    const tokenVal = deliverApiMatch[1];
+    const order = orders.find(o => o.riderDeliveryToken === tokenVal);
+    if (!order) { sendJson(res, 404, { ok: false, error: 'Delivery link not found or expired.' }); return; }
+    if (order.status === 'delivered') {
+      sendJson(res, 200, { ok: true, alreadyDelivered: true, reference: order.reference });
+      return;
+    }
+    const body = await readBody(req);
+    const enteredPin = String(body.pin || '').trim();
+    const bypassNote = String(body.note || '').trim();
+    if (order.deliveryPin && enteredPin && enteredPin !== String(order.deliveryPin)) {
+      sendJson(res, 400, { ok: false, error: 'Incorrect 4-digit customer Delivery PIN. Please double-check with the buyer or enter a handover note.' });
+      return;
+    }
+    if (order.deliveryPin && !enteredPin && !bypassNote) {
+      sendJson(res, 400, { ok: false, error: 'Enter the customer\'s 4-digit Delivery PIN (or add a handover note if received by security/reception).' });
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    order.status = 'delivered';
+    if (!order.rider) order.rider = {};
+    order.rider.deliveredAt = nowIso;
+    order.rider.confirmedWithPin = Boolean(enteredPin && enteredPin === String(order.deliveryPin));
+    if (order.payoutStatus === 'pending') order.payoutStatus = 'due';
+    if (!Array.isArray(order.workflowLog)) order.workflowLog = [];
+    order.workflowLog.push({
+      stage: 'delivered',
+      label: order.rider.confirmedWithPin ? 'Confirmed Delivered by Rider (Customer PIN Verified ✓)' : 'Confirmed Delivered by Rider',
+      detail: bypassNote ? `Handover note: ${bypassNote}` : `Closed automatically by rider ${order.rider.name || ''}`,
+      at: nowIso
+    });
+    order.updatedAt = nowIso;
+    appendOrderJournalSync({ op: 'update', ts: nowIso, order });
+    await persistOrders();
+    forwardOrderWebhook(order);
+    sendJson(res, 200, { ok: true, reference: order.reference, status: order.status, payoutStatus: order.payoutStatus });
     return;
   }
 
@@ -2871,6 +2955,39 @@ const server = http.createServer(async (req, res) => {
   try {
     if (pathname.startsWith('/api/')) {
       await handleApi(req, res, pathname);
+      return;
+    }
+    const deliverPageMatch = pathname.match(/^\/deliver\/(rdr_[a-f0-9]+)$/);
+    if (req.method === 'GET' && deliverPageMatch) {
+      const order = orders.find(o => o.riderDeliveryToken === deliverPageMatch[1]);
+      if (!order) {
+        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end('<h2>Delivery link not found or expired.</h2>');
+        return;
+      }
+      const escH = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const itemsList = (order.items || []).map(it => `<li><strong>${it.quantity}x ${escH(it.product)}</strong> (${escH(it.vendorName)})</li>`).join('');
+      const isDone = order.status === 'delivered';
+      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rider Delivery — ${escH(order.reference)}</title>
+      <style>body{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;background:#f4f7f5;margin:0;padding:16px;color:#0f172a}.card{max-width:460px;margin:0 auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.08);border:1px solid #e2e8f0}h1{font-size:1.15rem;margin:0 0 6px;color:#156632}.ref{font-family:monospace;font-size:.85rem;font-weight:800;color:#b45309;background:#fffbeb;padding:4px 10px;border-radius:8px;display:inline-block;margin-bottom:12px}.box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px;font-size:.88rem;line-height:1.5}input,textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1.5px solid #cbd5e1;font-size:1rem;margin-top:6px}.btn{width:100%;padding:14px;border:none;border-radius:12px;font-size:1rem;font-weight:800;cursor:pointer;margin-top:10px}.btn-green{background:#156632;color:#fff}.btn-map{display:block;text-align:center;text-decoration:none;background:#0b3a5b;color:#fff;padding:10px;border-radius:10px;font-weight:700;margin-top:8px}</style></head>
+      <body><div class="card"><h1>🏍️ Ghana Local Markets — Rider Handover</h1><div class="ref">${escH(order.reference)}</div>
+      <div class="box"><div><strong>Customer:</strong> ${escH(order.customer?.name)} (<a href="tel:${escH(order.customer?.phone)}">${escH(order.customer?.phone)}</a>)</div>
+      <div><strong>Location:</strong> ${escH(order.customer?.city)} — ${escH(order.customer?.address)}</div>
+      <div><strong>Packaging:</strong> ${escH(order.packagingLabel || 'Branded Box')}</div>
+      <div><strong>Payment:</strong> ${escH(order.paymentMethod)} • <strong>GH₵ ${Number(order.totalAmount || 0).toFixed(2)}</strong></div>
+      ${order.deliveryMapUrl ? `<a class="btn-map" href="${escH(order.deliveryMapUrl)}" target="_blank">📍 Open Customer Pin in Google Maps</a>` : ''}</div>
+      <div class="box"><strong>Items:</strong><ul style="margin:6px 0 0;padding-left:18px;">${itemsList}</ul></div>
+      ${isDone ? '<div style="background:#dcfce7;color:#156632;padding:14px;border-radius:12px;font-weight:800;text-align:center;">✅ Delivery Confirmed &amp; Closed!</div>' : `
+      <form id="df"><label style="font-size:.85rem;font-weight:700;">Customer 4-Digit Delivery PIN (Recommended)</label>
+      <input type="tel" id="pin" maxlength="4" placeholder="Ask buyer for 4-digit PIN e.g. 4829" style="letter-spacing:6px;font-weight:800;text-align:center;">
+      <label style="font-size:.8rem;color:#64748b;display:block;margin-top:10px;">Or Handover Note (if received by guard / receptionist)</label>
+      <input type="text" id="note" placeholder="e.g. Received by front desk security">
+      <div id="err" style="color:#b91c1c;font-size:.84rem;font-weight:700;margin-top:8px;"></div>
+      <button type="submit" id="btn" class="btn btn-green">✓ Confirm Delivered to Customer</button></form>
+      <script>document.getElementById('df').addEventListener('submit',async e=>{e.preventDefault();const b=document.getElementById('btn');b.disabled=true;b.textContent='Confirming...';document.getElementById('err').textContent='';try{const r=await fetch('/api/deliver/${deliverPageMatch[1]}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:document.getElementById('pin').value.trim(),note:document.getElementById('note').value.trim()})});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Failed');location.reload();}catch(ex){document.getElementById('err').textContent=ex.message;b.disabled=false;b.textContent='✓ Confirm Delivered to Customer';}});</script>`}
+      </div></body></html>`;
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(html);
       return;
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') {
