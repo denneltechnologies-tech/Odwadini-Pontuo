@@ -2582,14 +2582,20 @@ function renderBusinessCard(v) {
           <i class="fa fa-clock"></i> 24 Hour Market
         </span>
   ` : '';
+  const featuredBadge = v.isFeatured ? `
+        <span style="position:absolute; bottom:12px; left:12px; background:linear-gradient(135deg,#d97706,#f59e0b); color:#fff; padding:4px 10px; border-radius:8px; font-size:0.7rem; font-weight:800; letter-spacing:0.4px; box-shadow:0 2px 8px rgba(0,0,0,0.28); z-index:3;">
+          ⭐ TOP FEATURED
+        </span>
+  ` : '';
   return `
-    <div class="product-card" data-market="${v.market}" data-category="${v.category}" data-product="${v.product}" data-trader="${v.name}" data-id="${v.id}" data-is-night="${isNight ? 'true' : 'false'}">
+    <div class="product-card" data-market="${v.market}" data-category="${v.category}" data-product="${v.product}" data-trader="${v.name}" data-id="${v.id}" data-is-night="${isNight ? 'true' : 'false'}" ${v.isFeatured ? 'style="border:1.5px solid #f59e0b;"' : ''}>
       <div class="product-card-img-wrap">
         <img src="${v.image || 'assets/images/products/wax_prints.jpg'}" alt="${v.product}" loading="lazy">
         <span class="product-category-tag" style="position:absolute; top:12px; left:12px; background:rgba(0,0,0,0.7); color:#fff; padding:4px 10px; border-radius:8px; font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; backdrop-filter:blur(4px); z-index:2;">
           ${v.categoryName}
         </span>
         ${nightBadge}
+        ${featuredBadge}
         <span style="position:absolute; bottom:12px; right:12px; background:rgba(41,176,84,0.92); color:#fff; padding:4px 10px; border-radius:8px; font-size:0.7rem; font-weight:700; display:flex; align-items:center; gap:4px; z-index:2;">
           <span style="width:6px; height:6px; background:#fff; border-radius:50%; display:inline-block;"></span> Verified
         </span>
@@ -3340,11 +3346,24 @@ window.renderCartDrawer = function() {
   }
 
   container.innerHTML = html;
-  const packagingFee = 5.00;
-  const estimatedDelivery = 25.00;
-  const grandTotal = subtotal + packagingFee + estimatedDelivery;
+  const s = window.PLATFORM_SETTINGS || { buyerServiceChargePct: 10, packagingTypes: [{ price: 5 }] };
+  const svcPct = Number(s.buyerServiceChargePct != null ? s.buyerServiceChargePct : 10);
+  const serviceCharge = Math.round(subtotal * svcPct) / 100;
+  const minPkg = (s.packagingTypes && s.packagingTypes.length)
+    ? Math.min(...s.packagingTypes.map(p => Number(p.price) || 0))
+    : 5;
+  const grandTotal = subtotal + serviceCharge;
+
+  const svcLabelEl = document.getElementById('cartServiceChargeLabel');
+  const svcTextEl = document.getElementById('cartServiceChargeText');
+  const pkgTextEl = document.getElementById('cartPackagingFeeText');
+  const delEstEl = document.getElementById('cartEstimatedDeliveryText');
 
   if (subtotalEl) subtotalEl.textContent = `GH₵ ${subtotal.toFixed(2)}`;
+  if (svcLabelEl) svcLabelEl.textContent = `Platform Service Charge (${svcPct}%):`;
+  if (svcTextEl) svcTextEl.textContent = `GH₵ ${serviceCharge.toFixed(2)}`;
+  if (pkgTextEl) pkgTextEl.textContent = `from GH₵ ${minPkg.toFixed(2)}`;
+  if (delEstEl) delEstEl.textContent = 'Select location at checkout';
   if (grandTotalEl) grandTotalEl.textContent = `GH₵ ${grandTotal.toFixed(2)}`;
 };
 
@@ -3413,6 +3432,10 @@ function buildWhatsAppOrderSlip(order) {
   const speedAdjLine = order.speedFee
     ? `\n• Speed Adjustment: ${order.speedFee > 0 ? '+' : '-'}GH₵ ${Math.abs(Number(order.speedFee)).toFixed(2)}`
     : '';
+  const mapPinLine = order.deliveryMapUrl ? `\n• Map Pin: ${order.deliveryMapUrl}` : '';
+  const svcPct = order.buyerServiceChargePct != null ? order.buyerServiceChargePct : 10;
+  const svcFee = Number(order.buyerServiceCharge != null ? order.buyerServiceCharge : ((order.subtotal || 0) * svcPct / 100));
+  const pkgLabel = order.packagingLabel || 'Branded Packaging';
 
   return (
     `*NEW ORDER — GHANA LOCAL MARKETS*\n` +
@@ -3421,8 +3444,9 @@ function buildWhatsAppOrderSlip(order) {
     `*CUSTOMER DETAILS*\n` +
     `• Name: ${order.customer?.name || 'Customer'}\n` +
     `• Phone: ${order.customer?.phone || ''}\n` +
-    `• Delivery Location: ${order.customer?.city || ''}${distInfo}\n` +
+    `• Delivery Location: ${order.customer?.city || ''}${distInfo}${mapPinLine}\n` +
     `• Address / Landmark: ${order.customer?.address || ''}\n` +
+    `• Packaging: ${pkgLabel}\n` +
     `• Delivery Option: ${deliveryOptionLabel}\n` +
     `• Delivery Speed: ${order.deliverySpeed || 'Standard Same-Day'}\n` +
     `• Payment: ${order.paymentMethod || 'Mobile Money'}${extraNotes}\n\n` +
@@ -3430,7 +3454,8 @@ function buildWhatsAppOrderSlip(order) {
     `${itemsText}\n\n` +
     `*ORDER SUMMARY*\n` +
     `• Items Subtotal: GH₵ ${Number(order.subtotal || 0).toFixed(2)}\n` +
-    `• Packaging: GH₵ ${Number(order.packagingFee != null ? order.packagingFee : 5).toFixed(2)}\n` +
+    `• Platform Service Charge (${svcPct}%): GH₵ ${svcFee.toFixed(2)}\n` +
+    `• Packaging (${pkgLabel}): GH₵ ${Number(order.packagingFee != null ? order.packagingFee : 5).toFixed(2)}\n` +
     `• Delivery (${deliveryOptionLabel}): GH₵ ${Number(order.deliveryFee || 0).toFixed(2)}${speedAdjLine}\n` +
     `• *TOTAL PAYABLE: GH₵ ${Number(order.totalAmount || 0).toFixed(2)}*\n\n` +
     `Please assist to confirm availability and fulfill this order.`
@@ -3805,12 +3830,175 @@ function renderLocationSuggestions(places, query) {
   dropdown.style.display = 'block';
 }
 
+window.PLATFORM_SETTINGS = {
+  buyerServiceChargePct: 10,
+  sellerCommissionPct: 10,
+  cancellationFeeType: 'flat',
+  cancellationFeeValue: 15,
+  freeCancelBeforeStage: 'stall-notified',
+  deliveryRates: { baseFee: 15, perKmFee: 2, minFee: 20, carExtra: 25, expressFee: 15, morningSaverDiscount: 5, cargoStandard: 55, cargoLong: 65 },
+  packagingTypes: [
+    { id: 'small', name: 'Small Branded Bag / Box', price: 5, transport: 'motorbike', description: 'Light groceries, spices, textiles (fits motorbike)' },
+    { id: 'medium', name: 'Medium Branded Box', price: 10, transport: 'motorbike', description: 'Standard multi-item market basket (fits motorbike)' },
+    { id: 'large', name: 'Large / Bulk Box or Crate', price: 20, transport: 'car', description: 'Heavy sacks, bulk foodstuffs (Car / Van required)' },
+    { id: 'cold', name: 'Insulated Cold-Chain Pack', price: 15, transport: 'motorbike', description: 'Fresh fish, meat & temperature-sensitive items' }
+  ]
+};
+
+window.applyPlatformSettingsToUI = function() {
+  const s = window.PLATFORM_SETTINGS || {};
+  const pkgSel = document.getElementById('checkoutPackagingType');
+  if (pkgSel && Array.isArray(s.packagingTypes) && s.packagingTypes.length) {
+    const prev = pkgSel.value;
+    pkgSel.innerHTML = s.packagingTypes.map(p => {
+      const tLabel = p.transport === 'car' ? 'Car / Van Required' : (p.transport === 'cargo' ? 'Bus Cargo' : 'Motorbike');
+      return `<option value="${p.id}" data-price="${Number(p.price) || 0}" data-transport="${p.transport || 'motorbike'}">${p.name} — GH₵ ${(Number(p.price) || 0).toFixed(2)} (${tLabel})</option>`;
+    }).join('');
+    if (prev && s.packagingTypes.some(p => p.id === prev)) pkgSel.value = prev;
+  }
+
+  const speedSel = document.getElementById('checkoutSpeed');
+  const dr = s.deliveryRates || {};
+  if (speedSel) {
+    const expFee = Number(dr.expressFee != null ? dr.expressFee : 15);
+    const savDisc = Number(dr.morningSaverDiscount != null ? dr.morningSaverDiscount : 5);
+    if (speedSel.options[1]) {
+      speedSel.options[1].setAttribute('data-speed-fee', String(expFee));
+      speedSel.options[1].textContent = `Express 2-Hour Priority (+GH₵ ${expFee})`;
+    }
+    if (speedSel.options[2]) {
+      speedSel.options[2].setAttribute('data-speed-fee', String(-savDisc));
+      speedSel.options[2].textContent = `Scheduled Morning Saver (-GH₵ ${savDisc})`;
+    }
+  }
+
+  const cancelNote = document.getElementById('checkoutCancelPolicyNote');
+  if (cancelNote) {
+    const feeTxt = s.cancellationFeeType === 'percent'
+      ? `${Number(s.cancellationFeeValue) || 10}% of subtotal`
+      : `GH₵ ${(Number(s.cancellationFeeValue) || 15).toFixed(2)}`;
+    cancelNote.textContent = `Cancellation Policy: Free before stall preparation begins. A ${feeTxt} cancellation fee applies once preparation or pickup starts.`;
+  }
+
+  if (typeof renderCartDrawer === 'function') renderCartDrawer();
+  if (typeof updateDeliveryFee === 'function') updateDeliveryFee();
+};
+
+window.loadPlatformSettings = async function() {
+  try {
+    const endpoints = typeof getMiddlewareApiEndpoints === 'function' ? getMiddlewareApiEndpoints('/api/settings') : ['/api/settings'];
+    for (const url of endpoints) {
+      try {
+        const res = await fetch(url);
+        const json = await res.json();
+        if (res.ok && json && json.ok && json.settings) {
+          window.PLATFORM_SETTINGS = { ...window.PLATFORM_SETTINGS, ...json.settings };
+          window.applyPlatformSettingsToUI();
+          return;
+        }
+      } catch (e) {}
+    }
+  } catch (e) {}
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadPlatformSettings();
+});
+
+let __checkoutLeafletMap = null;
+let __checkoutLeafletMarker = null;
+
+window.updateCheckoutMapPinMarker = function(lat, lng) {
+  const lbl = document.getElementById('checkoutPinCoordsLabel');
+  if (lbl) lbl.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+  if (__checkoutLeafletMap && __checkoutLeafletMarker) {
+    __checkoutLeafletMarker.setLatLng([lat, lng]);
+    __checkoutLeafletMap.setView([lat, lng], Math.max(__checkoutLeafletMap.getZoom(), 14));
+  }
+};
+
+window.toggleCheckoutMapPin = function() {
+  const wrap = document.getElementById('checkoutMapPinWrap');
+  if (!wrap) return;
+  const opening = wrap.style.display === 'none';
+  wrap.style.display = opening ? 'block' : 'none';
+  if (!opening) return;
+
+  if (typeof L === 'undefined') {
+    const mapDiv = document.getElementById('checkoutLeafletMap');
+    if (mapDiv) mapDiv.innerHTML = '<div style="padding:1rem; font-size:0.8rem; color:#475569;">Map tiles unavailable offline — use the location search or "Use My GPS" button above.</div>';
+    return;
+  }
+
+  const startLat = window.__selectedDeliveryPlace?.lat || 5.6037;
+  const startLng = window.__selectedDeliveryPlace?.lng || -0.1870;
+
+  if (!__checkoutLeafletMap) {
+    __checkoutLeafletMap = L.map('checkoutLeafletMap').setView([startLat, startLng], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(__checkoutLeafletMap);
+
+    __checkoutLeafletMarker = L.marker([startLat, startLng], { draggable: true }).addTo(__checkoutLeafletMap);
+
+    const applyPinnedCoords = async (lat, lng) => {
+      const lbl = document.getElementById('checkoutPinCoordsLabel');
+      if (lbl) lbl.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      let label = `Pinned Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+        if (res.ok) {
+          const data = await res.json();
+          const addr = data.address || {};
+          const parts = [addr.road, addr.suburb || addr.neighbourhood, addr.city || addr.town || addr.state].filter(Boolean);
+          if (parts.length) label = parts.join(', ');
+        }
+      } catch (e) {}
+      selectDeliveryPlace({ name: label, lat, lng, source: 'map-pin' });
+    };
+
+    __checkoutLeafletMarker.on('dragend', () => {
+      const pos = __checkoutLeafletMarker.getLatLng();
+      applyPinnedCoords(pos.lat, pos.lng);
+    });
+    __checkoutLeafletMap.on('click', (ev) => {
+      __checkoutLeafletMarker.setLatLng(ev.latlng);
+      applyPinnedCoords(ev.latlng.lat, ev.latlng.lng);
+    });
+  } else {
+    __checkoutLeafletMap.invalidateSize();
+    window.updateCheckoutMapPinMarker(startLat, startLng);
+  }
+  setTimeout(() => { if (__checkoutLeafletMap) __checkoutLeafletMap.invalidateSize(); }, 200);
+};
+
+window.handlePackagingTypeChange = function() {
+  const pkgSel = document.getElementById('checkoutPackagingType');
+  const optSel = document.getElementById('checkoutDeliveryOption');
+  const hint = document.getElementById('checkoutPackagingHint');
+  if (pkgSel && optSel) {
+    const selectedOpt = pkgSel.options[pkgSel.selectedIndex];
+    const reqTransport = selectedOpt ? selectedOpt.getAttribute('data-transport') : 'motorbike';
+    if (reqTransport === 'car' && optSel.value === 'motorbike') {
+      optSel.value = 'car';
+      if (typeof showToast === 'function') showToast('🚗 Large / Bulk Box selected — switched transport to Car / Van for safe delivery.', 'gold', 4500);
+    }
+    const pkgDef = (window.PLATFORM_SETTINGS?.packagingTypes || []).find(p => p.id === pkgSel.value);
+    if (hint && pkgDef && pkgDef.description) hint.textContent = pkgDef.description;
+  }
+  updateDeliveryFee();
+};
+
 function selectDeliveryPlace(place) {
   window.__selectedDeliveryPlace = place;
   const input = document.getElementById('checkoutLocationInput');
   const dropdown = document.getElementById('checkoutLocationSuggestions');
   if (input) input.value = place.name;
   if (dropdown) dropdown.style.display = 'none';
+  if (typeof place.lat === 'number' && typeof place.lng === 'number') {
+    window.updateCheckoutMapPinMarker(place.lat, place.lng);
+  }
 
   // Auto-select Inter-City Cargo if > 45 km and currently on motorbike
   const origin = getCartOriginMarket();
@@ -3864,62 +4052,77 @@ window.detectUserDeliveryLocation = function() {
 };
 
 window.computeCheckoutPricing = function() {
+  const s = window.PLATFORM_SETTINGS || {};
+  const dr = s.deliveryRates || { baseFee: 15, perKmFee: 2, minFee: 20, carExtra: 25, expressFee: 15, morningSaverDiscount: 5, cargoStandard: 55, cargoLong: 65 };
   const subtotal = (window.CART || []).reduce((sum, it) => sum + (it.price * it.quantity), 0);
+  const buyerServiceChargePct = Number(s.buyerServiceChargePct != null ? s.buyerServiceChargePct : 10);
+  const buyerServiceCharge = Math.round(subtotal * buyerServiceChargePct) / 100;
+
   const optSel = document.getElementById('checkoutDeliveryOption');
   const speedSel = document.getElementById('checkoutSpeed');
+  const pkgSel = document.getElementById('checkoutPackagingType');
 
   const deliveryOption = optSel ? optSel.value : 'motorbike';
   const deliveryOptionLabel = optSel ? optSel.options[optSel.selectedIndex].text.split('(')[0].trim() : 'Dispatch Rider (Motorbike)';
   const speedOpt = speedSel ? speedSel.options[speedSel.selectedIndex] : null;
   const rawSpeedFee = speedOpt ? parseFloat(speedOpt.getAttribute('data-speed-fee') || '0') : 0;
 
+  const pkgType = pkgSel ? pkgSel.value : 'small';
+  const pkgDef = (s.packagingTypes || []).find(p => p.id === pkgType) || { id: 'small', name: 'Small Branded Bag / Box', price: 5 };
+  let packagingFee = deliveryOption === 'pickup' ? 0 : (Number(pkgDef.price) || 0);
+  const packagingLabel = deliveryOption === 'pickup' ? 'Self Pickup (No Box Fee)' : pkgDef.name;
+
   const origin = getCartOriginMarket();
+  const hasLocation = deliveryOption === 'pickup' || Boolean(window.__selectedDeliveryPlace && typeof window.__selectedDeliveryPlace.lat === 'number');
   let distanceKm = null;
-  let baseDistanceFee = 30; // default Accra estimate before typing location
+  let baseDistanceFee = null;
 
   if (window.__selectedDeliveryPlace && typeof window.__selectedDeliveryPlace.lat === 'number') {
     distanceKm = haversineRoadKm(origin.lat, origin.lng, window.__selectedDeliveryPlace.lat, window.__selectedDeliveryPlace.lng);
     if (distanceKm <= 45) {
-      baseDistanceFee = Math.max(20, Math.round(15 + distanceKm * 2));
+      baseDistanceFee = Math.max(Number(dr.minFee) || 20, Math.round((Number(dr.baseFee) || 15) + distanceKm * (Number(dr.perKmFee) || 2)));
     } else {
-      baseDistanceFee = Math.round(55 + Math.min(45, (distanceKm - 45) * 0.12));
+      baseDistanceFee = Math.round((Number(dr.cargoStandard) || 55) + Math.min(45, (distanceKm - 45) * 0.12));
     }
   }
 
-  let packagingFee = 5.00;
-  let deliveryFee = baseDistanceFee;
-  let speedFee = rawSpeedFee;
+  let deliveryFee = null;
+  let speedFee = 0;
 
   if (deliveryOption === 'pickup') {
-    packagingFee = 0;
     deliveryFee = 0;
     speedFee = 0;
-  } else if (deliveryOption === 'car') {
-    deliveryFee = baseDistanceFee + 25;
-  } else if (deliveryOption === 'cargo') {
-    deliveryFee = distanceKm && distanceKm > 250 ? 65 : 55;
-  } else {
-    // motorbike
-    deliveryFee = baseDistanceFee;
+  } else if (hasLocation && baseDistanceFee != null) {
+    speedFee = rawSpeedFee;
+    if (deliveryOption === 'car') {
+      deliveryFee = baseDistanceFee + (Number(dr.carExtra) || 25);
+    } else if (deliveryOption === 'cargo') {
+      deliveryFee = distanceKm && distanceKm > 250 ? (Number(dr.cargoLong) || 65) : (Number(dr.cargoStandard) || 55);
+    } else {
+      deliveryFee = baseDistanceFee;
+    }
+    if ((deliveryFee + speedFee) < 15) {
+      speedFee = 15 - deliveryFee;
+    }
   }
 
-  // Ensure saver discount never drops paid delivery below GH₵ 15
-  if (deliveryOption !== 'pickup' && (deliveryFee + speedFee) < 15) {
-    speedFee = 15 - deliveryFee;
-  }
-
-  const finalDeliveryTotal = Math.max(0, deliveryFee + speedFee);
-  const totalAmount = subtotal + packagingFee + finalDeliveryTotal;
+  const finalDeliveryTotal = deliveryFee != null ? Math.max(0, deliveryFee + speedFee) : null;
+  const totalAmount = Math.round((subtotal + buyerServiceCharge + packagingFee + (finalDeliveryTotal || 0)) * 100) / 100;
 
   window.__lastCalculatedPricing = {
     originMarket: origin.name,
+    hasLocation,
     distanceKm,
     deliveryOption,
     deliveryOptionLabel,
     baseDeliveryFee: deliveryFee,
     speedFee,
     deliveryFee: finalDeliveryTotal,
+    packagingType: pkgType,
+    packagingLabel,
     packagingFee,
+    buyerServiceChargePct,
+    buyerServiceCharge,
     subtotal,
     totalAmount
   };
@@ -3929,6 +4132,9 @@ window.computeCheckoutPricing = function() {
 window.updateDeliveryFee = function() {
   const p = computeCheckoutPricing();
   const subtotalEl = document.getElementById('checkoutModalSubtotal');
+  const svcLabelEl = document.getElementById('checkoutModalServiceLabel');
+  const svcFeeEl = document.getElementById('checkoutModalServiceFee');
+  const pkgLabelEl = document.getElementById('checkoutModalPackagingLabel');
   const pkgEl = document.getElementById('checkoutModalPackaging');
   const delLabelEl = document.getElementById('checkoutModalDeliveryLabel');
   const deliveryEl = document.getElementById('checkoutModalDelivery');
@@ -3939,23 +4145,35 @@ window.updateDeliveryFee = function() {
   const bannerEl = document.getElementById('checkoutDistanceBanner');
 
   if (subtotalEl) subtotalEl.textContent = `GH₵ ${p.subtotal.toFixed(2)}`;
+  if (svcLabelEl) svcLabelEl.textContent = `Platform Service Charge (${p.buyerServiceChargePct}%):`;
+  if (svcFeeEl) svcFeeEl.textContent = `GH₵ ${p.buyerServiceCharge.toFixed(2)}`;
+  if (pkgLabelEl) pkgLabelEl.textContent = p.deliveryOption === 'pickup' ? 'Packaging Fee:' : `Packaging (${p.packagingLabel}):`;
   if (pkgEl) pkgEl.textContent = p.packagingFee === 0 ? 'GH₵ 0.00 (Free Pickup)' : `GH₵ ${p.packagingFee.toFixed(2)}`;
 
   if (delLabelEl) {
     if (p.deliveryOption === 'pickup') {
       delLabelEl.textContent = 'Self Pickup at Stall / Hub:';
-    } else if (p.distanceKm != null) {
+    } else if (p.hasLocation && p.distanceKm != null) {
       delLabelEl.textContent = `Delivery (${p.deliveryOptionLabel} • ~${p.distanceKm.toFixed(1)} km):`;
     } else {
-      delLabelEl.textContent = `Delivery (${p.deliveryOptionLabel}):`;
+      delLabelEl.textContent = 'Delivery Fee:';
     }
   }
   if (deliveryEl) {
-    deliveryEl.textContent = p.deliveryOption === 'pickup' ? 'FREE' : `GH₵ ${p.baseDeliveryFee.toFixed(2)}`;
+    if (p.deliveryOption === 'pickup') {
+      deliveryEl.textContent = 'FREE';
+      deliveryEl.style.color = 'var(--color-green-deep)';
+    } else if (p.hasLocation && p.baseDeliveryFee != null) {
+      deliveryEl.textContent = `GH₵ ${p.baseDeliveryFee.toFixed(2)}`;
+      deliveryEl.style.color = 'var(--color-ink-primary)';
+    } else {
+      deliveryEl.textContent = 'Select location above';
+      deliveryEl.style.color = '#b45309';
+    }
   }
 
   if (speedRowEl && speedLabelEl && speedFeeEl) {
-    if (p.speedFee !== 0 && p.deliveryOption !== 'pickup') {
+    if (p.hasLocation && p.speedFee !== 0 && p.deliveryOption !== 'pickup') {
       speedRowEl.style.display = 'flex';
       speedLabelEl.textContent = p.speedFee > 0 ? 'Express 2-Hour Priority:' : 'Scheduled Morning Saver:';
       speedFeeEl.textContent = p.speedFee > 0 ? `+GH₵ ${p.speedFee.toFixed(2)}` : `-GH₵ ${Math.abs(p.speedFee).toFixed(2)}`;
@@ -3966,16 +4184,29 @@ window.updateDeliveryFee = function() {
     }
   }
 
-  if (totalEl) totalEl.textContent = `GH₵ ${p.totalAmount.toFixed(2)}`;
+  if (totalEl) {
+    totalEl.textContent = p.hasLocation
+      ? `GH₵ ${p.totalAmount.toFixed(2)}`
+      : `GH₵ ${p.totalAmount.toFixed(2)} + Delivery`;
+  }
 
   if (bannerEl) {
     if (p.deliveryOption === 'pickup') {
+      bannerEl.style.background = 'rgba(41,176,84,0.09)';
+      bannerEl.style.borderColor = 'rgba(41,176,84,0.28)';
+      bannerEl.style.color = 'var(--color-green-deep)';
       bannerEl.innerHTML = `🏪 <strong>Self Pickup Selected:</strong> Pick up directly from <strong>${p.originMarket}</strong> — Delivery &amp; Packaging are <strong>FREE (GH₵ 0.00)</strong>.`;
-    } else if (p.distanceKm != null) {
-      const placeName = window.__selectedDeliveryPlace?.name || 'Your Location';
-      bannerEl.innerHTML = `📍 <strong>${p.originMarket}</strong> &rarr; <strong>${placeName}</strong> • ~<strong>${p.distanceKm.toFixed(1)} km</strong> • Delivery Total: <strong>GH₵ ${p.deliveryFee.toFixed(2)}</strong>`;
+    } else if (p.hasLocation && p.distanceKm != null) {
+      const placeName = window.__selectedDeliveryPlace?.name || 'Pinned Location';
+      bannerEl.style.background = 'rgba(41,176,84,0.09)';
+      bannerEl.style.borderColor = 'rgba(41,176,84,0.28)';
+      bannerEl.style.color = 'var(--color-green-deep)';
+      bannerEl.innerHTML = `📍 <strong>${p.originMarket}</strong> &rarr; <strong>${placeName}</strong> • ~<strong>${p.distanceKm.toFixed(1)} km</strong> • Delivery Fee: <strong>GH₵ ${p.deliveryFee.toFixed(2)}</strong>`;
     } else {
-      bannerEl.innerHTML = `📍 Origin: <strong>${p.originMarket}</strong> — Type your neighborhood or tap <strong>Use My GPS</strong> for instant distance-based pricing.`;
+      bannerEl.style.background = 'rgba(217,119,6,0.1)';
+      bannerEl.style.borderColor = 'rgba(217,119,6,0.28)';
+      bannerEl.style.color = '#92400e';
+      bannerEl.innerHTML = `📍 Origin: <strong>${p.originMarket}</strong> — Pick a location from the list, tap <strong>Use My GPS</strong>, or drop a <strong>Pin on Map</strong> to reveal your delivery cost.`;
     }
   }
 };
@@ -3987,6 +4218,24 @@ window.handleCheckoutSubmit = async function(e) {
     return;
   }
 
+  // Ensure delivery location is picked before finalizing non-pickup orders
+  const optSel = document.getElementById('checkoutDeliveryOption');
+  const isPickup = optSel && optSel.value === 'pickup';
+  if (!isPickup && (!window.__selectedDeliveryPlace || typeof window.__selectedDeliveryPlace.lat !== 'number')) {
+    const typed = (document.getElementById('checkoutLocationInput')?.value || '').trim().toLowerCase();
+    const autoMatch = typed && typeof GHANA_PLACES !== 'undefined'
+      ? GHANA_PLACES.find(p => p.name.toLowerCase().includes(typed) || typed.includes(p.name.toLowerCase().split('(')[0].trim()))
+      : null;
+    if (autoMatch) {
+      selectDeliveryPlace(autoMatch);
+    } else {
+      if (typeof showToast === 'function') showToast('📍 Please select a delivery location from the dropdown, tap "Use My GPS", or drop a "Pin on Map" to calculate delivery cost first.', 'gold', 6000);
+      const locInput = document.getElementById('checkoutLocationInput');
+      if (locInput) locInput.focus();
+      return;
+    }
+  }
+
   const btn = document.getElementById('checkoutSubmitBtn');
   if (btn) {
     btn.disabled = true;
@@ -3996,6 +4245,12 @@ window.handleCheckoutSubmit = async function(e) {
   const pricing = computeCheckoutPricing();
   const locInputVal = (document.getElementById('checkoutLocationInput')?.value || '').trim();
   const deliveryLocation = (window.__selectedDeliveryPlace && window.__selectedDeliveryPlace.name) || locInputVal || 'Accra';
+  const deliveryCoords = (window.__selectedDeliveryPlace && typeof window.__selectedDeliveryPlace.lat === 'number')
+    ? { lat: window.__selectedDeliveryPlace.lat, lng: window.__selectedDeliveryPlace.lng }
+    : null;
+  const deliveryMapUrl = deliveryCoords
+    ? `https://maps.google.com/?q=${deliveryCoords.lat.toFixed(6)},${deliveryCoords.lng.toFixed(6)}`
+    : '';
   const clientOrderId = 'cli_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
 
   const payload = {
@@ -4005,6 +4260,8 @@ window.handleCheckoutSubmit = async function(e) {
     customerPhone: document.getElementById('checkoutPhone').value.trim(),
     deliveryCity: deliveryLocation,
     deliveryAddress: document.getElementById('checkoutAddress').value.trim(),
+    deliveryCoords,
+    deliveryMapUrl,
     deliveryOption: pricing.deliveryOption,
     deliveryOptionLabel: pricing.deliveryOptionLabel,
     deliveryOriginMarket: pricing.originMarket,
@@ -4015,8 +4272,12 @@ window.handleCheckoutSubmit = async function(e) {
     customerNotes: document.getElementById('checkoutNotes').value.trim(),
     items: JSON.parse(JSON.stringify(window.CART)),
     subtotal: pricing.subtotal,
+    buyerServiceChargePct: pricing.buyerServiceChargePct,
+    buyerServiceCharge: pricing.buyerServiceCharge,
+    packagingType: pricing.packagingType,
+    packagingLabel: pricing.packagingLabel,
     packagingFee: pricing.packagingFee,
-    deliveryFee: pricing.deliveryFee,
+    deliveryFee: pricing.deliveryFee || 0,
     totalAmount: pricing.totalAmount
   };
 

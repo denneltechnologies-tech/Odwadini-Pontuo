@@ -174,6 +174,10 @@
           <span>📝 Store &amp; Partner Signups</span>
           <span class="admin-tab-badge" id="submissionsCountBadge">0</span>
         </button>
+        <button class="admin-tab-btn" id="tabBtnSettings" onclick="switchAdminTab('settings')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>⚙️ Fees, Payouts &amp; Alerts</span>
+        </button>
       </div>
 
       <!-- VIEW 1: ORDERS & CONCIERGE DISPATCH BOARD -->
@@ -739,6 +743,176 @@
         </div>
       </div>
       </section>
+
+      <!-- VIEW 6: EDITABLE FEES, PAYOUTS, PACKAGING & AUTOMATIC NOTIFICATIONS -->
+      <section id="adminViewSettings" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.25rem;">
+          <div>
+            <h2 style="margin:0; font-size:1.35rem; color:var(--green-deep);">⚙️ Platform Fees, Seller Payouts &amp; Auto-Notifications</h2>
+            <p style="margin:4px 0 0; font-size:0.84rem; color:var(--ink-muted);">All changes save persistently and apply immediately across checkout, orders, and seller commissions.</p>
+          </div>
+          <button type="button" class="btn-primary" id="saveSettingsBtn" onclick="savePlatformSettings()" style="padding:0.7rem 1.4rem; font-weight:800;">
+            💾 Save All Settings
+          </button>
+        </div>
+
+        <div class="cms-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:1.1rem;">
+          <!-- 1. Service Charge & Seller Commission -->
+          <div class="cms-card" style="background:#fff; padding:1.15rem; border-radius:14px; border:1px solid var(--border-hairline);">
+            <h3 style="margin:0 0 0.85rem; font-size:1rem; color:var(--green-deep);">💰 Service Charge &amp; Seller Commission</h3>
+            <div class="cms-field-group">
+              <label class="cms-label">Buyer Service Charge (% on every checkout)</label>
+              <input type="number" step="0.5" min="0" max="50" id="setBuyerServicePct" class="cms-input" value="10">
+            </div>
+            <div class="cms-field-group">
+              <label class="cms-label">Seller Sales Commission (% deducted on every sale)</label>
+              <input type="number" step="0.5" min="0" max="50" id="setSellerCommissionPct" class="cms-input" value="10">
+            </div>
+            <div class="cms-field-group">
+              <label class="cms-label">Market Women Payout Timing</label>
+              <select id="setSellerPayoutTiming" class="cms-input">
+                <option value="at-pickup">At Pickup Verification (Instant MoMo — Recommended)</option>
+                <option value="same-day-qc">Same Day (After Packaging Hub QC)</option>
+                <option value="t+1">T+1 — 1 Day (24 Hours after Delivery)</option>
+                <option value="t+2">T+2 — 2 Days (48 Hours after Delivery)</option>
+                <option value="t+3">T+3 — 3 Days (72 Hours after Delivery)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 2. Cancellation Fee, Top Ads & Subscriptions -->
+          <div class="cms-card" style="background:#fff; padding:1.15rem; border-radius:14px; border:1px solid var(--border-hairline);">
+            <h3 style="margin:0 0 0.85rem; font-size:1rem; color:var(--green-deep);">🚫 Cancellation, Top Ads &amp; Subscriptions</h3>
+            <div class="form-row-2">
+              <div class="cms-field-group">
+                <label class="cms-label">Cancellation Fee Type</label>
+                <select id="setCancelFeeType" class="cms-input">
+                  <option value="flat">Flat Amount (GH₵)</option>
+                  <option value="percent">Percentage (%)</option>
+                </select>
+              </div>
+              <div class="cms-field-group">
+                <label class="cms-label">Cancellation Fee Value</label>
+                <input type="number" step="1" min="0" id="setCancelFeeVal" class="cms-input" value="15">
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="cms-field-group">
+                <label class="cms-label">Top Advertised Fee (Weekly GH₵)</label>
+                <input type="number" step="5" min="0" id="setTopAdWeekly" class="cms-input" value="50">
+              </div>
+              <div class="cms-field-group">
+                <label class="cms-label">Top Advertised Fee (Monthly GH₵)</label>
+                <input type="number" step="10" min="0" id="setTopAdMonthly" class="cms-input" value="150">
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:0.5rem; margin:0.5rem 0;">
+              <input type="checkbox" id="setSubPromoFree" checked style="width:18px; height:18px; accent-color:var(--green-rich);">
+              <label for="setSubPromoFree" style="font-size:0.84rem; font-weight:700; cursor:pointer;">Free Subscription Promo Active (First 500 Traders)</label>
+            </div>
+            <div class="cms-field-group">
+              <label class="cms-label">Future Trader Monthly Subscription Fee (GH₵)</label>
+              <input type="number" step="5" min="0" id="setSubMonthlyFee" class="cms-input" value="30">
+            </div>
+          </div>
+
+          <!-- 3. Delivery Rates -->
+          <div class="cms-card" style="background:#fff; padding:1.15rem; border-radius:14px; border:1px solid var(--border-hairline);">
+            <h3 style="margin:0 0 0.85rem; font-size:1rem; color:var(--green-deep);">🚚 Delivery Distance &amp; Speed Rates (GH₵)</h3>
+            <div class="form-row-2">
+              <div class="cms-field-group">
+                <label class="cms-label">Base Fee (GH₵)</label>
+                <input type="number" step="1" min="0" id="setDelBase" class="cms-input" value="15">
+              </div>
+              <div class="cms-field-group">
+                <label class="cms-label">Per KM Rate (GH₵)</label>
+                <input type="number" step="0.5" min="0" id="setDelPerKm" class="cms-input" value="2">
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="cms-field-group">
+                <label class="cms-label">Min Motorbike Fee (GH₵)</label>
+                <input type="number" step="1" min="0" id="setDelMin" class="cms-input" value="20">
+              </div>
+              <div class="cms-field-group">
+                <label class="cms-label">Car / Van Extra (GH₵)</label>
+                <input type="number" step="1" min="0" id="setDelCarExtra" class="cms-input" value="25">
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="cms-field-group">
+                <label class="cms-label">Express Priority (+GH₵)</label>
+                <input type="number" step="1" min="0" id="setDelExpress" class="cms-input" value="15">
+              </div>
+              <div class="cms-field-group">
+                <label class="cms-label">Morning Saver (-GH₵)</label>
+                <input type="number" step="1" min="0" id="setDelSaver" class="cms-input" value="5">
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Automatic Purchase Notifications -->
+          <div class="cms-card" style="background:#fff; padding:1.15rem; border-radius:14px; border:1px solid var(--border-hairline);">
+            <h3 style="margin:0 0 0.85rem; font-size:1rem; color:var(--green-deep);">🔔 Automatic Purchase Notifications</h3>
+            <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.75rem; font-size:0.82rem; font-weight:700;">
+              <label><input type="checkbox" id="setAutoNotify" checked> Auto-Notify All on Purchase</label>
+              <label><input type="checkbox" id="setNotifCustomer" checked> Customer</label>
+              <label><input type="checkbox" id="setNotifStall" checked> Stall/Trader</label>
+              <label><input type="checkbox" id="setNotifAgent" checked> Field Agent</label>
+              <label><input type="checkbox" id="setNotifHub" checked> Packaging Hub</label>
+            </div>
+            <div class="form-row-2">
+              <div class="cms-field-group">
+                <label class="cms-label">Packaging Hub Alert Phone</label>
+                <input type="text" id="setNotifHubPhone" class="cms-input" value="0200001111">
+              </div>
+              <div class="cms-field-group">
+                <label class="cms-label">SMS Provider (Ghana)</label>
+                <select id="setSmsProvider" class="cms-input">
+                  <option value="none">In-App Portal Only (No SMS key yet)</option>
+                  <option value="arkesel">Arkesel SMS (Ghana)</option>
+                  <option value="hubtel">Hubtel SMS (Ghana)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="cms-field-group">
+                <label class="cms-label">SMS Sender ID (max 11 chars)</label>
+                <input type="text" id="setSmsSenderId" class="cms-input" value="GhanaMkts" maxlength="11">
+              </div>
+              <div class="cms-field-group">
+                <label class="cms-label">Arkesel API Key (Optional)</label>
+                <input type="password" id="setArkeselKey" class="cms-input" placeholder="Paste Arkesel key">
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="cms-field-group">
+                <label class="cms-label">Hubtel Client ID (Optional)</label>
+                <input type="text" id="setHubtelId" class="cms-input" placeholder="Hubtel Client ID">
+              </div>
+              <div class="cms-field-group">
+                <label class="cms-label">Hubtel Client Secret (Optional)</label>
+                <input type="password" id="setHubtelSecret" class="cms-input" placeholder="Hubtel Secret">
+              </div>
+            </div>
+            <div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px dashed var(--border-hairline);">
+              <label style="font-size:0.82rem; font-weight:700; display:flex; align-items:center; gap:0.45rem; margin-bottom:0.45rem;">
+                <input type="checkbox" id="setWaCloudEnabled"> Enable Meta WhatsApp Business Cloud API
+              </label>
+              <div class="form-row-2">
+                <input type="text" id="setWaPhoneId" class="cms-input" placeholder="Meta Phone Number ID">
+                <input type="password" id="setWaToken" class="cms-input" placeholder="Meta Permanent Access Token">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Packaging Types & Transport Pairing -->
+        <div class="cms-card" style="background:#fff; padding:1.15rem; border-radius:14px; border:1px solid var(--border-hairline); margin-top:1.1rem;">
+          <h3 style="margin:0 0 0.75rem; font-size:1rem; color:var(--green-deep);">📦 Packaging Box Types &amp; Transport Pairing</h3>
+          <div id="settingsPackagingList" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:0.85rem;"></div>
+        </div>
+      </section>
     </main>
   </section>
 
@@ -990,6 +1164,31 @@
                 ⏰ Operates in 24 Hour Market (Available Anytime / Round-the-Clock Trading)
               </label>
             </div>
+            <div style="margin-top:0.75rem; padding:0.75rem; border-radius:10px; background:#fffbeb; border:1px solid #fde68a;">
+              <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.55rem;">
+                <input type="checkbox" id="vIsFeatured" style="width:18px; height:18px; accent-color:#d97706;">
+                <label for="vIsFeatured" style="font-size:0.85rem; font-weight:800; color:#92400e; cursor:pointer;">
+                  ⭐ Top Advertised / Featured Stall (Pins Stall to Top of Marketplace)
+                </label>
+              </div>
+              <div class="form-row-3">
+                <div class="cms-field-group">
+                  <label class="cms-label">Featured Until</label>
+                  <input type="date" id="vFeaturedUntil" class="cms-input">
+                </div>
+                <div class="cms-field-group">
+                  <label class="cms-label">Top Ad Fee Paid (GH₵)</label>
+                  <input type="number" step="5" min="0" id="vFeaturedFeePaid" class="cms-input" placeholder="50">
+                </div>
+                <div class="cms-field-group">
+                  <label class="cms-label">Subscription Plan</label>
+                  <select id="vSubscriptionPlan" class="cms-input">
+                    <option value="free-promo">Free Promo (First 500)</option>
+                    <option value="paid">Paid Monthly Subscription</option>
+                  </select>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- SECTION 3: CONTACT PERSON & DIRECT PHONES -->
@@ -1187,6 +1386,6 @@
 
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="admin.js?v=2026.15"></script>
+  <script src="admin.js?v=2026.16"></script>
 </body>
 </html>

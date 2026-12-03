@@ -18,6 +18,7 @@
     rel="stylesheet">
 
   <link rel="stylesheet" href="styles.css?v=2026.43">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32.png">
@@ -4795,24 +4796,27 @@
           <strong id="cartSubtotalText">GH₵ 0.00</strong>
         </div>
         <div class="cart-summary-line">
-          <span>Branded Packaging &amp; Cold Pack:</span>
-          <span style="color:var(--color-green-deep); font-weight:700;">GH₵ 5.00</span>
+          <span id="cartServiceChargeLabel">Platform Service Charge (10%):</span>
+          <span id="cartServiceChargeText" style="color:var(--color-ink-primary); font-weight:700;">GH₵ 0.00</span>
         </div>
         <div class="cart-summary-line">
-          <span>Estimated Delivery:</span>
-          <span id="cartEstimatedDeliveryText">from GH₵ 25.00</span>
+          <span>Packaging (Choose Box at Checkout):</span>
+          <span id="cartPackagingFeeText" style="color:var(--color-green-deep); font-weight:700;">from GH₵ 5.00</span>
+        </div>
+        <div class="cart-summary-line">
+          <span>Delivery Fee:</span>
+          <span id="cartEstimatedDeliveryText" style="color:#b45309; font-weight:700;">Select location at checkout</span>
         </div>
         <div class="cart-summary-total">
-          <span>Estimated Total:</span>
+          <span>Subtotal + Service Fee:</span>
           <span id="cartGrandTotalText" style="color:var(--color-green-deep);">GH₵ 0.00</span>
         </div>
         <button class="btn btn-primary cart-checkout-btn" onclick="openCheckoutModal()">
-          <span>Complete Order &amp; Push to WhatsApp</span> &rarr;
+          <span>Proceed to Location &amp; Checkout</span> &rarr;
         </button>
         <p
           style="font-size:0.72rem; color:var(--color-ink-muted); text-align:center; margin:0.45rem 0 0 0; line-height:1.35;">
-          Saved securely to our Operations Hub &amp; routed to the stall's Field Agent (or General Desk) with full
-          seller details.
+          Exact delivery fee is calculated once you pick or pin your location. Saved securely to our Operations Hub.
         </p>
       </div>
     </div>
@@ -4861,11 +4865,16 @@
             </div>
 
             <div>
-              <label style="font-size:0.82rem; font-weight:700; display:flex; justify-content:space-between; align-items:center;">
-                <span>Delivery Location (Type Area / Landmark — Like Bolt) *</span>
-                <button type="button" id="checkoutGpsBtn" onclick="detectUserDeliveryLocation()" style="background:rgba(41,176,84,0.12); color:var(--color-green-deep); border:1px solid rgba(41,176,84,0.3); border-radius:999px; padding:2px 9px; font-size:0.72rem; font-weight:800; cursor:pointer;">
-                  📍 Use My GPS
-                </button>
+              <label style="font-size:0.82rem; font-weight:700; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                <span>Delivery Location (Type, GPS or Pin on Map) *</span>
+                <span style="display:inline-flex; gap:6px;">
+                  <button type="button" id="checkoutMapPinBtn" onclick="toggleCheckoutMapPin()" style="background:rgba(11,58,91,0.1); color:#0b3a5b; border:1px solid rgba(11,58,91,0.28); border-radius:999px; padding:2px 9px; font-size:0.72rem; font-weight:800; cursor:pointer;">
+                    🗺️ Pin on Map
+                  </button>
+                  <button type="button" id="checkoutGpsBtn" onclick="detectUserDeliveryLocation()" style="background:rgba(41,176,84,0.12); color:var(--color-green-deep); border:1px solid rgba(41,176,84,0.3); border-radius:999px; padding:2px 9px; font-size:0.72rem; font-weight:800; cursor:pointer;">
+                    📍 Use My GPS
+                  </button>
+                </span>
               </label>
               <div style="position:relative; margin-top:4px;">
                 <input type="text" id="checkoutLocationInput" autocomplete="off" required
@@ -4875,8 +4884,29 @@
                   style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1.5px solid var(--border-medium); font-weight:600;">
                 <div id="checkoutLocationSuggestions" class="location-suggestions-dropdown" style="display:none;"></div>
               </div>
-              <div id="checkoutDistanceBanner" style="margin-top:0.45rem; font-size:0.76rem; padding:0.45rem 0.7rem; border-radius:8px; background:rgba(41,176,84,0.09); border:1px solid rgba(41,176,84,0.22); color:var(--color-green-deep); font-weight:700;">
-                📍 Type your neighborhood or tap "Use My GPS" for instant distance-based delivery pricing.
+              <div id="checkoutMapPinWrap" style="display:none; margin-top:0.5rem; border-radius:12px; overflow:hidden; border:1.5px solid rgba(21,102,50,0.35);">
+                <div style="background:#f0fdf4; padding:0.4rem 0.7rem; font-size:0.74rem; color:#156632; font-weight:700; display:flex; justify-content:space-between; align-items:center;">
+                  <span>📍 Tap or drag the pin to your exact drop-off point</span>
+                  <span id="checkoutPinCoordsLabel" style="font-family:monospace; font-size:0.7rem;"></span>
+                </div>
+                <div id="checkoutLeafletMap" style="height:210px; width:100%; background:#e2e8f0;"></div>
+              </div>
+              <div id="checkoutDistanceBanner" style="margin-top:0.45rem; font-size:0.76rem; padding:0.45rem 0.7rem; border-radius:8px; background:rgba(217,119,6,0.1); border:1px solid rgba(217,119,6,0.28); color:#92400e; font-weight:700;">
+                📍 Pick your delivery location, tap "Use My GPS", or drop a "Pin on Map" to calculate your exact delivery fee.
+              </div>
+            </div>
+
+            <div>
+              <label style="font-size:0.82rem; font-weight:700;">Packaging Type &amp; Box Size *</label>
+              <select id="checkoutPackagingType" onchange="handlePackagingTypeChange()"
+                style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:4px;">
+                <option value="small" data-price="5" data-transport="motorbike">Small Branded Bag / Box — GH₵ 5.00 (Motorbike)</option>
+                <option value="medium" data-price="10" data-transport="motorbike">Medium Branded Box — GH₵ 10.00 (Motorbike)</option>
+                <option value="large" data-price="20" data-transport="car">Large / Bulk Box or Crate — GH₵ 20.00 (Car / Van Required)</option>
+                <option value="cold" data-price="15" data-transport="motorbike">Insulated Cold-Chain Pack — GH₵ 15.00 (Fresh Fish / Meat)</option>
+              </select>
+              <div id="checkoutPackagingHint" style="font-size:0.73rem; color:var(--color-ink-muted); margin-top:3px;">
+                Large/Bulk boxes automatically pair with Car / Van transport for safe handling.
               </div>
             </div>
 
@@ -4936,12 +4966,16 @@
                 <span id="checkoutModalSubtotal">GH₵ 0.00</span>
               </div>
               <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:0.25rem;">
-                <span>Packaging Fee:</span>
+                <span id="checkoutModalServiceLabel">Platform Service Charge (10%):</span>
+                <span id="checkoutModalServiceFee" style="font-weight:700;">GH₵ 0.00</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:0.25rem;">
+                <span id="checkoutModalPackagingLabel">Packaging Fee:</span>
                 <span id="checkoutModalPackaging">GH₵ 5.00</span>
               </div>
               <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:0.25rem;">
                 <span id="checkoutModalDeliveryLabel">Delivery Fee:</span>
-                <span id="checkoutModalDelivery">GH₵ 35.00</span>
+                <span id="checkoutModalDelivery" style="color:#b45309; font-weight:700;">Select location above</span>
               </div>
               <div id="checkoutModalSpeedRow" style="display:none; justify-content:space-between; font-size:0.85rem; margin-bottom:0.4rem;">
                 <span id="checkoutModalSpeedLabel">Speed Adjustment:</span>
@@ -4950,7 +4984,7 @@
               <div
                 style="display:flex; justify-content:space-between; font-size:1.1rem; font-weight:900; color:var(--color-green-deep); border-top:1px dashed var(--border-medium); padding-top:0.4rem;">
                 <span>Total Payable:</span>
-                <span id="checkoutModalTotal">GH₵ 40.00</span>
+                <span id="checkoutModalTotal">GH₵ 0.00</span>
               </div>
             </div>
 
@@ -4958,6 +4992,9 @@
               style="margin-top:0.5rem; width:100%; padding:0.85rem; font-size:1rem; font-weight:800;">
               Save Order &amp; Push to WhatsApp Desk &rarr;
             </button>
+            <p id="checkoutCancelPolicyNote" style="font-size:0.74rem; color:var(--color-ink-muted); text-align:center; margin:0; line-height:1.4;">
+              Cancellation Policy: Free before stall preparation begins. A GH₵ 15.00 cancellation fee applies once preparation or pickup starts.
+            </p>
           </div>
         </form>
       </div>
@@ -5040,8 +5077,9 @@
 
   <div id="toastNotification" class="toast-notification"></div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <!-- Master JavaScript Application -->
-  <script src="app.js?v=2026.52"></script>
+  <script src="app.js?v=2026.53"></script>
 </body>
 
 </html>

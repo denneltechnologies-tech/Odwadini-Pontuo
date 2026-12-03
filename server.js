@@ -64,6 +64,7 @@ const VENDORS_SEED_FILE = path.join(PUBLIC_DIR, 'assets', 'data', 'market_vendor
 const VENDORS_FILE = path.join(DATA_DIR, 'vendors_store.json');
 const GALLERY_FILE = path.join(PUBLIC_DIR, 'assets', 'data', 'gallery.json');
 const CONTENT_FILE = path.join(DATA_DIR, 'site_content.json');
+const SETTINGS_FILE = path.join(DATA_DIR, 'platform_settings.json');
 const UPLOADS_DIR = path.join(PUBLIC_DIR, 'assets', 'images', 'uploads');
 
 if (!fs.existsSync(UPLOADS_DIR)) {
@@ -76,6 +77,7 @@ let agents = [];
 let vendors = [];
 let gallery = [];
 let siteContent = null;
+let platformSettings = null;
 
 let writeQueue = Promise.resolve();
 let ordersWriteQueue = Promise.resolve();
@@ -83,6 +85,264 @@ let agentsWriteQueue = Promise.resolve();
 let vendorsWriteQueue = Promise.resolve();
 let galleryWriteQueue = Promise.resolve();
 let contentWriteQueue = Promise.resolve();
+let settingsWriteQueue = Promise.resolve();
+
+const DEFAULT_PLATFORM_SETTINGS = {
+  buyerServiceChargePct: 10,
+  sellerCommissionPct: 10,
+  cancellationFeeType: 'flat', // 'flat' | 'percent'
+  cancellationFeeValue: 15,
+  freeCancelBeforeStage: 'stall-notified',
+  topAdWeeklyFee: 50,
+  topAdMonthlyFee: 150,
+  subscriptionPromoFree: true,
+  subscriptionFreeLimit: 500,
+  subscriptionMonthlyFee: 30,
+  sellerPayoutTiming: 'at-pickup', // 'at-pickup' | 'same-day-qc' | 't+1' | 't+2' | 't+3'
+  deliveryRates: {
+    baseFee: 15,
+    perKmFee: 2,
+    minFee: 20,
+    carExtra: 25,
+    expressFee: 15,
+    morningSaverDiscount: 5,
+    cargoStandard: 55,
+    cargoLong: 65
+  },
+  packagingTypes: [
+    { id: 'small', name: 'Small Branded Bag / Box', price: 5, transport: 'motorbike', description: 'Light groceries, spices, cosmetics, textiles (fits motorbike)' },
+    { id: 'medium', name: 'Medium Branded Box', price: 10, transport: 'motorbike', description: 'Standard multi-item market basket (fits motorbike)' },
+    { id: 'large', name: 'Large / Bulk Box or Crate', price: 20, transport: 'car', description: 'Heavy sacks, bulk foodstuffs, fragile items (Car / Van required)' },
+    { id: 'cold', name: 'Insulated Cold-Chain Pack', price: 15, transport: 'motorbike', description: 'Fresh fish, meat, produce & temperature-sensitive items' }
+  ],
+  notifications: {
+    autoNotifyOnPurchase: true,
+    notifyCustomer: true,
+    notifyStall: true,
+    notifyAgent: true,
+    notifyPackagingHub: true,
+    packagingHubPhone: '0200001111',
+    smsProvider: 'none', // 'none' | 'arkesel' | 'hubtel'
+    smsSenderId: 'GhanaMkts',
+    arkeselApiKey: '',
+    hubtelClientId: '',
+    hubtelClientSecret: '',
+    whatsappCloudEnabled: false,
+    whatsappPhoneNumberId: '',
+    whatsappAccessToken: ''
+  }
+};
+
+function mergeSettings(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  return {
+    ...DEFAULT_PLATFORM_SETTINGS,
+    ...src,
+    deliveryRates: { ...DEFAULT_PLATFORM_SETTINGS.deliveryRates, ...(src.deliveryRates || {}) },
+    packagingTypes: Array.isArray(src.packagingTypes) && src.packagingTypes.length
+      ? src.packagingTypes.map(p => ({
+          id: String(p.id || 'box_' + crypto.randomBytes(2).toString('hex')),
+          name: String(p.name || 'Branded Box').trim(),
+          price: Math.max(0, Number(p.price) || 0),
+          transport: ['motorbike', 'car', 'cargo'].includes(p.transport) ? p.transport : 'motorbike',
+          description: String(p.description || '').trim()
+        }))
+      : DEFAULT_PLATFORM_SETTINGS.packagingTypes.map(p => ({ ...p })),
+    notifications: { ...DEFAULT_PLATFORM_SETTINGS.notifications, ...(src.notifications || {}) }
+  };
+}
+
+function getPublicSettings() {
+  const s = platformSettings || DEFAULT_PLATFORM_SETTINGS;
+  return {
+    buyerServiceChargePct: Number(s.buyerServiceChargePct) || 0,
+    sellerCommissionPct: Number(s.sellerCommissionPct) || 0,
+    cancellationFeeType: s.cancellationFeeType || 'flat',
+    cancellationFeeValue: Number(s.cancellationFeeValue) || 0,
+    freeCancelBeforeStage: s.freeCancelBeforeStage || 'stall-notified',
+    topAdWeeklyFee: Number(s.topAdWeeklyFee) || 0,
+    topAdMonthlyFee: Number(s.topAdMonthlyFee) || 0,
+    subscriptionPromoFree: s.subscriptionPromoFree !== false,
+    subscriptionFreeLimit: Number(s.subscriptionFreeLimit) || 500,
+    subscriptionMonthlyFee: Number(s.subscriptionMonthlyFee) || 0,
+    sellerPayoutTiming: s.sellerPayoutTiming || 'at-pickup',
+    deliveryRates: s.deliveryRates,
+    packagingTypes: s.packagingTypes,
+    autoNotifyOnPurchase: s.notifications?.autoNotifyOnPurchase !== false
+  };
+}
+
+function loadSettingsStore() {
+  try {
+    if (fs.existsSync(SETTINGS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
+      platformSettings = mergeSettings(parsed);
+      return;
+    }
+  } catch (err) {
+    console.error('Failed to read platform_settings.json:', err.message);
+  }
+  platformSettings = mergeSettings({});
+  try { writeFileDurableSync(SETTINGS_FILE, JSON.stringify(platformSettings, null, 2)); } catch (e) {}
+}
+
+function persistSettings() {
+  settingsWriteQueue = settingsWriteQueue.then(() => {
+    writeFileDurableSync(SETTINGS_FILE, JSON.stringify(platformSettings, null, 2));
+  }).catch(err => console.error('Failed to persist platform_settings:', err.message));
+  return settingsWriteQueue;
+}
+
+function roundMoney(v) {
+  return Math.round((Number(v) || 0) * 100) / 100;
+}
+
+function toGhanaIntlPhone(raw) {
+  const d = String(raw || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('233')) return d;
+  if (d.startsWith('0')) return '233' + d.slice(1);
+  return '233' + d;
+}
+
+async function sendAutomatedMessage(toPhone, textMessage, cfg) {
+  const intlPhone = toGhanaIntlPhone(toPhone);
+  if (!intlPhone) return { status: 'skipped', channel: 'none', detail: 'No phone number' };
+
+  const results = [];
+  // 1. Meta WhatsApp Cloud API (if configured)
+  const waToken = (cfg.whatsappAccessToken || process.env.WHATSAPP_ACCESS_TOKEN || '').trim();
+  const waPhoneId = (cfg.whatsappPhoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+  if (cfg.whatsappCloudEnabled && waToken && waPhoneId) {
+    try {
+      const r = await fetch(`https://graph.facebook.com/v19.0/${encodeURIComponent(waPhoneId)}/messages`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${waToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          to: intlPhone,
+          type: 'text',
+          text: { body: textMessage }
+        })
+      });
+      results.push({ channel: 'whatsapp-cloud', status: r.ok ? 'sent' : `failed(${r.status})` });
+    } catch (e) {
+      results.push({ channel: 'whatsapp-cloud', status: 'error', detail: e.message });
+    }
+  }
+
+  // 2. Arkesel SMS (Ghana)
+  const arkeselKey = (cfg.arkeselApiKey || process.env.ARKESEL_API_KEY || '').trim();
+  if (cfg.smsProvider === 'arkesel' && arkeselKey) {
+    try {
+      const r = await fetch('https://sms.arkesel.com/api/v2/sms/send', {
+        method: 'POST',
+        headers: { 'api-key': arkeselKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sender: (cfg.smsSenderId || 'GhanaMkts').slice(0, 11),
+          message: textMessage,
+          recipients: [intlPhone]
+        })
+      });
+      results.push({ channel: 'arkesel-sms', status: r.ok ? 'sent' : `failed(${r.status})` });
+    } catch (e) {
+      results.push({ channel: 'arkesel-sms', status: 'error', detail: e.message });
+    }
+  }
+
+  // 3. Hubtel SMS (Ghana)
+  const hubtelId = (cfg.hubtelClientId || process.env.HUBTEL_CLIENT_ID || '').trim();
+  const hubtelSecret = (cfg.hubtelClientSecret || process.env.HUBTEL_CLIENT_SECRET || '').trim();
+  if (cfg.smsProvider === 'hubtel' && hubtelId && hubtelSecret) {
+    try {
+      const auth = Buffer.from(`${hubtelId}:${hubtelSecret}`).toString('base64');
+      const r = await fetch('https://smsc.hubtel.com/v1/messages/send', {
+        method: 'POST',
+        headers: { 'Authorization': `Basic ${auth}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          From: (cfg.smsSenderId || 'GhanaMkts').slice(0, 11),
+          To: intlPhone,
+          Content: textMessage
+        })
+      });
+      results.push({ channel: 'hubtel-sms', status: r.ok ? 'sent' : `failed(${r.status})` });
+    } catch (e) {
+      results.push({ channel: 'hubtel-sms', status: 'error', detail: e.message });
+    }
+  }
+
+  if (results.length > 0) {
+    const anySent = results.some(x => x.status === 'sent');
+    return { status: anySent ? 'sent' : results[0].status, channel: results.map(x => x.channel).join('+'), detail: results.map(x => `${x.channel}:${x.status}`).join(', ') };
+  }
+  return {
+    status: 'in-app-queued',
+    channel: 'in-app-portal',
+    detail: 'Logged in portal (add Arkesel/Hubtel SMS or WhatsApp Cloud API key in Admin Settings for external push)'
+  };
+}
+
+async function dispatchOrderNotifications(order, eventType = 'order.created') {
+  const s = platformSettings || DEFAULT_PLATFORM_SETTINGS;
+  const cfg = s.notifications || DEFAULT_PLATFORM_SETTINGS.notifications;
+  if (!cfg.autoNotifyOnPurchase) return;
+  if (!Array.isArray(order.notificationLog)) order.notificationLog = [];
+
+  const nowIso = new Date().toISOString();
+  const itemsShort = (order.items || []).map(it => `${it.quantity}x ${it.product}`).join(', ');
+  const primaryItem = (order.items || [])[0] || {};
+  const targets = [];
+
+  if (cfg.notifyCustomer && order.customer?.phone) {
+    targets.push({
+      party: 'customer',
+      name: order.customer.name || 'Customer',
+      phone: order.customer.phone,
+      message: `Ghana Local Markets: Order ${order.reference} confirmed! Items: ${itemsShort}. Total: GH₵ ${Number(order.totalAmount || 0).toFixed(2)} (incl. ${order.buyerServiceChargePct || 10}% service fee). Track live at ghanalocalmarkets.com.`
+    });
+  }
+  if (cfg.notifyStall && primaryItem.vendorPhone) {
+    targets.push({
+      party: 'stall',
+      name: primaryItem.vendorName || 'Market Stall',
+      phone: primaryItem.vendorPhone,
+      message: `NEW ORDER ${order.reference}: Please prepare ${itemsShort} for pickup by ${order.assignedAgent?.name || 'Field Agent'}. Net payout after ${order.sellerCommissionPct || 10}% platform fee: GH₵ ${Number(order.sellerNetPayout || 0).toFixed(2)}.`
+    });
+  }
+  if (cfg.notifyAgent && order.assignedAgent?.phone) {
+    targets.push({
+      party: 'agent',
+      name: order.assignedAgent.name || 'Field Agent',
+      phone: order.assignedAgent.phone,
+      message: `PICKUP JOB ${order.reference}: Collect ${itemsShort} from ${primaryItem.vendorName || 'Stall'} (${primaryItem.market || ''} ${primaryItem.stall || ''}) & deliver to Packaging Store (${order.packagingLabel || 'Branded Box'}).`
+    });
+  }
+  if (cfg.notifyPackagingHub) {
+    const pkgPhone = cfg.packagingHubPhone || (agents.find(a => String(a.role || '').toLowerCase().includes('packaging'))?.phone) || '0200001111';
+    targets.push({
+      party: 'packaging_hub',
+      name: 'Branding & Packaging Store',
+      phone: pkgPhone,
+      message: `INCOMING HUB ORDER ${order.reference}: ${itemsShort}. Box: ${order.packagingLabel || 'Standard'}. Transport: ${order.deliveryOptionLabel || 'Motorbike'}. Drop-off: ${order.customer?.city || ''}.`
+    });
+  }
+
+  for (const t of targets) {
+    const res = await sendAutomatedMessage(t.phone, t.message, cfg);
+    order.notificationLog.push({
+      event: eventType,
+      party: t.party,
+      recipient: t.name,
+      phone: t.phone,
+      channel: res.channel,
+      status: res.status,
+      detail: res.detail || '',
+      at: nowIso
+    });
+  }
+  appendOrderJournalSync({ op: 'update', ts: new Date().toISOString(), order });
+  await persistOrders();
+}
 
 function writeFileDurableSync(filePath, contentStr, backupPath) {
   const dir = path.dirname(filePath);
@@ -1088,11 +1348,39 @@ async function handleApi(req, res, pathname) {
       };
     });
 
+    const s = platformSettings || DEFAULT_PLATFORM_SETTINGS;
     const computedSubtotal = enrichedItems.reduce((sum, it) => sum + (it.price * it.quantity), 0);
-    const subtotal = Number(body.subtotal != null ? body.subtotal : computedSubtotal);
-    const packagingFee = Number(body.packagingFee != null ? body.packagingFee : 5.00);
-    const deliveryFee = Number(body.deliveryFee != null ? body.deliveryFee : 25.00);
-    const totalAmount = Number(body.totalAmount != null ? body.totalAmount : (subtotal + packagingFee + deliveryFee));
+    const subtotal = roundMoney(body.subtotal != null ? body.subtotal : computedSubtotal);
+
+    const buyerServiceChargePct = Number(s.buyerServiceChargePct != null ? s.buyerServiceChargePct : 10);
+    const buyerServiceCharge = roundMoney(
+      body.buyerServiceCharge != null ? body.buyerServiceCharge : (subtotal * buyerServiceChargePct / 100)
+    );
+
+    const pkgTypeId = String(body.packagingType || 'small');
+    const pkgDef = (s.packagingTypes || []).find(p => p.id === pkgTypeId) || (s.packagingTypes || [])[0] || { id: 'small', name: 'Small Branded Bag / Box', price: 5, transport: 'motorbike' };
+    const packagingFee = roundMoney(body.packagingFee != null ? body.packagingFee : pkgDef.price);
+    const packagingLabel = String(body.packagingLabel || pkgDef.name);
+
+    const deliveryFee = roundMoney(body.deliveryFee != null ? body.deliveryFee : 0);
+    const totalAmount = roundMoney(
+      body.totalAmount != null ? body.totalAmount : (subtotal + buyerServiceCharge + packagingFee + deliveryFee)
+    );
+
+    const sellerCommissionPct = Number(s.sellerCommissionPct != null ? s.sellerCommissionPct : 10);
+    const sellerCommissionAmount = roundMoney(subtotal * sellerCommissionPct / 100);
+    const sellerNetPayout = roundMoney(Math.max(0, subtotal - sellerCommissionAmount));
+    const payoutTiming = s.sellerPayoutTiming || 'at-pickup';
+    const payoutDelayDays = payoutTiming === 't+3' ? 3 : (payoutTiming === 't+2' ? 2 : (payoutTiming === 't+1' ? 1 : 0));
+    const payoutDueAt = new Date(Date.now() + payoutDelayDays * 24 * 60 * 60 * 1000).toISOString();
+
+    const rawCoords = body.deliveryCoords && typeof body.deliveryCoords === 'object' ? body.deliveryCoords : null;
+    const deliveryCoords = rawCoords && typeof rawCoords.lat === 'number' && typeof rawCoords.lng === 'number'
+      ? { lat: Number(rawCoords.lat), lng: Number(rawCoords.lng) }
+      : null;
+    const deliveryMapUrl = deliveryCoords
+      ? `https://maps.google.com/?q=${deliveryCoords.lat.toFixed(6)},${deliveryCoords.lng.toFixed(6)}`
+      : '';
 
     // Determine Agent Attribution vs General Middleware Queue
     const agentMap = new Map();
@@ -1131,14 +1419,32 @@ async function handleApi(req, res, pathname) {
       deliveryOptionLabel: String(body.deliveryOptionLabel || 'Dispatch Rider (Motorbike)'),
       deliveryOriginMarket: String(body.deliveryOriginMarket || ''),
       deliveryDistanceKm: body.deliveryDistanceKm != null ? Number(body.deliveryDistanceKm) : null,
+      deliveryCoords,
+      deliveryMapUrl,
       deliverySpeed: String(body.deliverySpeed || 'Standard Same-Day'),
       speedFee: Number(body.speedFee || 0),
       paymentMethod: String(body.paymentMethod || 'Mobile Money (MoMo)'),
       items: enrichedItems,
       subtotal,
+      buyerServiceChargePct,
+      buyerServiceCharge,
+      packagingType: pkgTypeId,
+      packagingLabel,
       packagingFee,
       deliveryFee,
       totalAmount,
+      sellerCommissionPct,
+      sellerCommissionAmount,
+      sellerNetPayout,
+      payoutTiming,
+      payoutDueAt,
+      payoutStatus: 'pending', // pending | due | paid
+      payoutPaidAt: null,
+      payoutRef: '',
+      cancellationFee: 0,
+      cancelReason: '',
+      cancelledAt: null,
+      notificationLog: [],
       runner: {
         name: '',
         phone: '',
@@ -1170,6 +1476,8 @@ async function handleApi(req, res, pathname) {
     appendOrderJournalSync({ op: 'create', ts: orderRecord.createdAt, order: orderRecord });
     await persistOrders();
     forwardOrderWebhook(orderRecord);
+    // Automatically notify Customer, Stall, Assigned Field Agent & Packaging Hub
+    await dispatchOrderNotifications(orderRecord, 'order.created');
 
     sendJson(res, 201, {
       ok: true,
@@ -1261,12 +1569,81 @@ async function handleApi(req, res, pathname) {
       packagedAtHub: orders.filter(o => o.status === 'at-hub-packaged').length,
       outForDelivery: orders.filter(o => o.status === 'out-for-delivery').length,
       delivered: orders.filter(o => o.status === 'delivered').length,
+      cancelled: orders.filter(o => o.status === 'cancelled').length,
       agentAssigned: orders.filter(o => (o.routingQueue || 'general') === 'agent').length,
       generalQueue: orders.filter(o => (o.routingQueue || 'general') === 'general').length,
-      totalGmv: orders.reduce((sum, o) => sum + (o.totalAmount || 0), 0)
+      totalGmv: roundMoney(orders.filter(o => o.status !== 'cancelled').reduce((sum, o) => sum + (o.totalAmount || 0), 0)),
+      totalServiceCharges: roundMoney(orders.filter(o => o.status !== 'cancelled').reduce((sum, o) => sum + (o.buyerServiceCharge || 0), 0)),
+      totalSellerCommissions: roundMoney(orders.filter(o => o.status !== 'cancelled').reduce((sum, o) => sum + (o.sellerCommissionAmount || 0), 0)),
+      totalSellerPayoutsPending: roundMoney(orders.filter(o => o.status !== 'cancelled' && o.payoutStatus !== 'paid').reduce((sum, o) => sum + (o.sellerNetPayout || 0), 0)),
+      totalCancellationFees: roundMoney(orders.filter(o => o.status === 'cancelled').reduce((sum, o) => sum + (o.cancellationFee || 0), 0))
     };
 
     sendJson(res, 200, { ok: true, orders: list, stats });
+    return;
+  }
+
+  // POST /api/orders/:id/cancel  (Admin — Cancel order & apply configured cancellation fee if past free stage)
+  const orderCancelMatch = pathname.match(/^\/api\/orders\/(ord_[a-f0-9]+)\/cancel$/);
+  if (method === 'POST' && orderCancelMatch) {
+    if (!requireAdmin(req, res)) return;
+    const body = await readBody(req);
+    const order = orders.find(o => o.id === orderCancelMatch[1]);
+    if (!order) { sendJson(res, 404, { ok: false, error: 'Order not found' }); return; }
+
+    const s = platformSettings || DEFAULT_PLATFORM_SETTINGS;
+    const stages = ['pending', 'stall-notified', 'runner-assigned', 'picked-at-stall', 'at-hub-packaged', 'out-for-delivery', 'delivered'];
+    const currIdx = stages.indexOf(order.status);
+    const freeIdx = Math.max(0, stages.indexOf(s.freeCancelBeforeStage || 'stall-notified'));
+    const feeApplies = currIdx >= freeIdx;
+    const computedFee = feeApplies
+      ? (s.cancellationFeeType === 'percent'
+        ? roundMoney((order.subtotal || 0) * (Number(s.cancellationFeeValue) || 0) / 100)
+        : roundMoney(Number(s.cancellationFeeValue) || 0))
+      : 0;
+    const finalCancelFee = body.overrideFee != null ? roundMoney(body.overrideFee) : computedFee;
+    const nowIso = new Date().toISOString();
+
+    order.status = 'cancelled';
+    order.cancellationFee = finalCancelFee;
+    order.cancelReason = String(body.reason || 'Cancelled by customer / operations').trim();
+    order.cancelledAt = nowIso;
+    order.payoutStatus = 'cancelled';
+    if (!Array.isArray(order.workflowLog)) order.workflowLog = [];
+    order.workflowLog.push({
+      stage: 'cancelled',
+      label: finalCancelFee > 0 ? `Order Cancelled (Fee: GH₵ ${finalCancelFee.toFixed(2)})` : 'Order Cancelled (Free Cancellation)',
+      detail: order.cancelReason,
+      at: nowIso
+    });
+    appendOrderJournalSync({ op: 'update', ts: nowIso, order });
+    await persistOrders();
+    sendJson(res, 200, { ok: true, order, cancellationFee: finalCancelFee });
+    return;
+  }
+
+  // POST /api/orders/:id/payout  (Admin — Mark Market Woman / Seller payout as paid via MoMo)
+  const orderPayoutMatch = pathname.match(/^\/api\/orders\/(ord_[a-f0-9]+)\/payout$/);
+  if (method === 'POST' && orderPayoutMatch) {
+    if (!requireAdmin(req, res)) return;
+    const body = await readBody(req);
+    const order = orders.find(o => o.id === orderPayoutMatch[1]);
+    if (!order) { sendJson(res, 404, { ok: false, error: 'Order not found' }); return; }
+
+    const nowIso = new Date().toISOString();
+    order.payoutStatus = String(body.status || 'paid');
+    order.payoutRef = String(body.payoutRef || '').trim();
+    if (order.payoutStatus === 'paid') order.payoutPaidAt = nowIso;
+    if (!Array.isArray(order.workflowLog)) order.workflowLog = [];
+    order.workflowLog.push({
+      stage: 'payout-' + order.payoutStatus,
+      label: `Seller Payout ${order.payoutStatus.toUpperCase()} (GH₵ ${Number(order.sellerNetPayout || 0).toFixed(2)})`,
+      detail: order.payoutRef ? `MoMo / Ref: ${order.payoutRef}` : `After ${order.sellerCommissionPct || 10}% platform commission`,
+      at: nowIso
+    });
+    appendOrderJournalSync({ op: 'update', ts: nowIso, order });
+    await persistOrders();
+    sendJson(res, 200, { ok: true, order });
     return;
   }
 
@@ -2096,6 +2473,37 @@ async function handleApi(req, res, pathname) {
   }
 
   // ==========================================
+  // PLATFORM PRICING, FEES & NOTIFICATIONS SETTINGS API
+  // ==========================================
+  if (method === 'GET' && pathname === '/api/settings') {
+    sendJson(res, 200, { ok: true, settings: getPublicSettings() });
+    return;
+  }
+
+  if (method === 'GET' && pathname === '/api/admin/settings') {
+    if (!requireAdmin(req, res)) return;
+    sendJson(res, 200, { ok: true, settings: platformSettings || DEFAULT_PLATFORM_SETTINGS });
+    return;
+  }
+
+  if ((method === 'POST' || method === 'PUT') && pathname === '/api/admin/settings') {
+    if (!requireAdmin(req, res)) return;
+    const body = await readBody(req, 512 * 1024);
+    const prev = platformSettings || DEFAULT_PLATFORM_SETTINGS;
+    platformSettings = mergeSettings({
+      ...prev,
+      ...body,
+      deliveryRates: { ...(prev.deliveryRates || {}), ...(body.deliveryRates || {}) },
+      notifications: { ...(prev.notifications || {}), ...(body.notifications || {}) },
+      packagingTypes: Array.isArray(body.packagingTypes) && body.packagingTypes.length ? body.packagingTypes : prev.packagingTypes
+    });
+    platformSettings.updatedAt = new Date().toISOString();
+    await persistSettings();
+    sendJson(res, 200, { ok: true, settings: platformSettings, publicSettings: getPublicSettings() });
+    return;
+  }
+
+  // ==========================================
   // WEBSITE CONTENT CMS API
   // ==========================================
   if (method === 'GET' && (pathname === '/api/content' || pathname === '/api/admin/content')) {
@@ -2147,6 +2555,16 @@ async function handleApi(req, res, pathname) {
       );
     }
 
+    // Sort active Top Advertised / Featured stalls to the top
+    const nowMs = Date.now();
+    const isActiveFeatured = (v) => {
+      if (!v || !v.isFeatured) return false;
+      if (!v.featuredUntil) return true;
+      const t = Date.parse(v.featuredUntil);
+      return Number.isNaN(t) ? true : t >= nowMs;
+    };
+    list = list.slice().sort((a, b) => (isActiveFeatured(b) ? 1 : 0) - (isActiveFeatured(a) ? 1 : 0));
+
     sendJson(res, 200, {
       ok: true,
       total: vendors.length,
@@ -2190,6 +2608,11 @@ async function handleApi(req, res, pathname) {
       rating: Number(body.rating) || 5,
       reviews: Number(body.reviews) || 1,
       verified: body.verified !== false,
+      isFeatured: Boolean(body.isFeatured),
+      featuredUntil: body.featuredUntil || '',
+      featuredFeePaid: Number(body.featuredFeePaid) || 0,
+      subscriptionPlan: body.subscriptionPlan || ((platformSettings && platformSettings.subscriptionPromoFree === false) ? 'paid' : 'free-promo'),
+      subscriptionExpiresAt: body.subscriptionExpiresAt || '',
       logo: body.logo || 'assets/images/logo.png',
       description: body.description || '',
       tags: Array.isArray(body.tags) ? body.tags : (body.tags ? String(body.tags).split(',').map(s=>s.trim()) : [body.market, body.category]),
@@ -2400,6 +2823,7 @@ loadAgentsStore();
 loadVendorsStore();
 loadGalleryStore();
 loadContentStore();
+loadSettingsStore();
 
 const server = http.createServer(async (req, res) => {
   // Handle CORS preflight

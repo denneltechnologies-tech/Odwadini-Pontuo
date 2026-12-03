@@ -816,7 +816,7 @@ let ordersStats = {};
 let activeOrderStatus = 'all';
 
 function switchAdminTab(tabName) {
-  const tabs = ['orders', 'vendors', 'content', 'gallery', 'submissions'];
+  const tabs = ['orders', 'vendors', 'content', 'gallery', 'submissions', 'settings'];
   tabs.forEach(t => {
     const btn = $(`tabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
     const view = $(`adminView${t.charAt(0).toUpperCase() + t.slice(1)}`);
@@ -839,6 +839,8 @@ function switchAdminTab(tabName) {
   } else if (tabName === 'submissions') {
     loadAll(true);
     renderTable();
+  } else if (tabName === 'settings') {
+    loadPlatformSettingsAdmin();
   }
 }
 
@@ -961,14 +963,20 @@ function renderOrdersTable() {
         <span class="cell-name">${esc(o.customer?.name || 'Customer')}</span>
         <div class="cell-sub"><a href="tel:${buyerPhone}" style="color:var(--green-deep); font-weight:700;">${esc(o.customer?.phone || '')}</a></div>
         <div class="cell-sub" style="margin-top:2px; font-size:0.75rem;">${esc(o.customer?.city || '')} • ${esc(o.customer?.address || '')}</div>
+        ${o.deliveryMapUrl ? `<div style="margin-top:3px;"><a href="${esc(o.deliveryMapUrl)}" target="_blank" rel="noopener" style="font-size:0.72rem; font-weight:800; color:#0b3a5b; text-decoration:underline;">📍 Open GPS Map Pin</a></div>` : ''}
+        ${o.packagingLabel ? `<div style="font-size:0.71rem; color:var(--ink-muted); margin-top:2px;">📦 ${esc(o.packagingLabel)}</div>` : ''}
       </td>
       <td style="max-width:290px;">
         ${itemsSummary}
         ${o.customer?.notes ? `<div style="font-size:0.75rem; color:#b45309; margin-top:3px; background:#fffbeb; padding:2px 6px; border-radius:4px;">Note: "${esc(o.customer.notes)}"</div>` : ''}
+        ${Array.isArray(o.notificationLog) && o.notificationLog.length ? `<div style="font-size:0.7rem; color:#156632; margin-top:3px; font-weight:700;">🔔 ${o.notificationLog.length} auto-notifications (${esc(o.notificationLog.map(n => n.party).join(', '))})</div>` : ''}
       </td>
       <td>
         <strong style="color:var(--green-deep); font-size:1rem;">GH₵ ${Number(o.totalAmount || 0).toFixed(2)}</strong>
-        <div class="cell-sub" style="font-size:0.75rem;">${esc(o.paymentMethod || 'MoMo')}</div>
+        <div class="cell-sub" style="font-size:0.72rem;">${esc(o.paymentMethod || 'MoMo')}</div>
+        <div style="font-size:0.7rem; color:#0b3a5b; margin-top:2px;">Service (${o.buyerServiceChargePct ?? 10}%): <strong>GH₵ ${Number(o.buyerServiceCharge || 0).toFixed(2)}</strong></div>
+        <div style="font-size:0.7rem; color:#92400e;">Seller Net (${100 - (o.sellerCommissionPct ?? 10)}%): <strong>GH₵ ${Number(o.sellerNetPayout || 0).toFixed(2)}</strong> • <span style="font-weight:800; color:${o.payoutStatus === 'paid' ? '#156632' : '#b45309'};">${esc((o.payoutStatus || 'pending').toUpperCase())}</span></div>
+        ${o.status === 'cancelled' && Number(o.cancellationFee) > 0 ? `<div style="font-size:0.7rem; color:#b91c1c; font-weight:800;">Cancel Fee: GH₵ ${Number(o.cancellationFee).toFixed(2)}</div>` : ''}
       </td>
       <td>
         <select class="inline-status-select status-${o.status}" data-order-id="${o.id}" onchange="updateOrderStatus('${o.id}', this.value, this)" onclick="event.stopPropagation()">
@@ -988,8 +996,9 @@ function renderOrdersTable() {
       <td style="text-align:right;">
         <div class="row-actions">
           <button class="icon-btn primary" onclick="openPickSlipModal('${o.id}')" title="Print Runner Pick Slip">Pick-Slip</button>
+          ${o.status !== 'cancelled' && o.payoutStatus !== 'paid' ? `<button class="icon-btn" onclick="markSellerPayoutPaid('${o.id}')" title="Mark Market Woman Payout Paid via MoMo" style="color:#156632; font-weight:800;">Pay Seller</button>` : ''}
+          ${o.status !== 'cancelled' && o.status !== 'delivered' ? `<button class="icon-btn danger" onclick="cancelOrderWithFee('${o.id}')" title="Cancel Order & Apply Cancellation Fee">Cancel</button>` : ''}
           <button class="icon-btn" onclick="assignOrderAgent('${o.id}')" title="Assign / Reassign Agent">Agent</button>
-          <button class="icon-btn" onclick="assignRunner('${o.id}')" title="Assign Market Runner">Runner</button>
           ${buyerPhone ? `
             <a href="${buyerWaUrl}" target="_blank" class="btn-wa" style="padding:0.35rem 0.6rem; font-size:0.75rem;" title="Notify Buyer on WhatsApp">
               WhatsApp
@@ -1753,6 +1762,10 @@ function openVendorModal(vId = null) {
     $('vEstablished').value = v.established || '';
     $('vVerified').checked = v.verified !== false;
     if ($('vIsNightMarket')) $('vIsNightMarket').checked = !!v.isNightMarket || (v.market || '').toLowerCase().includes('night');
+    if ($('vIsFeatured')) $('vIsFeatured').checked = !!v.isFeatured;
+    if ($('vFeaturedUntil')) $('vFeaturedUntil').value = v.featuredUntil ? String(v.featuredUntil).slice(0, 10) : '';
+    if ($('vFeaturedFeePaid')) $('vFeaturedFeePaid').value = v.featuredFeePaid || '';
+    if ($('vSubscriptionPlan')) $('vSubscriptionPlan').value = v.subscriptionPlan || 'free-promo';
     $('vContactPerson').value = v.contactPerson || '';
     $('vPhone').value = v.phone || '';
     $('vAltPhone').value = v.altPhone || '';
@@ -1785,6 +1798,10 @@ function openVendorModal(vId = null) {
     $('vCategoryName').value = 'Fresh Produce';
     $('vVerified').checked = true;
     if ($('vIsNightMarket')) $('vIsNightMarket').checked = false;
+    if ($('vIsFeatured')) $('vIsFeatured').checked = false;
+    if ($('vFeaturedUntil')) $('vFeaturedUntil').value = '';
+    if ($('vFeaturedFeePaid')) $('vFeaturedFeePaid').value = '';
+    if ($('vSubscriptionPlan')) $('vSubscriptionPlan').value = 'free-promo';
     populateVendorAgentDropdown();
     if ($('vRegisteredAgentId')) $('vRegisteredAgentId').value = '';
     if ($('vRegisteredAgentName')) $('vRegisteredAgentName').value = '';
@@ -1999,6 +2016,10 @@ async function handleVendorFormSubmit(e) {
       established: $('vEstablished').value.trim(),
       verified: $('vVerified').checked,
       isNightMarket: $('vIsNightMarket') ? $('vIsNightMarket').checked : false,
+      isFeatured: $('vIsFeatured') ? $('vIsFeatured').checked : false,
+      featuredUntil: $('vFeaturedUntil') ? $('vFeaturedUntil').value : '',
+      featuredFeePaid: $('vFeaturedFeePaid') ? (Number($('vFeaturedFeePaid').value) || 0) : 0,
+      subscriptionPlan: $('vSubscriptionPlan') ? $('vSubscriptionPlan').value : 'free-promo',
       contactPerson: $('vContactPerson').value.trim(),
       phone: $('vPhone').value.trim(),
       altPhone: $('vAltPhone').value.trim(),
@@ -2472,6 +2493,196 @@ async function deleteGalleryPhoto(id) {
     await loadAdminGallery();
   } catch (err) {
     toast('Error deleting photo: ' + err.message, true);
+  }
+}
+
+/* ==========================================================================
+   PLATFORM FEES, PAYOUTS, PACKAGING & AUTO-NOTIFICATIONS SETTINGS
+   ========================================================================== */
+let adminPlatformSettings = null;
+
+async function loadPlatformSettingsAdmin() {
+  try {
+    const res = await api('/api/admin/settings');
+    const json = await res.json();
+    if (!json.ok || !json.settings) return;
+    adminPlatformSettings = json.settings;
+    const s = json.settings;
+    const dr = s.deliveryRates || {};
+    const n = s.notifications || {};
+
+    if ($('setBuyerServicePct')) $('setBuyerServicePct').value = s.buyerServiceChargePct ?? 10;
+    if ($('setSellerCommissionPct')) $('setSellerCommissionPct').value = s.sellerCommissionPct ?? 10;
+    if ($('setSellerPayoutTiming')) $('setSellerPayoutTiming').value = s.sellerPayoutTiming || 'at-pickup';
+    if ($('setCancelFeeType')) $('setCancelFeeType').value = s.cancellationFeeType || 'flat';
+    if ($('setCancelFeeVal')) $('setCancelFeeVal').value = s.cancellationFeeValue ?? 15;
+    if ($('setTopAdWeekly')) $('setTopAdWeekly').value = s.topAdWeeklyFee ?? 50;
+    if ($('setTopAdMonthly')) $('setTopAdMonthly').value = s.topAdMonthlyFee ?? 150;
+    if ($('setSubPromoFree')) $('setSubPromoFree').checked = s.subscriptionPromoFree !== false;
+    if ($('setSubMonthlyFee')) $('setSubMonthlyFee').value = s.subscriptionMonthlyFee ?? 30;
+
+    if ($('setDelBase')) $('setDelBase').value = dr.baseFee ?? 15;
+    if ($('setDelPerKm')) $('setDelPerKm').value = dr.perKmFee ?? 2;
+    if ($('setDelMin')) $('setDelMin').value = dr.minFee ?? 20;
+    if ($('setDelCarExtra')) $('setDelCarExtra').value = dr.carExtra ?? 25;
+    if ($('setDelExpress')) $('setDelExpress').value = dr.expressFee ?? 15;
+    if ($('setDelSaver')) $('setDelSaver').value = dr.morningSaverDiscount ?? 5;
+
+    if ($('setAutoNotify')) $('setAutoNotify').checked = n.autoNotifyOnPurchase !== false;
+    if ($('setNotifCustomer')) $('setNotifCustomer').checked = n.notifyCustomer !== false;
+    if ($('setNotifStall')) $('setNotifStall').checked = n.notifyStall !== false;
+    if ($('setNotifAgent')) $('setNotifAgent').checked = n.notifyAgent !== false;
+    if ($('setNotifHub')) $('setNotifHub').checked = n.notifyPackagingHub !== false;
+    if ($('setNotifHubPhone')) $('setNotifHubPhone').value = n.packagingHubPhone || '0200001111';
+    if ($('setSmsProvider')) $('setSmsProvider').value = n.smsProvider || 'none';
+    if ($('setSmsSenderId')) $('setSmsSenderId').value = n.smsSenderId || 'GhanaMkts';
+    if ($('setArkeselKey')) $('setArkeselKey').value = n.arkeselApiKey || '';
+    if ($('setHubtelId')) $('setHubtelId').value = n.hubtelClientId || '';
+    if ($('setHubtelSecret')) $('setHubtelSecret').value = n.hubtelClientSecret || '';
+    if ($('setWaCloudEnabled')) $('setWaCloudEnabled').checked = !!n.whatsappCloudEnabled;
+    if ($('setWaPhoneId')) $('setWaPhoneId').value = n.whatsappPhoneNumberId || '';
+    if ($('setWaToken')) $('setWaToken').value = n.whatsappAccessToken || '';
+
+    renderSettingsPackagingInputs(s.packagingTypes || []);
+  } catch (err) {
+    toast('Failed to load settings: ' + err.message, true);
+  }
+}
+
+function renderSettingsPackagingInputs(list) {
+  const wrap = $('settingsPackagingList');
+  if (!wrap) return;
+  wrap.innerHTML = list.map((p, i) => `
+    <div data-pkg-idx="${i}" data-pkg-id="${esc(p.id)}" style="background:#f8fafc; padding:0.8rem; border-radius:10px; border:1px solid #e2e8f0;">
+      <div class="cms-field-group" style="margin-bottom:0.45rem;">
+        <label class="cms-label">Box / Pack Name</label>
+        <input type="text" class="cms-input pkg-name" value="${esc(p.name)}">
+      </div>
+      <div class="form-row-2" style="margin-bottom:0.45rem;">
+        <div class="cms-field-group" style="margin:0;">
+          <label class="cms-label">Price (GH₵)</label>
+          <input type="number" step="1" min="0" class="cms-input pkg-price" value="${Number(p.price) || 0}">
+        </div>
+        <div class="cms-field-group" style="margin:0;">
+          <label class="cms-label">Transport Mode</label>
+          <select class="cms-input pkg-transport">
+            <option value="motorbike" ${p.transport === 'motorbike' ? 'selected' : ''}>Motorbike</option>
+            <option value="car" ${p.transport === 'car' ? 'selected' : ''}>Car / Van</option>
+            <option value="cargo" ${p.transport === 'cargo' ? 'selected' : ''}>Bus Cargo</option>
+          </select>
+        </div>
+      </div>
+      <div class="cms-field-group" style="margin:0;">
+        <label class="cms-label">Description</label>
+        <input type="text" class="cms-input pkg-desc" value="${esc(p.description || '')}">
+      </div>
+    </div>
+  `).join('');
+}
+
+async function savePlatformSettings() {
+  const btn = $('saveSettingsBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+
+  const packagingTypes = [];
+  document.querySelectorAll('#settingsPackagingList [data-pkg-id]').forEach(card => {
+    packagingTypes.push({
+      id: card.getAttribute('data-pkg-id'),
+      name: card.querySelector('.pkg-name')?.value.trim() || 'Branded Box',
+      price: Number(card.querySelector('.pkg-price')?.value) || 0,
+      transport: card.querySelector('.pkg-transport')?.value || 'motorbike',
+      description: card.querySelector('.pkg-desc')?.value.trim() || ''
+    });
+  });
+
+  const payload = {
+    buyerServiceChargePct: Number($('setBuyerServicePct')?.value) || 0,
+    sellerCommissionPct: Number($('setSellerCommissionPct')?.value) || 0,
+    sellerPayoutTiming: $('setSellerPayoutTiming')?.value || 'at-pickup',
+    cancellationFeeType: $('setCancelFeeType')?.value || 'flat',
+    cancellationFeeValue: Number($('setCancelFeeVal')?.value) || 0,
+    topAdWeeklyFee: Number($('setTopAdWeekly')?.value) || 0,
+    topAdMonthlyFee: Number($('setTopAdMonthly')?.value) || 0,
+    subscriptionPromoFree: $('setSubPromoFree') ? $('setSubPromoFree').checked : true,
+    subscriptionMonthlyFee: Number($('setSubMonthlyFee')?.value) || 0,
+    deliveryRates: {
+      baseFee: Number($('setDelBase')?.value) || 15,
+      perKmFee: Number($('setDelPerKm')?.value) || 2,
+      minFee: Number($('setDelMin')?.value) || 20,
+      carExtra: Number($('setDelCarExtra')?.value) || 25,
+      expressFee: Number($('setDelExpress')?.value) || 15,
+      morningSaverDiscount: Number($('setDelSaver')?.value) || 5
+    },
+    packagingTypes,
+    notifications: {
+      autoNotifyOnPurchase: $('setAutoNotify') ? $('setAutoNotify').checked : true,
+      notifyCustomer: $('setNotifCustomer') ? $('setNotifCustomer').checked : true,
+      notifyStall: $('setNotifStall') ? $('setNotifStall').checked : true,
+      notifyAgent: $('setNotifAgent') ? $('setNotifAgent').checked : true,
+      notifyPackagingHub: $('setNotifHub') ? $('setNotifHub').checked : true,
+      packagingHubPhone: $('setNotifHubPhone')?.value.trim() || '0200001111',
+      smsProvider: $('setSmsProvider')?.value || 'none',
+      smsSenderId: $('setSmsSenderId')?.value.trim() || 'GhanaMkts',
+      arkeselApiKey: $('setArkeselKey')?.value.trim() || '',
+      hubtelClientId: $('setHubtelId')?.value.trim() || '',
+      hubtelClientSecret: $('setHubtelSecret')?.value.trim() || '',
+      whatsappCloudEnabled: $('setWaCloudEnabled') ? $('setWaCloudEnabled').checked : false,
+      whatsappPhoneNumberId: $('setWaPhoneId')?.value.trim() || '',
+      whatsappAccessToken: $('setWaToken')?.value.trim() || ''
+    }
+  };
+
+  try {
+    const res = await api('/api/admin/settings', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Save failed');
+    adminPlatformSettings = json.settings;
+    toast('✓ All platform fees, payouts & notification settings saved live!', false, 'gold');
+  } catch (err) {
+    toast('Error saving settings: ' + err.message, true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '💾 Save All Settings'; }
+  }
+}
+
+async function markSellerPayoutPaid(orderId) {
+  const o = ordersList.find(x => x.id === orderId);
+  const net = Number(o?.sellerNetPayout || 0).toFixed(2);
+  const ref = prompt(`Mark Market Woman payout of GH₵ ${net} (after ${o?.sellerCommissionPct ?? 10}% platform fee) as PAID.\n\nEnter MoMo Transaction ID / Reference:`, '');
+  if (ref === null) return;
+  try {
+    const res = await api(`/api/orders/${orderId}/payout`, {
+      method: 'POST',
+      body: JSON.stringify({ status: 'paid', payoutRef: ref.trim() })
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Could not update payout');
+    toast(`✓ Seller payout GH₵ ${net} marked PAID!`, false, 'gold');
+    await loadOrders(true);
+  } catch (err) {
+    toast('Payout error: ' + err.message, true);
+  }
+}
+
+async function cancelOrderWithFee(orderId) {
+  const o = ordersList.find(x => x.id === orderId);
+  const reason = prompt(`Cancel order ${o?.reference || ''}?\n\nEnter cancellation reason (configured cancellation fee applies automatically if past free stage):`, 'Customer requested cancellation');
+  if (reason === null) return;
+  try {
+    const res = await api(`/api/orders/${orderId}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({ reason: reason.trim() })
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Could not cancel order');
+    const feeTxt = json.cancellationFee > 0 ? `Cancellation fee applied: GH₵ ${Number(json.cancellationFee).toFixed(2)}` : 'Free cancellation (before stall prep)';
+    toast(`✓ Order cancelled — ${feeTxt}`, false);
+    await loadOrders(true);
+  } catch (err) {
+    toast('Cancel error: ' + err.message, true);
   }
 }
 
