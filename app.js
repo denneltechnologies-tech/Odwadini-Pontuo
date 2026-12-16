@@ -2587,6 +2587,26 @@ function renderBusinessCard(v) {
           ⭐ TOP FEATURED
         </span>
   ` : '';
+  const isFoodOrPerishable = /^(produce|fish|grain|spices|oil|meat)$/i.test(v.category || '') ||
+    /(fish|tilapia|koobi|meat|tomato|pepper|onion|plantain|yam|cassava|gari|rice|beans|ginger|honey|palm oil|coconut oil|fresh|produce|vegetable|fruit)/i.test(`${v.product || ''} ${v.categoryName || ''}`);
+  const weightPickerHtml = isFoodOrPerishable ? `
+          <div style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--border-hairline);">
+            <label style="font-size:0.7rem; font-weight:800; color:var(--color-ink-secondary); display:block; margin-bottom:3px;">⚖️ Select Weight / Quantity:</label>
+            <select class="card-weight-select" data-vendor-id="${v.id}" onchange="updateCardWeightPrice('${v.id}', this)"
+              style="width:100%; padding:0.35rem 0.5rem; border-radius:8px; border:1px solid var(--border-medium); font-size:0.76rem; font-weight:700; background:var(--color-canvas-pure);">
+              <option value="standard" data-mult="1" data-kg="1.5" data-label="${v.unit || 'Standard Unit'}">Standard (${v.unit || '1 Unit'}) — ${v.price}</option>
+              <option value="0.5kg" data-mult="0.5" data-kg="0.5" data-label="0.5 kg">0.5 kg (Half Kilo)</option>
+              <option value="1kg" data-mult="1" data-kg="1" data-label="1 kg">1 kg</option>
+              <option value="2kg" data-mult="2" data-kg="2" data-label="2 kg">2 kg</option>
+              <option value="5kg" data-mult="4.8" data-kg="5" data-label="5 kg">5 kg (Family Pack)</option>
+              <option value="10kg" data-mult="9.2" data-kg="10" data-label="10 kg">10 kg (Bulk)</option>
+              <option value="25kg" data-mult="22" data-kg="25" data-label="25 kg">25 kg (Half Sack)</option>
+              <option value="50kg" data-mult="42" data-kg="50" data-label="50 kg">50 kg (Full Sack)</option>
+              <option value="olonka" data-mult="1.8" data-kg="2.5" data-label="1 Olonka (~2.5 kg)">1 Olonka (~2.5 kg)</option>
+              <option value="bucket" data-mult="4.5" data-kg="6" data-label="1 Paint Bucket (~6 kg)">1 Paint Bucket (~6 kg)</option>
+            </select>
+          </div>
+  ` : '';
   return `
     <div class="product-card" data-market="${v.market}" data-category="${v.category}" data-product="${v.product}" data-trader="${v.name}" data-id="${v.id}" data-is-night="${isNight ? 'true' : 'false'}" ${v.isFeatured ? 'style="border:1.5px solid #f59e0b;"' : ''}>
       <div class="product-card-img-wrap">
@@ -2619,9 +2639,10 @@ function renderBusinessCard(v) {
           <div style="font-size:0.72rem; text-transform:uppercase; color:var(--color-gold-warm); font-weight:800;">Star Product / Commodity</div>
           <div style="font-weight:800; font-size:0.9rem; color:var(--color-ink-primary); line-height:1.2; margin:2px 0;">${v.product}</div>
           <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:4px;">
-            <span style="font-weight:900; font-size:1.1rem; color:var(--color-green-deep);">${v.price}</span>
-            <span style="font-size:0.75rem; color:var(--color-ink-muted);">/ ${v.unit}</span>
+            <span class="card-live-price" data-vendor-id="${v.id}" style="font-weight:900; font-size:1.1rem; color:var(--color-green-deep);">${v.price}</span>
+            <span class="card-live-unit" data-vendor-id="${v.id}" style="font-size:0.75rem; color:var(--color-ink-muted);">/ ${v.unit}</span>
           </div>
+          ${weightPickerHtml}
         </div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; color:var(--color-ink-muted); margin-bottom:0.85rem;">
@@ -3172,6 +3193,28 @@ function parsePrice(priceStr) {
   return parseFloat(num) || 0;
 }
 
+window.__cardWeightSelections = window.__cardWeightSelections || {};
+
+window.updateCardWeightPrice = function(vendorId, selectEl) {
+  const v = (window.MARKET_VENDORS || []).find(item => item.id === vendorId);
+  if (!v || !selectEl) return;
+  const opt = selectEl.options[selectEl.selectedIndex];
+  const mult = parseFloat(opt.getAttribute('data-mult') || '1') || 1;
+  const kg = parseFloat(opt.getAttribute('data-kg') || '1.5') || 1.5;
+  const label = opt.getAttribute('data-label') || v.unit || 'Unit';
+  const basePrice = v.rawPrice || parsePrice(v.price) || 0;
+  const newPrice = Math.round(basePrice * mult * 100) / 100;
+
+  window.__cardWeightSelections[vendorId] = { label, weightKg: kg, price: newPrice, mult };
+  const card = selectEl.closest('.product-card');
+  if (card) {
+    const pEl = card.querySelector('.card-live-price');
+    const uEl = card.querySelector('.card-live-unit');
+    if (pEl) pEl.textContent = `GH₵ ${newPrice.toFixed(2)}`;
+    if (uEl) uEl.textContent = `/ ${label}`;
+  }
+};
+
 window.addToCart = function(vendorId, customProduct, customPrice) {
   const v = (window.MARKET_VENDORS || []).find(item => item.id === vendorId);
   if (!v) {
@@ -3179,9 +3222,16 @@ window.addToCart = function(vendorId, customProduct, customPrice) {
     return;
   }
 
-  const productName = customProduct || v.product;
-  const priceVal = customPrice ? parsePrice(customPrice) : (v.rawPrice || parsePrice(v.price));
-  const displayPrice = customPrice || v.price;
+  const wSel = !customProduct ? window.__cardWeightSelections[vendorId] : null;
+  const selectedUnit = wSel ? wSel.label : (v.unit || 'piece');
+  const weightKg = wSel ? wSel.weightKg : 1.5;
+  const isPerishable = /^(produce|fish|meat)$/i.test(v.category || '') ||
+    /(fish|tilapia|koobi|meat|beef|chicken|tomato|pepper|onion|plantain|yam|cassava|fresh|produce|vegetable|fruit)/i.test(`${customProduct || v.product} ${v.categoryName || ''}`);
+
+  const baseName = customProduct || v.product;
+  const productName = wSel && wSel.mult !== 1 ? `${baseName} (${selectedUnit})` : baseName;
+  const priceVal = customPrice ? parsePrice(customPrice) : (wSel ? wSel.price : (v.rawPrice || parsePrice(v.price)));
+  const displayPrice = customPrice || `GH₵ ${Number(priceVal).toFixed(2)}`;
 
   const existingIdx = window.CART.findIndex(i => i.vendorId === vendorId && i.product === productName);
   if (existingIdx > -1) {
@@ -3194,11 +3244,15 @@ window.addToCart = function(vendorId, customProduct, customPrice) {
       contactPerson: v.contactPerson || v.name || '',
       market: v.marketName,
       stall: v.location,
+      category: v.category || '',
       registeredByAgent: v.registeredByAgent || null,
       product: productName,
       price: priceVal,
       displayPrice: displayPrice,
-      unit: v.unit || 'piece',
+      unit: selectedUnit,
+      selectedUnit,
+      weightKg,
+      isPerishable,
       image: v.image || 'assets/images/products/wax_prints.jpg',
       quantity: 1,
       note: ''
@@ -3206,6 +3260,7 @@ window.addToCart = function(vendorId, customProduct, customPrice) {
   }
 
   const newQty = existingIdx > -1 ? window.CART[existingIdx].quantity : 1;
+  window.__packagingUserOverrode = false;
   saveCart();
   if (typeof showToast === 'function') {
     showToast(`✓ "${productName}" — Qty in basket: ${newQty}`, 'green');
@@ -3374,6 +3429,7 @@ window.openCheckoutModal = function() {
   }
   closeCartDrawer();
   renderCheckoutSellerPreview();
+  if (typeof autoSelectPackagingForCart === 'function') autoSelectPackagingForCart(true);
   updateDeliveryFee();
   openModal('modal-checkout');
 };
@@ -3438,7 +3494,7 @@ function buildWhatsAppOrderSlip(order) {
   const pkgLabel = order.packagingLabel || 'Branded Packaging';
 
   return (
-    `*NEW ORDER — GHANA LOCAL MARKETS*\n` +
+    `*[CODE: ${order.teamSyncCode || order.reference}] NEW ORDER — GHANA LOCAL MARKETS*\n` +
     `*Order Ref:* ${order.reference}\n` +
     `*Middleware Routing:* ${routingText}\n\n` +
     `*CUSTOMER DETAILS*\n` +
@@ -3606,6 +3662,9 @@ function showOrderConfirmedModal(order, hubWhatsapp, syncedToServer) {
     const syncNote = syncedToServer
       ? '<span style="color:var(--color-green-deep); font-weight:800;">✓ Stored in Operations Middleware (Stall &amp; Agent Auto-Notified)</span>'
       : '<span style="color:#b45309; font-weight:800;">⏳ Saved locally (will auto-sync when connection restores)</span>';
+    const syncCodeBlock = order.teamSyncCode
+      ? `<div style="margin-top:6px; padding:6px 10px; border-radius:8px; background:#eff6ff; border:1px solid #bfdbfe; color:#1d4ed8; font-size:0.84rem;">🏷️ <strong>Unified Team Order Code:</strong> <span style="font-family:monospace; font-size:1rem; font-weight:900; letter-spacing:1px;">${order.teamSyncCode}</span></div>`
+      : '';
     const pinBlock = order.deliveryPin
       ? `<div style="margin-top:6px; padding:6px 10px; border-radius:8px; background:#fffbeb; border:1px solid #fde68a; color:#92400e; font-size:0.84rem;">🔐 <strong>Your 4-Digit Delivery PIN:</strong> <span style="font-family:monospace; font-size:1rem; font-weight:900; letter-spacing:2px;">${order.deliveryPin}</span> <span style="font-size:0.75rem;">(share with rider on handover)</span></div>`
       : '';
@@ -3614,13 +3673,13 @@ function showOrderConfirmedModal(order, hubWhatsapp, syncedToServer) {
       routingEl.innerHTML = `
         <div style="margin-bottom:4px;">${syncNote}</div>
         <div><strong>Assigned Field Agent:</strong> ${order.assignedAgent.name}${order.assignedAgent.phone ? ` (${order.assignedAgent.phone})` : ''}</div>
-        ${pinBlock}
+        ${syncCodeBlock}${pinBlock}
       `;
     } else {
       routingEl.innerHTML = `
         <div style="margin-bottom:4px;">${syncNote}</div>
         <div><strong>Middleware Queue:</strong> General Operations Desk (next available agent will assist)</div>
-        ${pinBlock}
+        ${syncCodeBlock}${pinBlock}
       `;
     }
   }
@@ -3978,7 +4037,54 @@ window.toggleCheckoutMapPin = function() {
   setTimeout(() => { if (__checkoutLeafletMap) __checkoutLeafletMap.invalidateSize(); }, 200);
 };
 
-window.handlePackagingTypeChange = function() {
+window.autoSelectPackagingForCart = function(forceAuto = false) {
+  if (window.__packagingUserOverrode && !forceAuto) return null;
+  const cart = window.CART || [];
+  let totalQty = 0;
+  let totalKg = 0;
+  let hasPerishable = false;
+  cart.forEach(it => {
+    const q = Math.max(1, Number(it.quantity) || 1);
+    totalQty += q;
+    const itemKg = Number(it.weightKg) > 0 ? Number(it.weightKg) : (/50kg|sack/i.test(`${it.product} ${it.unit}`) ? 25 : 1.5);
+    totalKg += itemKg * q;
+    if (it.isPerishable || /^(produce|fish|meat)$/i.test(it.category || '') || /(fish|tilapia|meat|tomato|pepper|onion|plantain|yam|fresh|produce)/i.test(`${it.product} ${it.vendorName}`)) {
+      hasPerishable = true;
+    }
+  });
+  totalKg = Math.round(totalKg * 10) / 10;
+
+  let chosen = 'small';
+  let reason = `Light order (~${totalKg} kg)`;
+  if (totalKg >= 15 || totalQty >= 6) {
+    chosen = 'large';
+    reason = `Bulk / heavy order (~${totalKg} kg, ${totalQty} items) — Car / Van auto-paired`;
+  } else if (hasPerishable) {
+    chosen = 'cold';
+    reason = `Fresh perishable items (~${totalKg} kg) — Insulated Cold-Chain Pack`;
+  } else if (totalKg >= 5 || totalQty >= 3) {
+    chosen = 'medium';
+    reason = `Multi-item basket (${totalQty} items, ~${totalKg} kg)`;
+  }
+
+  const pkgSel = document.getElementById('checkoutPackagingType');
+  const optSel = document.getElementById('checkoutDeliveryOption');
+  const badge = document.getElementById('checkoutPackagingAutoBadge');
+  const hint = document.getElementById('checkoutPackagingHint');
+  if (pkgSel) {
+    pkgSel.value = chosen;
+    if (chosen === 'large' && optSel && optSel.value === 'motorbike') {
+      optSel.value = 'car';
+    }
+  }
+  if (badge) badge.textContent = `✨ Auto-Selected (~${totalKg} kg)`;
+  if (hint) hint.textContent = `Auto-chosen: ${reason}. You can still change if needed.`;
+  window.__lastAutoPackaging = { chosen, totalKg, hasPerishable, reason };
+  return window.__lastAutoPackaging;
+};
+
+window.handlePackagingTypeChange = function(isManual = false) {
+  if (isManual) window.__packagingUserOverrode = true;
   const pkgSel = document.getElementById('checkoutPackagingType');
   const optSel = document.getElementById('checkoutDeliveryOption');
   const hint = document.getElementById('checkoutPackagingHint');
@@ -3993,6 +4099,93 @@ window.handlePackagingTypeChange = function() {
     if (hint && pkgDef && pkgDef.description) hint.textContent = pkgDef.description;
   }
   updateDeliveryFee();
+};
+
+/* ==========================================================================
+   FLOATING AI SHOPPING ASSISTANT CHATBOT (Synced with WhatsApp / Evolution API)
+   ========================================================================== */
+window.__aiChatHistory = [];
+
+window.toggleAiChatWidget = function(forceState) {
+  const panel = document.getElementById('glmAiChatPanel');
+  if (!panel) return;
+  const open = typeof forceState === 'boolean' ? forceState : (panel.style.display === 'none' || !panel.style.display);
+  panel.style.display = open ? 'flex' : 'none';
+  if (open) {
+    const inp = document.getElementById('glmAiChatInput');
+    if (inp) setTimeout(() => inp.focus(), 80);
+  }
+};
+
+window.sendQuickAiPrompt = function(text) {
+  const inp = document.getElementById('glmAiChatInput');
+  if (inp) inp.value = text;
+  const form = document.getElementById('glmAiChatForm');
+  if (form) handleAiChatSubmit({ preventDefault() {} });
+};
+
+window.handleAiChatSubmit = async function(ev) {
+  if (ev && ev.preventDefault) ev.preventDefault();
+  const inp = document.getElementById('glmAiChatInput');
+  const box = document.getElementById('glmAiChatMessages');
+  const btn = document.getElementById('glmAiChatSendBtn');
+  if (!inp || !box) return;
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+
+  const escTxt = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  box.insertAdjacentHTML('beforeend', `<div style="align-self:flex-end; background:#156632; color:#fff; padding:0.55rem 0.8rem; border-radius:12px 12px 2px 12px; font-size:0.82rem; max-width:85%;">${escTxt(msg)}</div>`);
+  box.scrollTop = box.scrollHeight;
+
+  const typingId = 'aiTyping_' + Date.now();
+  box.insertAdjacentHTML('beforeend', `<div id="${typingId}" style="align-self:flex-start; background:#fff; border:1px solid #e2e8f0; padding:0.5rem 0.75rem; border-radius:12px; font-size:0.78rem; color:#64748b;">Searching live market stalls...</div>`);
+  box.scrollTop = box.scrollHeight;
+  if (btn) btn.disabled = true;
+
+  try {
+    const endpoints = typeof getMiddlewareApiEndpoints === 'function' ? getMiddlewareApiEndpoints('/api/chat') : ['/api/chat'];
+    let json = null;
+    for (const url of endpoints) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: msg, history: window.__aiChatHistory.slice(-6) })
+        });
+        json = await res.json();
+        if (res.ok && json && json.ok) break;
+      } catch (e) {}
+    }
+
+    const typ = document.getElementById(typingId);
+    if (typ) typ.remove();
+
+    if (!json || !json.ok) {
+      box.insertAdjacentHTML('beforeend', `<div style="background:#fef2f2; color:#b91c1c; padding:0.55rem 0.75rem; border-radius:10px; font-size:0.8rem;">Could not reach Markets AI right now — tap "Continue on WhatsApp" below!</div>`);
+    } else {
+      window.__aiChatHistory.push({ role: 'user', text: msg }, { role: 'assistant', text: json.reply });
+      const cardsHtml = Array.isArray(json.products) && json.products.length
+        ? `<div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">` + json.products.map(p => `
+            <div style="display:flex; align-items:center; gap:8px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:6px;">
+              <img src="${escTxt(p.image)}" alt="${escTxt(p.name)}" style="width:42px; height:42px; border-radius:7px; object-fit:cover; flex-shrink:0;">
+              <div style="min-width:0; flex:1;">
+                <div style="font-weight:800; font-size:0.78rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escTxt(p.name)}</div>
+                <div style="font-size:0.7rem; color:#64748b;">${escTxt(p.market)} • <strong style="color:#156632;">${escTxt(p.price)}</strong></div>
+              </div>
+              <button type="button" onclick="addToCart('${escTxt(p.id)}')" style="background:#156632; color:#fff; border:none; border-radius:7px; padding:4px 8px; font-size:0.7rem; font-weight:800; cursor:pointer; flex-shrink:0;">+ Basket</button>
+            </div>
+          `).join('') + `</div>`
+        : '';
+
+      box.insertAdjacentHTML('beforeend', `<div style="align-self:flex-start; background:#fff; border:1px solid #e2e8f0; padding:0.65rem 0.8rem; border-radius:12px 12px 12px 2px; font-size:0.82rem; line-height:1.45; max-width:92%; white-space:pre-line;">${escTxt(json.reply)}${cardsHtml}</div>`);
+      const waLink = document.getElementById('glmAiWhatsappContinue');
+      if (waLink && json.whatsappContinueUrl) waLink.href = json.whatsappContinueUrl;
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+    box.scrollTop = box.scrollHeight;
+  }
 };
 
 function selectDeliveryPlace(place) {

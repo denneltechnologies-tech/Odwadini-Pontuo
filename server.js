@@ -123,8 +123,17 @@ const DEFAULT_PLATFORM_SETTINGS = {
     notifyCustomer: true,
     notifyStall: true,
     notifyAgent: true,
+    notifyRider: true,
     notifyPackagingHub: true,
+    notifyBackend: true,
     packagingHubPhone: '0200001111',
+    riderDispatchPhone: '0547652091',
+    backendOpsPhone: '0204473577',
+    evolutionEnabled: false,
+    evolutionBaseUrl: '',
+    evolutionInstance: 'ghanalocalmarkets',
+    evolutionApiKey: '',
+    evolutionAutoReply: true,
     smsProvider: 'none', // 'none' | 'arkesel' | 'hubtel'
     smsSenderId: 'GhanaMkts',
     arkeselApiKey: '',
@@ -133,6 +142,10 @@ const DEFAULT_PLATFORM_SETTINGS = {
     whatsappCloudEnabled: false,
     whatsappPhoneNumberId: '',
     whatsappAccessToken: ''
+  },
+  ai: {
+    chatbotEnabled: true,
+    geminiApiKey: ''
   }
 };
 
@@ -151,7 +164,8 @@ function mergeSettings(raw) {
           description: String(p.description || '').trim()
         }))
       : DEFAULT_PLATFORM_SETTINGS.packagingTypes.map(p => ({ ...p })),
-    notifications: { ...DEFAULT_PLATFORM_SETTINGS.notifications, ...(src.notifications || {}) }
+    notifications: { ...DEFAULT_PLATFORM_SETTINGS.notifications, ...(src.notifications || {}) },
+    ai: { ...DEFAULT_PLATFORM_SETTINGS.ai, ...(src.ai || {}) }
   };
 }
 
@@ -174,7 +188,9 @@ function getPublicSettings() {
     sellerPayoutCustomLabel: String(s.sellerPayoutCustomLabel || '').trim(),
     deliveryRates: s.deliveryRates,
     packagingTypes: s.packagingTypes,
-    autoNotifyOnPurchase: s.notifications?.autoNotifyOnPurchase !== false
+    autoNotifyOnPurchase: s.notifications?.autoNotifyOnPurchase !== false,
+    chatbotEnabled: s.ai?.chatbotEnabled !== false,
+    evolutionConnected: Boolean(s.notifications?.evolutionEnabled && s.notifications?.evolutionBaseUrl && s.notifications?.evolutionInstance)
   };
 }
 
@@ -211,11 +227,92 @@ function toGhanaIntlPhone(raw) {
   return '233' + d;
 }
 
+function estimateItemWeightKg(it) {
+  if (it && Number(it.weightKg) > 0) return Number(it.weightKg) * Math.max(1, Number(it.quantity) || 1);
+  const text = `${it?.product || ''} ${it?.unit || ''} ${it?.selectedUnit || ''}`.toLowerCase();
+  const kgMatch = text.match(/(\d+(?:\.\d+)?)\s*kg/);
+  const qty = Math.max(1, Number(it?.quantity) || 1);
+  if (kgMatch) return Number(kgMatch[1]) * qty;
+  if (text.includes('50kg') || text.includes('sack') || text.includes('maxi bag')) return 25 * qty;
+  if (text.includes('paint bucket') || text.includes('crate') || text.includes('basket')) return 6 * qty;
+  if (text.includes('olonka')) return 2.5 * qty;
+  return 1.5 * qty;
+}
+
+function isItemPerishable(it) {
+  if (it && it.isPerishable === true) return true;
+  const hay = `${it?.category || ''} ${it?.product || ''} ${it?.vendorName || ''}`.toLowerCase();
+  return /(fish|tilapia|koobi|meat|beef|chicken|goat|seafood|tomato|pepper|onion|plantain|yam|cassava|fresh|produce|vegetable|fruit|kontomire|garden egg|okro|okra|ginger)/.test(hay);
+}
+
+function recommendPackagingForItems(items, packagingTypes) {
+  const list = Array.isArray(items) ? items : [];
+  const types = Array.isArray(packagingTypes) && packagingTypes.length ? packagingTypes : DEFAULT_PLATFORM_SETTINGS.packagingTypes;
+  const totalQty = list.reduce((s, it) => s + Math.max(1, Number(it.quantity) || 1), 0);
+  const totalWeightKg = roundMoney(list.reduce((s, it) => s + estimateItemWeightKg(it), 0));
+  const hasPerishable = list.some(isItemPerishable);
+
+  let chosenId = 'small';
+  let reason = `Light order (${totalWeightKg} kg)`;
+
+  if (totalWeightKg >= 15 || totalQty >= 6) {
+    chosenId = 'large';
+    reason = `Heavy / bulk order (~${totalWeightKg} kg, ${totalQty} units) — Car / Van recommended`;
+  } else if (hasPerishable) {
+    chosenId = 'cold';
+    reason = `Contains fresh / perishable items (~${totalWeightKg} kg) — Insulated Cold-Chain Pack`;
+  } else if (totalWeightKg >= 5 || totalQty >= 3) {
+    chosenId = 'medium';
+    reason = `Multi-item basket (${totalQty} items, ~${totalWeightKg} kg)`;
+  }
+
+  const def = types.find(p => p.id === chosenId) || types[0];
+  return {
+    packagingType: def.id,
+    packagingLabel: def.name,
+    packagingFee: Number(def.price) || 0,
+    recommendedTransport: def.transport || (chosenId === 'large' ? 'car' : 'motorbike'),
+    totalWeightKg,
+    hasPerishable,
+    reason
+  };
+}
+
+async function sendViaEvolutionApi(toPhone, textMessage, cfg) {
+  const baseUrl = String(cfg.evolutionBaseUrl || process.env.EVOLUTION_API_URL || '').trim().replace(/\/+$/, '');
+  const instance = String(cfg.evolutionInstance || process.env.EVOLUTION_INSTANCE || '').trim();
+  const apiKey = String(cfg.evolutionApiKey || process.env.EVOLUTION_API_KEY || '').trim();
+  const intlPhone = toGhanaIntlPhone(toPhone);
+  if (!baseUrl || !instance || !intlPhone) return null;
+  try {
+    const r = await fetch(`${baseUrl}/message/sendText/${encodeURIComponent(instance)}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(apiKey ? { 'apikey': apiKey } : {})
+      },
+      body: JSON.stringify({
+        number: intlPhone,
+        text: textMessage
+      })
+    });
+    return { channel: 'evolution-whatsapp', status: r.ok ? 'sent' : `failed(${r.status})` };
+  } catch (e) {
+    return { channel: 'evolution-whatsapp', status: 'error', detail: e.message };
+  }
+}
+
 async function sendAutomatedMessage(toPhone, textMessage, cfg) {
   const intlPhone = toGhanaIntlPhone(toPhone);
   if (!intlPhone) return { status: 'skipped', channel: 'none', detail: 'No phone number' };
 
   const results = [];
+  // 0. Evolution API for WhatsApp (preferred self-hosted WhatsApp line!)
+  if (cfg.evolutionEnabled) {
+    const evoRes = await sendViaEvolutionApi(intlPhone, textMessage, cfg);
+    if (evoRes) results.push(evoRes);
+  }
+
   // 1. Meta WhatsApp Cloud API (if configured)
   const waToken = (cfg.whatsappAccessToken || process.env.WHATSAPP_ACCESS_TOKEN || '').trim();
   const waPhoneId = (cfg.whatsappPhoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
@@ -295,47 +392,89 @@ async function dispatchOrderNotifications(order, eventType = 'order.created') {
   if (!Array.isArray(order.notificationLog)) order.notificationLog = [];
 
   const nowIso = new Date().toISOString();
-  const itemsShort = (order.items || []).map(it => `${it.quantity}x ${it.product}`).join(', ');
+  const syncCode = order.teamSyncCode || `GLM-${String(order.reference || '').slice(-4)}`;
+  const itemsShort = (order.items || []).map(it => {
+    const unitTag = it.selectedUnit ? ` [${it.selectedUnit}]` : (it.weightKg ? ` [${it.weightKg}kg]` : '');
+    return `${it.quantity}x ${it.product}${unitTag}`;
+  }).join(', ');
   const primaryItem = (order.items || [])[0] || {};
+  const boxInfo = `${order.packagingLabel || 'Branded Box'}${order.totalWeightKg ? ` (~${order.totalWeightKg}kg)` : ''}`;
+
+  // Shared Unified Core Message so EVERYONE on the team references the exact same code & details
+  const sharedHeader =
+    `*[CODE: ${syncCode}] GHANA LOCAL MARKETS*\n` +
+    `• Ref: ${order.reference}\n` +
+    `• Items: ${itemsShort}\n` +
+    `• Stall: ${primaryItem.vendorName || 'Market Stall'} (${primaryItem.market || ''} ${primaryItem.stall || ''})\n` +
+    `• Auto-Box: ${boxInfo} | Transport: ${order.deliveryOptionLabel || 'Motorbike'}\n` +
+    `• Drop-off: ${order.customer?.city || ''} — ${order.customer?.address || ''}`;
+
+  // Exact sequential 5-party team chain: 1. Vendor -> 2. Agent -> 3. Delivery Person -> 4. Packaging Team -> 5. Backend
   const targets = [];
 
-  if (cfg.notifyCustomer && order.customer?.phone) {
-    targets.push({
-      party: 'customer',
-      name: order.customer.name || 'Customer',
-      phone: order.customer.phone,
-      message: `Ghana Local Markets: Order ${order.reference} confirmed! Items: ${itemsShort}. Total: GH₵ ${Number(order.totalAmount || 0).toFixed(2)} (incl. ${order.buyerServiceChargePct || 10}% service fee).${order.deliveryPin ? ` Your 4-digit Delivery PIN: ${order.deliveryPin}.` : ''} Track live at ghanalocalmarkets.com.`
-    });
-  }
   if (cfg.notifyStall && primaryItem.vendorPhone) {
     targets.push({
-      party: 'stall',
-      name: primaryItem.vendorName || 'Market Stall',
+      seq: 1,
+      party: 'vendor',
+      name: primaryItem.vendorName || 'Market Woman / Stall',
       phone: primaryItem.vendorPhone,
-      message: `NEW ORDER ${order.reference}: Please prepare ${itemsShort} for pickup by ${order.assignedAgent?.name || 'Field Agent'}. Net payout after ${order.sellerCommissionPct || 10}% platform fee: GH₵ ${Number(order.sellerNetPayout || 0).toFixed(2)}.`
+      message: `${sharedHeader}\n\n*STEP 1 — VENDOR ACTION:* Please prepare these items now for Field Agent ${order.assignedAgent?.name || 'Runner'}. Your Net Payout (after ${order.sellerCommissionPct || 10}% fee): GH₵ ${Number(order.sellerNetPayout || 0).toFixed(2)}.`
     });
   }
   if (cfg.notifyAgent && order.assignedAgent?.phone) {
     targets.push({
+      seq: 2,
       party: 'agent',
       name: order.assignedAgent.name || 'Field Agent',
       phone: order.assignedAgent.phone,
-      message: `PICKUP JOB ${order.reference}: Collect ${itemsShort} from ${primaryItem.vendorName || 'Stall'} (${primaryItem.market || ''} ${primaryItem.stall || ''}) & deliver to Packaging Store (${order.packagingLabel || 'Branded Box'}).`
+      message: `${sharedHeader}\n\n*STEP 2 — FIELD AGENT ACTION:* Collect from ${primaryItem.vendorName || 'Stall'} (Tel: ${primaryItem.vendorPhone || 'N/A'}) and deliver to Packaging Store using code *${syncCode}*.`
+    });
+  }
+  if (cfg.notifyRider !== false) {
+    const riderPh = order.rider?.phone || cfg.riderDispatchPhone || '0547652091';
+    targets.push({
+      seq: 3,
+      party: 'rider',
+      name: order.rider?.name || 'Delivery Dispatch Desk',
+      phone: riderPh,
+      message: `${sharedHeader}${order.deliveryMapUrl ? `\n• Map Pin: ${order.deliveryMapUrl}` : ''}\n\n*STEP 3 — DELIVERY RIDER ALERT:* Stand by for boxed parcel *${syncCode}* from Packaging Store. Collect/verify customer 4-digit PIN on drop-off.`
     });
   }
   if (cfg.notifyPackagingHub) {
     const pkgPhone = cfg.packagingHubPhone || (agents.find(a => String(a.role || '').toLowerCase().includes('packaging'))?.phone) || '0200001111';
     targets.push({
-      party: 'packaging_hub',
-      name: 'Branding & Packaging Store',
+      seq: 4,
+      party: 'packaging',
+      name: 'Packaging Team',
       phone: pkgPhone,
-      message: `INCOMING HUB ORDER ${order.reference}: ${itemsShort}. Box: ${order.packagingLabel || 'Standard'}. Transport: ${order.deliveryOptionLabel || 'Motorbike'}. Drop-off: ${order.customer?.city || ''}.`
+      message: `${sharedHeader}\n\n*STEP 4 — PACKAGING TEAM ACTION:* Prepare *${boxInfo}* and clearly label parcel *${syncCode}* upon arrival from Agent.`
+    });
+  }
+  if (cfg.notifyBackend !== false) {
+    const opsPhone = cfg.backendOpsPhone || (siteContent && siteContent.contact && siteContent.contact.whatsapp) || '0204473577';
+    targets.push({
+      seq: 5,
+      party: 'backend',
+      name: 'Backend Operations Hub',
+      phone: opsPhone,
+      message: `${sharedHeader}\n• Total: GH₵ ${Number(order.totalAmount || 0).toFixed(2)} | Service (${order.buyerServiceChargePct || 10}%): GH₵ ${Number(order.buyerServiceCharge || 0).toFixed(2)} | Seller Net: GH₵ ${Number(order.sellerNetPayout || 0).toFixed(2)}\n\n*STEP 5 — BACKEND SYNC:* Logged & synced across Vendor → Agent → Rider → Packaging → Admin.`
+    });
+  }
+  if (cfg.notifyCustomer && order.customer?.phone) {
+    targets.push({
+      seq: 6,
+      party: 'customer',
+      name: order.customer.name || 'Customer',
+      phone: order.customer.phone,
+      message: `*[CODE: ${syncCode}] Ghana Local Markets Order Confirmed!*\n• Ref: ${order.reference}\n• Items: ${itemsShort}\n• Packaging: ${boxInfo}\n• Total: GH₵ ${Number(order.totalAmount || 0).toFixed(2)} (incl. ${order.buyerServiceChargePct || 10}% service fee)${order.deliveryPin ? `\n• *Your 4-Digit Delivery PIN:* ${order.deliveryPin}` : ''}\nTrack live anytime at ghanalocalmarkets.com.`
     });
   }
 
   for (const t of targets) {
     const res = await sendAutomatedMessage(t.phone, t.message, cfg);
     order.notificationLog.push({
+      seq: t.seq,
+      syncCode,
       event: eventType,
       party: t.party,
       recipient: t.name,
@@ -348,6 +487,108 @@ async function dispatchOrderNotifications(order, eventType = 'order.created') {
   }
   appendOrderJournalSync({ op: 'update', ts: new Date().toISOString(), order });
   await persistOrders();
+}
+
+async function generateShoppingAssistantReply(userText, history = []) {
+  const q = String(userText || '').trim();
+  const qLower = q.toLowerCase();
+  const s = platformSettings || DEFAULT_PLATFORM_SETTINGS;
+
+  // Match relevant live catalog items by keywords, market, or category
+  const stopWords = new Set(['i', 'want', 'to', 'buy', 'get', 'some', 'the', 'a', 'an', 'in', 'at', 'for', 'of', 'how', 'much', 'is', 'are', 'do', 'you', 'have', 'sell', 'please', 'can', 'me', 'find', 'price', 'prices', 'cost', 'per', 'kg', 'kilo', 'kilos', 'hello', 'hi']);
+  const tokens = qLower.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 2 && !stopWords.has(w));
+
+  const scored = vendors.map(v => {
+    const hay = `${v.product || ''} ${v.name || ''} ${v.marketName || ''} ${v.market || ''} ${v.categoryName || ''} ${v.category || ''} ${(v.tags || []).join(' ')}`.toLowerCase();
+    let score = 0;
+    for (const tok of tokens) {
+      if (hay.includes(tok)) score += (v.product || '').toLowerCase().includes(tok) ? 4 : 2;
+    }
+    if (v.isFeatured) score += 0.5;
+    return { v, score };
+  }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+
+  const topProducts = scored.slice(0, 4).map(({ v }) => ({
+    id: v.id,
+    name: v.product || v.name,
+    vendorName: v.name,
+    market: v.marketName || v.market,
+    stall: v.location || '',
+    price: v.price || `GH₵ ${v.rawPrice || 0}`,
+    rawPrice: Number(v.rawPrice) || parseFloat(String(v.price || '0').replace(/[^\d.]/g, '')) || 0,
+    unit: v.unit || 'per unit',
+    image: v.image || 'assets/images/products/produce_fresh_tomatoes.jpg',
+    category: v.category || 'produce',
+    phone: v.phone || '',
+    isPerishable: isItemPerishable(v)
+  }));
+
+  // Try Gemini AI if API key is configured
+  const geminiKey = String(s.ai?.geminiApiKey || process.env.GEMINI_API_KEY || '').trim();
+  if (geminiKey) {
+    try {
+      const catalogContext = topProducts.length
+        ? topProducts.map(p => `- ${p.name} by ${p.vendorName} (${p.market}, ${p.stall}) — ${p.price} ${p.unit}${p.isPerishable ? ' [Available in kilos: 0.5kg, 1kg, 2kg, 5kg, 10kg]' : ''}`).join('\n')
+        : 'Over 400 verified stalls across Makola, Kejetia, Kaneshie, Takoradi, Tamale, Agbogbloshie, Techiman, Kotokuraba, and 24 Hour Market.';
+
+      const systemPrompt =
+        `You are the helpful, friendly shopping assistant for Ghana Local Markets (powered by ODWADINI Mpuntuo).\n` +
+        `Help customers find real market products, explain kilo/weight options for perishables & foodstuffs, automatic smart packaging (Cold Pack for fresh fish/produce, Large Box + Car/Van for heavy orders >=15kg), our ${s.buyerServiceChargePct ?? 10}% platform service charge, and Bolt-style location-pinned delivery.\n` +
+        `Keep replies concise (2-4 short sentences), warm, and practical. Never invent fake prices; only cite the live catalog items below:\n${catalogContext}`;
+
+      const contents = [
+        ...(Array.isArray(history) ? history.slice(-6).map(m => ({
+          role: m.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: String(m.text || '').slice(0, 400) }]
+        })) : []),
+        { role: 'user', parts: [{ text: q }] }
+      ];
+
+      const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: { temperature: 0.4, maxOutputTokens: 280 }
+        })
+      });
+      if (gRes.ok) {
+        const gJson = await gRes.json();
+        const aiText = gJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (aiText) {
+          return { reply: aiText.trim(), products: topProducts, engine: 'gemini-2.5-flash' };
+        }
+      }
+    } catch (e) {
+      console.warn('Gemini chatbot fallback to catalog assistant:', e.message);
+    }
+  }
+
+  // Smart Built-in Live Catalog Assistant (zero API cost, always online)
+  if (/(deliver|shipping|location|pin|box|packag|fee|service charge|cost|cancel)/.test(qLower) && !topProducts.length) {
+    const cancelTxt = s.cancellationFeeType === 'percent' ? `${s.cancellationFeeValue}%` : `GH₵ ${s.cancellationFeeValue}`;
+    return {
+      reply: `Here is how checkout works on Ghana Local Markets:\n• We charge a transparent ${s.buyerServiceChargePct ?? 10}% Platform Service Charge on orders.\n• Packaging boxes are auto-selected for your items (e.g., Cold-Chain Pack for fresh fish/produce, Large Box + Car/Van for heavy bulk orders).\n• Exact delivery fee is calculated once you pick or pin your location on the map. Free cancellation before stall prep (${cancelTxt} thereafter).`,
+      products: [],
+      engine: 'catalog-assistant'
+    };
+  }
+
+  if (topProducts.length) {
+    const lines = topProducts.map((p, i) => `${i + 1}. *${p.name}* — ${p.price} (${p.market}, ${p.vendorName})${p.isPerishable ? ' • Sold in kilos & market units' : ''}`).join('\n');
+    return {
+      reply: `Akwaaba! Here are verified stalls matching "${q}":\n${lines}\n\nTap any product below to add it to your Market Basket (you can pick exact kilos like 1kg, 2kg, 5kg), or continue chatting with us on WhatsApp!`,
+      products: topProducts,
+      engine: 'catalog-assistant'
+    };
+  }
+
+  return {
+    reply: `Akwaaba to Ghana Local Markets! 🇬🇭 Tell me what you're looking for (e.g. "2kg fresh tilapia", "white gari in Kaneshie", "Bonwire kente", "tomatoes in Makola") and I'll find verified stalls with live prices for you.`,
+    products: [],
+    engine: 'catalog-assistant'
+  };
 }
 
 function writeFileDurableSync(filePath, contentStr, backupPath) {
@@ -1345,7 +1586,11 @@ async function handleApi(req, res, pathname) {
         market: (matchedVendor && matchedVendor.marketName) || item.market || 'Makola Market',
         stall: (matchedVendor && matchedVendor.location) || item.stall || 'Main Market Alley',
         product: item.product || (matchedVendor && matchedVendor.product) || 'Market Item',
+        category: item.category || (matchedVendor && matchedVendor.category) || '',
         unit: item.unit || (matchedVendor && matchedVendor.unit) || 'piece',
+        selectedUnit: String(item.selectedUnit || '').trim(),
+        weightKg: Number(item.weightKg) > 0 ? Number(item.weightKg) : null,
+        isPerishable: Boolean(item.isPerishable || isItemPerishable(item) || (matchedVendor && isItemPerishable(matchedVendor))),
         price: unitPrice,
         quantity: qty,
         lineTotal: unitPrice * qty,
@@ -1363,10 +1608,13 @@ async function handleApi(req, res, pathname) {
       body.buyerServiceCharge != null ? body.buyerServiceCharge : (subtotal * buyerServiceChargePct / 100)
     );
 
-    const pkgTypeId = String(body.packagingType || 'small');
+    const autoPkg = recommendPackagingForItems(enrichedItems, s.packagingTypes);
+    const pkgTypeId = String(body.packagingType || autoPkg.packagingType || 'small');
     const pkgDef = (s.packagingTypes || []).find(p => p.id === pkgTypeId) || (s.packagingTypes || [])[0] || { id: 'small', name: 'Small Branded Bag / Box', price: 5, transport: 'motorbike' };
     const packagingFee = roundMoney(body.packagingFee != null ? body.packagingFee : pkgDef.price);
     const packagingLabel = String(body.packagingLabel || pkgDef.name);
+    const totalWeightKg = Number(body.totalWeightKg) > 0 ? Number(body.totalWeightKg) : autoPkg.totalWeightKg;
+    const packagingAutoReason = String(body.packagingAutoReason || autoPkg.reason);
 
     const deliveryFee = roundMoney(body.deliveryFee != null ? body.deliveryFee : 0);
     const totalAmount = roundMoney(
@@ -1419,6 +1667,7 @@ async function handleApi(req, res, pathname) {
 
     const nowIso = new Date().toISOString();
     const deliveryPin = String(crypto.randomInt(1000, 9999));
+    const teamSyncCode = `GLM-${crypto.randomInt(1000, 9999)}`;
     const riderDeliveryToken = 'rdr_' + crypto.randomBytes(10).toString('hex');
     // Automated Pipeline Start: skip manual Pending/Stall-Notify clicks!
     // If stall has an assigned Field Agent -> auto-dispatch to that Agent ('runner-assigned').
@@ -1429,10 +1678,13 @@ async function handleApi(req, res, pathname) {
       id: 'ord_' + crypto.randomBytes(8).toString('hex'),
       clientOrderId: clientOrderId || null,
       reference,
+      teamSyncCode,
       channel: String(body.channel || 'web-basket'),
       status: initialStatus,
       deliveryPin,
       riderDeliveryToken,
+      totalWeightKg,
+      packagingAutoReason,
       routingQueue, // 'agent' | 'general'
       assignedAgent,
       involvedAgents,
@@ -2579,11 +2831,115 @@ async function handleApi(req, res, pathname) {
       ...body,
       deliveryRates: { ...(prev.deliveryRates || {}), ...(body.deliveryRates || {}) },
       notifications: { ...(prev.notifications || {}), ...(body.notifications || {}) },
+      ai: { ...(prev.ai || {}), ...(body.ai || {}) },
       packagingTypes: Array.isArray(body.packagingTypes) && body.packagingTypes.length ? body.packagingTypes : prev.packagingTypes
     });
     platformSettings.updatedAt = new Date().toISOString();
     await persistSettings();
     sendJson(res, 200, { ok: true, settings: platformSettings, publicSettings: getPublicSettings() });
+    return;
+  }
+
+  // ==========================================
+  // AI SHOPPING CHATBOT & EVOLUTION API WHATSAPP WEBHOOK
+  // ==========================================
+  if (method === 'POST' && pathname === '/api/chat') {
+    const body = await readBody(req, 128 * 1024);
+    const message = String(body.message || '').trim();
+    if (!message) {
+      sendJson(res, 400, { ok: false, error: 'Please type a message.' });
+      return;
+    }
+    const result = await generateShoppingAssistantReply(message, body.history);
+    const s = platformSettings || DEFAULT_PLATFORM_SETTINGS;
+    const cfg = s.notifications || {};
+    const hubWa = toGhanaIntlPhone((siteContent && siteContent.contact && siteContent.contact.whatsapp) || '0204473577');
+    const waText = `Hello Ghana Local Markets! I was chatting with your AI assistant about: "${message}". Please help me complete my order.`;
+    const whatsappContinueUrl = `https://wa.me/${hubWa}?text=${encodeURIComponent(waText)}`;
+
+    // Optional: if buyer entered their WhatsApp number & Evolution API is active, push the reply straight to their WhatsApp!
+    let pushedToWhatsapp = false;
+    if (body.customerPhone && cfg.evolutionEnabled) {
+      const evoPush = await sendViaEvolutionApi(body.customerPhone, `${result.reply}\n\nShop live: https://ghanalocalmarkets.com`, cfg);
+      pushedToWhatsapp = Boolean(evoPush && evoPush.status === 'sent');
+    }
+
+    sendJson(res, 200, {
+      ok: true,
+      reply: result.reply,
+      products: result.products || [],
+      engine: result.engine,
+      whatsappContinueUrl,
+      pushedToWhatsapp
+    });
+    return;
+  }
+
+  // Inbound Evolution API Webhook (receives customer WhatsApp messages & auto-replies via Evolution API)
+  if (method === 'POST' && pathname === '/api/webhooks/evolution') {
+    const body = await readBody(req, 256 * 1024);
+    const s = platformSettings || DEFAULT_PLATFORM_SETTINGS;
+    const cfg = s.notifications || {};
+
+    const eventName = String(body.event || '').toLowerCase();
+    const data = body.data || {};
+    const key = data.key || {};
+    const remoteJid = String(key.remoteJid || body.sender || '');
+
+    // Ignore our own outbound messages & group chats to prevent reply loops
+    if (key.fromMe === true || !remoteJid || remoteJid.endsWith('@g.us') || remoteJid.includes('status@broadcast')) {
+      sendJson(res, 200, { ok: true, ignored: true });
+      return;
+    }
+    if (eventName && !eventName.includes('messages.upsert') && !eventName.includes('message')) {
+      sendJson(res, 200, { ok: true, ignored: true, event: eventName });
+      return;
+    }
+
+    const msgObj = data.message || {};
+    const text = String(
+      msgObj.conversation ||
+      msgObj.extendedTextMessage?.text ||
+      msgObj.imageMessage?.caption ||
+      body.text ||
+      ''
+    ).trim();
+    if (!text) {
+      sendJson(res, 200, { ok: true, ignored: true, reason: 'no-text' });
+      return;
+    }
+
+    const senderPhone = remoteJid.split('@')[0].replace(/\D/g, '');
+    if (!cfg.evolutionAutoReply) {
+      sendJson(res, 200, { ok: true, autoReplyDisabled: true });
+      return;
+    }
+
+    const aiRes = await generateShoppingAssistantReply(text, []);
+    let sendResult = { status: 'not-sent', channel: 'evolution-whatsapp' };
+    if (cfg.evolutionEnabled && senderPhone) {
+      const evoOut = await sendViaEvolutionApi(senderPhone, `${aiRes.reply}\n\nOrder directly: https://ghanalocalmarkets.com`, cfg);
+      if (evoOut) sendResult = evoOut;
+    }
+    sendJson(res, 200, { ok: true, senderPhone, reply: aiRes.reply, productsCount: (aiRes.products || []).length, sendResult });
+    return;
+  }
+
+  // Admin 1-Click Evolution API Test Send
+  if (method === 'POST' && pathname === '/api/admin/evolution/test') {
+    if (!requireAdmin(req, res)) return;
+    const body = await readBody(req);
+    const phone = String(body.phone || '').trim();
+    if (!phone) { sendJson(res, 400, { ok: false, error: 'Enter a WhatsApp phone number to test.' }); return; }
+    const s = platformSettings || DEFAULT_PLATFORM_SETTINGS;
+    const cfg = s.notifications || {};
+    const testMsg = `✅ *Ghana Local Markets — Evolution API Connected!*\nYour WhatsApp AI Shopping Chatbot and 5-party [CODE: GLM-XXXX] order alerts are live and ready.`;
+    const out = await sendViaEvolutionApi(phone, testMsg, { ...cfg, evolutionEnabled: true });
+    if (!out) {
+      sendJson(res, 400, { ok: false, error: 'Save your Evolution API Base URL and Instance Name first.' });
+      return;
+    }
+    sendJson(res, out.status === 'sent' ? 200 : 502, { ok: out.status === 'sent', result: out });
     return;
   }
 
@@ -2966,11 +3322,11 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       const escH = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      const itemsList = (order.items || []).map(it => `<li><strong>${it.quantity}x ${escH(it.product)}</strong> (${escH(it.vendorName)})</li>`).join('');
+      const itemsList = (order.items || []).map(it => `<li><strong>${it.quantity}x ${escH(it.product)}${it.selectedUnit ? ' (' + escH(it.selectedUnit) + ')' : ''}</strong> (${escH(it.vendorName)})</li>`).join('');
       const isDone = order.status === 'delivered';
-      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rider Delivery — ${escH(order.reference)}</title>
+      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rider Delivery — ${escH(order.teamSyncCode || order.reference)}</title>
       <style>body{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;background:#f4f7f5;margin:0;padding:16px;color:#0f172a}.card{max-width:460px;margin:0 auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.08);border:1px solid #e2e8f0}h1{font-size:1.15rem;margin:0 0 6px;color:#156632}.ref{font-family:monospace;font-size:.85rem;font-weight:800;color:#b45309;background:#fffbeb;padding:4px 10px;border-radius:8px;display:inline-block;margin-bottom:12px}.box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px;font-size:.88rem;line-height:1.5}input,textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1.5px solid #cbd5e1;font-size:1rem;margin-top:6px}.btn{width:100%;padding:14px;border:none;border-radius:12px;font-size:1rem;font-weight:800;cursor:pointer;margin-top:10px}.btn-green{background:#156632;color:#fff}.btn-map{display:block;text-align:center;text-decoration:none;background:#0b3a5b;color:#fff;padding:10px;border-radius:10px;font-weight:700;margin-top:8px}</style></head>
-      <body><div class="card"><h1>🏍️ Ghana Local Markets — Rider Handover</h1><div class="ref">${escH(order.reference)}</div>
+      <body><div class="card"><h1>🏍️ Ghana Local Markets — Rider Handover</h1><div class="ref">CODE: ${escH(order.teamSyncCode || order.reference)} • ${escH(order.reference)}</div>
       <div class="box"><div><strong>Customer:</strong> ${escH(order.customer?.name)} (<a href="tel:${escH(order.customer?.phone)}">${escH(order.customer?.phone)}</a>)</div>
       <div><strong>Location:</strong> ${escH(order.customer?.city)} — ${escH(order.customer?.address)}</div>
       <div><strong>Packaging:</strong> ${escH(order.packagingLabel || 'Branded Box')}</div>

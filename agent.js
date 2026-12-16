@@ -334,8 +334,9 @@ function renderMyPickups() {
       <div class="pickup-card">
         <div class="pickup-card-head">
           <div>
+            ${o.teamSyncCode ? `<div style="font-family:monospace; font-size:0.78rem; font-weight:900; color:#1d4ed8; background:#eff6ff; border:1px solid #bfdbfe; padding:2px 7px; border-radius:6px; display:inline-block; margin-bottom:3px;">🏷️ CODE: ${esc(o.teamSyncCode)}</div>` : ''}
             <div class="pickup-ref">${esc(o.reference)}</div>
-            <div style="font-size:0.74rem; color:#64748b;">${timeStr} • ${esc(o.deliveryOptionLabel || o.deliveryOption || 'Delivery')} • ${esc(o.deliverySpeed || '')}</div>
+            <div style="font-size:0.74rem; color:#64748b;">${timeStr} • ${esc(o.packagingLabel || 'Branded Box')} • ${esc(o.deliveryOptionLabel || o.deliveryOption || 'Delivery')}</div>
           </div>
           <span class="stage-pill ${pillClass}">${esc(o.status.replace(/-/g, ' '))}</span>
         </div>

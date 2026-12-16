@@ -931,57 +931,93 @@
             </div>
           </div>
 
-          <!-- 4. Automatic Purchase Notifications -->
+          <!-- 4. Automatic Purchase Notifications & 5-Party Sequential Chain -->
           <div class="cms-card" style="background:#fff; padding:1.15rem; border-radius:14px; border:1px solid var(--border-hairline);">
-            <h3 style="margin:0 0 0.85rem; font-size:1rem; color:var(--green-deep);">🔔 Automatic Purchase Notifications</h3>
-            <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.75rem; font-size:0.82rem; font-weight:700;">
-              <label><input type="checkbox" id="setAutoNotify" checked> Auto-Notify All on Purchase</label>
+            <h3 style="margin:0 0 0.85rem; font-size:1rem; color:var(--green-deep);">🔔 5-Party Chain Alerts &amp; Evolution API (WhatsApp)</h3>
+            <div style="display:flex; flex-wrap:wrap; gap:0.65rem; margin-bottom:0.75rem; font-size:0.8rem; font-weight:700;">
+              <label><input type="checkbox" id="setAutoNotify" checked> Auto-Notify All</label>
+              <label><input type="checkbox" id="setNotifStall" checked> 1. Vendor</label>
+              <label><input type="checkbox" id="setNotifAgent" checked> 2. Agent</label>
+              <label><input type="checkbox" id="setNotifRider" checked> 3. Rider</label>
+              <label><input type="checkbox" id="setNotifHub" checked> 4. Packaging</label>
+              <label><input type="checkbox" id="setNotifBackend" checked> 5. Backend</label>
               <label><input type="checkbox" id="setNotifCustomer" checked> Customer</label>
-              <label><input type="checkbox" id="setNotifStall" checked> Stall/Trader</label>
-              <label><input type="checkbox" id="setNotifAgent" checked> Field Agent</label>
-              <label><input type="checkbox" id="setNotifHub" checked> Packaging Hub</label>
             </div>
-            <div class="form-row-2">
+            <div class="form-row-3">
               <div class="cms-field-group">
-                <label class="cms-label">Packaging Hub Alert Phone</label>
+                <label class="cms-label">Packaging Hub Phone</label>
                 <input type="text" id="setNotifHubPhone" class="cms-input" value="0200001111">
               </div>
               <div class="cms-field-group">
-                <label class="cms-label">SMS Provider (Ghana)</label>
+                <label class="cms-label">Rider Dispatch Phone</label>
+                <input type="text" id="setNotifRiderPhone" class="cms-input" value="0547652091">
+              </div>
+              <div class="cms-field-group">
+                <label class="cms-label">Backend Ops Phone</label>
+                <input type="text" id="setNotifBackendPhone" class="cms-input" value="0204473577">
+              </div>
+            </div>
+
+            <div style="margin:0.6rem 0; padding:0.75rem; border-radius:10px; background:#f0fdf4; border:1px solid #bbf7d0;">
+              <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.55rem; font-size:0.82rem; font-weight:800; color:#156632;">
+                <label><input type="checkbox" id="setEvoEnabled"> Enable Evolution API (WhatsApp Line)</label>
+                <label><input type="checkbox" id="setEvoAutoReply" checked> AI Auto-Reply on WhatsApp</label>
+              </div>
+              <div class="form-row-2" style="margin-bottom:0.45rem;">
+                <div class="cms-field-group" style="margin:0;">
+                  <label class="cms-label">Evolution API Base URL</label>
+                  <input type="url" id="setEvoBaseUrl" class="cms-input" placeholder="e.g. https://evolution.ghanalocalmarkets.com">
+                </div>
+                <div class="cms-field-group" style="margin:0;">
+                  <label class="cms-label">Instance Name</label>
+                  <input type="text" id="setEvoInstance" class="cms-input" placeholder="ghanalocalmarkets">
+                </div>
+              </div>
+              <div class="form-row-2" style="margin-bottom:0.45rem;">
+                <div class="cms-field-group" style="margin:0;">
+                  <label class="cms-label">Evolution API Key</label>
+                  <input type="password" id="setEvoApiKey" class="cms-input" placeholder="Paste Evolution apikey">
+                </div>
+                <div class="cms-field-group" style="margin:0;">
+                  <label class="cms-label">Gemini AI Key (Optional Upgrade)</label>
+                  <input type="password" id="setGeminiKey" class="cms-input" placeholder="Paste Gemini API key">
+                </div>
+              </div>
+              <div style="font-size:0.73rem; color:#156632; margin-top:4px;">
+                <strong>Evolution Webhook URL:</strong> <code style="background:#fff; padding:2px 6px; border-radius:5px; border:1px solid #bbf7d0;">https://ghanalocalmarkets.com/api/webhooks/evolution</code> (Event: <code>MESSAGES_UPSERT</code>)
+              </div>
+              <div style="display:flex; gap:0.45rem; margin-top:0.55rem;">
+                <input type="tel" id="setEvoTestPhone" class="cms-input" placeholder="Test WhatsApp phone e.g. 0204473577" style="flex:1;">
+                <button type="button" class="btn-primary" onclick="testEvolutionApiSend()" style="padding:0.45rem 0.9rem; font-size:0.78rem; font-weight:800;">Test WhatsApp</button>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="cms-field-group">
+                <label class="cms-label">Fallback SMS Provider (Ghana)</label>
                 <select id="setSmsProvider" class="cms-input">
-                  <option value="none">In-App Portal Only (No SMS key yet)</option>
+                  <option value="none">None (Evolution / In-App)</option>
                   <option value="arkesel">Arkesel SMS (Ghana)</option>
                   <option value="hubtel">Hubtel SMS (Ghana)</option>
                 </select>
               </div>
-            </div>
-            <div class="form-row-2">
               <div class="cms-field-group">
-                <label class="cms-label">SMS Sender ID (max 11 chars)</label>
+                <label class="cms-label">SMS Sender ID / Arkesel Key</label>
                 <input type="text" id="setSmsSenderId" class="cms-input" value="GhanaMkts" maxlength="11">
               </div>
-              <div class="cms-field-group">
-                <label class="cms-label">Arkesel API Key (Optional)</label>
-                <input type="password" id="setArkeselKey" class="cms-input" placeholder="Paste Arkesel key">
-              </div>
             </div>
-            <div class="form-row-2">
-              <div class="cms-field-group">
-                <label class="cms-label">Hubtel Client ID (Optional)</label>
-                <input type="text" id="setHubtelId" class="cms-input" placeholder="Hubtel Client ID">
-              </div>
-              <div class="cms-field-group">
-                <label class="cms-label">Hubtel Client Secret (Optional)</label>
-                <input type="password" id="setHubtelSecret" class="cms-input" placeholder="Hubtel Secret">
-              </div>
+            <div class="form-row-3">
+              <input type="password" id="setArkeselKey" class="cms-input" placeholder="Arkesel API Key">
+              <input type="text" id="setHubtelId" class="cms-input" placeholder="Hubtel Client ID">
+              <input type="password" id="setHubtelSecret" class="cms-input" placeholder="Hubtel Secret">
             </div>
             <div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px dashed var(--border-hairline);">
-              <label style="font-size:0.82rem; font-weight:700; display:flex; align-items:center; gap:0.45rem; margin-bottom:0.45rem;">
-                <input type="checkbox" id="setWaCloudEnabled"> Enable Meta WhatsApp Business Cloud API
+              <label style="font-size:0.8rem; font-weight:700; display:flex; align-items:center; gap:0.45rem; margin-bottom:0.4rem;">
+                <input type="checkbox" id="setWaCloudEnabled"> Meta WhatsApp Business Cloud API (Optional Alternative)
               </label>
               <div class="form-row-2">
                 <input type="text" id="setWaPhoneId" class="cms-input" placeholder="Meta Phone Number ID">
-                <input type="password" id="setWaToken" class="cms-input" placeholder="Meta Permanent Access Token">
+                <input type="password" id="setWaToken" class="cms-input" placeholder="Meta Access Token">
               </div>
             </div>
           </div>
@@ -1468,6 +1504,6 @@
 
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="admin.js?v=2026.17"></script>
+  <script src="admin.js?v=2026.18"></script>
 </body>
 </html>

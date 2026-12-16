@@ -262,7 +262,10 @@ function renderPackagingOrdersTable() {
     }
 
     tr.innerHTML = `
-      <td><span class="ref-code" style="color:var(--green-deep);">${esc(o.reference)}</span></td>
+      <td>
+        ${o.teamSyncCode ? `<div style="font-family:monospace; font-size:0.82rem; font-weight:900; color:#1d4ed8; background:#eff6ff; border:1px solid #bfdbfe; padding:2px 6px; border-radius:6px; display:inline-block; margin-bottom:3px;">🏷️ ${esc(o.teamSyncCode)}</div><br>` : ''}
+        <span class="ref-code" style="color:var(--green-deep);">${esc(o.reference)}</span>
+      </td>
       <td>
         <div class="cell-name">${esc(o.assignedAgent?.name || o.runner?.name || 'General Desk')}</div>
         <div class="cell-sub">${esc(o.assignedAgent?.phone || o.runner?.phone || '')}</div>
@@ -1020,7 +1023,10 @@ function renderOrdersTable() {
     `).join('');
 
     tr.innerHTML = `
-      <td><span class="ref-code" style="color:var(--green-deep);">${esc(o.reference)}</span></td>
+      <td>
+        ${o.teamSyncCode ? `<div style="font-family:monospace; font-size:0.82rem; font-weight:900; color:#1d4ed8; background:#eff6ff; border:1px solid #bfdbfe; padding:2px 6px; border-radius:6px; display:inline-block; margin-bottom:3px;">🏷️ ${esc(o.teamSyncCode)}</div><br>` : ''}
+        <span class="ref-code" style="color:var(--green-deep);">${esc(o.reference)}</span>
+      </td>
       <td>
         <span class="cell-name">${dateStr} ${timeStr}</span>
         <div class="cell-sub" style="font-weight:700; color:var(--gold-warm);">${esc(o.deliverySpeed || 'Standard')}</div>
@@ -2644,8 +2650,18 @@ async function loadPlatformSettingsAdmin() {
     if ($('setNotifCustomer')) $('setNotifCustomer').checked = n.notifyCustomer !== false;
     if ($('setNotifStall')) $('setNotifStall').checked = n.notifyStall !== false;
     if ($('setNotifAgent')) $('setNotifAgent').checked = n.notifyAgent !== false;
+    if ($('setNotifRider')) $('setNotifRider').checked = n.notifyRider !== false;
     if ($('setNotifHub')) $('setNotifHub').checked = n.notifyPackagingHub !== false;
+    if ($('setNotifBackend')) $('setNotifBackend').checked = n.notifyBackend !== false;
     if ($('setNotifHubPhone')) $('setNotifHubPhone').value = n.packagingHubPhone || '0200001111';
+    if ($('setNotifRiderPhone')) $('setNotifRiderPhone').value = n.riderDispatchPhone || '0547652091';
+    if ($('setNotifBackendPhone')) $('setNotifBackendPhone').value = n.backendOpsPhone || '0204473577';
+    if ($('setEvoEnabled')) $('setEvoEnabled').checked = !!n.evolutionEnabled;
+    if ($('setEvoAutoReply')) $('setEvoAutoReply').checked = n.evolutionAutoReply !== false;
+    if ($('setEvoBaseUrl')) $('setEvoBaseUrl').value = n.evolutionBaseUrl || '';
+    if ($('setEvoInstance')) $('setEvoInstance').value = n.evolutionInstance || 'ghanalocalmarkets';
+    if ($('setEvoApiKey')) $('setEvoApiKey').value = n.evolutionApiKey || '';
+    if ($('setGeminiKey')) $('setGeminiKey').value = (s.ai && s.ai.geminiApiKey) || '';
     if ($('setSmsProvider')) $('setSmsProvider').value = n.smsProvider || 'none';
     if ($('setSmsSenderId')) $('setSmsSenderId').value = n.smsSenderId || 'GhanaMkts';
     if ($('setArkeselKey')) $('setArkeselKey').value = n.arkeselApiKey || '';
@@ -2734,8 +2750,17 @@ async function savePlatformSettings() {
       notifyCustomer: $('setNotifCustomer') ? $('setNotifCustomer').checked : true,
       notifyStall: $('setNotifStall') ? $('setNotifStall').checked : true,
       notifyAgent: $('setNotifAgent') ? $('setNotifAgent').checked : true,
+      notifyRider: $('setNotifRider') ? $('setNotifRider').checked : true,
       notifyPackagingHub: $('setNotifHub') ? $('setNotifHub').checked : true,
+      notifyBackend: $('setNotifBackend') ? $('setNotifBackend').checked : true,
       packagingHubPhone: $('setNotifHubPhone')?.value.trim() || '0200001111',
+      riderDispatchPhone: $('setNotifRiderPhone')?.value.trim() || '0547652091',
+      backendOpsPhone: $('setNotifBackendPhone')?.value.trim() || '0204473577',
+      evolutionEnabled: $('setEvoEnabled') ? $('setEvoEnabled').checked : false,
+      evolutionAutoReply: $('setEvoAutoReply') ? $('setEvoAutoReply').checked : true,
+      evolutionBaseUrl: $('setEvoBaseUrl')?.value.trim() || '',
+      evolutionInstance: $('setEvoInstance')?.value.trim() || 'ghanalocalmarkets',
+      evolutionApiKey: $('setEvoApiKey')?.value.trim() || '',
       smsProvider: $('setSmsProvider')?.value || 'none',
       smsSenderId: $('setSmsSenderId')?.value.trim() || 'GhanaMkts',
       arkeselApiKey: $('setArkeselKey')?.value.trim() || '',
@@ -2744,6 +2769,10 @@ async function savePlatformSettings() {
       whatsappCloudEnabled: $('setWaCloudEnabled') ? $('setWaCloudEnabled').checked : false,
       whatsappPhoneNumberId: $('setWaPhoneId')?.value.trim() || '',
       whatsappAccessToken: $('setWaToken')?.value.trim() || ''
+    },
+    ai: {
+      chatbotEnabled: true,
+      geminiApiKey: $('setGeminiKey')?.value.trim() || ''
     }
   };
 
@@ -2779,6 +2808,23 @@ async function markSellerPayoutPaid(orderId) {
     await loadOrders(true);
   } catch (err) {
     toast('Payout error: ' + err.message, true);
+  }
+}
+
+async function testEvolutionApiSend() {
+  const phone = ($('setEvoTestPhone')?.value || '').trim();
+  if (!phone) { toast('Enter a WhatsApp phone number to test Evolution API.', true); return; }
+  await savePlatformSettings();
+  try {
+    const res = await api('/api/admin/evolution/test', {
+      method: 'POST',
+      body: JSON.stringify({ phone })
+    });
+    const json = await res.json();
+    if (!res.ok || !json.ok) throw new Error(json.error || json.result?.status || 'Evolution test failed');
+    toast('✓ Test WhatsApp message sent via Evolution API!', false, 'gold');
+  } catch (err) {
+    toast('Evolution API test failed: ' + err.message, true);
   }
 }
 

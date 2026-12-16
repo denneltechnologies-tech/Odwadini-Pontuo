@@ -4897,8 +4897,11 @@
             </div>
 
             <div>
-              <label style="font-size:0.82rem; font-weight:700;">Packaging Type &amp; Box Size *</label>
-              <select id="checkoutPackagingType" onchange="handlePackagingTypeChange()"
+              <label style="font-size:0.82rem; font-weight:700; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
+                <span>Packaging Type &amp; Box Size (Auto-Selected for Your Items) *</span>
+                <span id="checkoutPackagingAutoBadge" style="font-size:0.71rem; font-weight:800; color:#156632; background:rgba(21,102,50,0.1); padding:2px 8px; border-radius:999px;">✨ Smart Auto-Box</span>
+              </label>
+              <select id="checkoutPackagingType" onchange="handlePackagingTypeChange(true)"
                 style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:4px;">
                 <option value="small" data-price="5" data-transport="motorbike">Small Branded Bag / Box — GH₵ 5.00 (Motorbike)</option>
                 <option value="medium" data-price="10" data-transport="motorbike">Medium Branded Box — GH₵ 10.00 (Motorbike)</option>
@@ -4906,7 +4909,7 @@
                 <option value="cold" data-price="15" data-transport="motorbike">Insulated Cold-Chain Pack — GH₵ 15.00 (Fresh Fish / Meat)</option>
               </select>
               <div id="checkoutPackagingHint" style="font-size:0.73rem; color:var(--color-ink-muted); margin-top:3px;">
-                Large/Bulk boxes automatically pair with Car / Van transport for safe handling.
+                Automatically chosen from your items' weight &amp; perishability. You can upgrade if needed.
               </div>
             </div>
 
@@ -5077,9 +5080,54 @@
 
   <div id="toastNotification" class="toast-notification"></div>
 
+  <!-- FLOATING AI SHOPPING ASSISTANT CHATBOT (Synced with WhatsApp / Evolution API) -->
+  <div id="glmAiChatLauncher" style="position:fixed; bottom:22px; left:20px; z-index:940;">
+    <button type="button" onclick="toggleAiChatWidget()" id="glmAiChatToggleBtn"
+      style="display:inline-flex; align-items:center; gap:0.55rem; background:linear-gradient(135deg,#0f291c,#156632); color:#ffffff; border:2px solid rgba(255,255,255,0.22); border-radius:999px; padding:0.72rem 1.15rem; font-size:0.86rem; font-weight:800; box-shadow:0 10px 28px rgba(15,41,28,0.34); cursor:pointer;">
+      <span style="font-size:1.1rem;">🤖</span>
+      <span>Ask Markets AI</span>
+    </button>
+  </div>
+
+  <div id="glmAiChatPanel" style="display:none; position:fixed; bottom:84px; left:20px; width:min(370px, calc(100vw - 32px)); max-height:74vh; background:#ffffff; border-radius:18px; border:1.5px solid #cbd5e1; box-shadow:0 22px 50px rgba(15,23,42,0.28); z-index:950; flex-direction:column; overflow:hidden;">
+    <div style="background:linear-gradient(135deg,#0f291c,#156632); color:#fff; padding:0.85rem 1rem; display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-weight:800; font-size:0.94rem;">🤖 Ghana Local Markets AI</div>
+        <div style="font-size:0.72rem; color:#a7f3d0;">Live 400+ stalls • Kilos &amp; Prices • Synced with WhatsApp</div>
+      </div>
+      <button type="button" onclick="toggleAiChatWidget(false)" style="background:rgba(255,255,255,0.16); border:none; color:#fff; width:30px; height:30px; border-radius:50%; font-size:1.1rem; cursor:pointer;">&times;</button>
+    </div>
+
+    <div id="glmAiChatMessages" style="flex:1; overflow-y:auto; padding:0.85rem; background:#f8fafc; display:flex; flex-direction:column; gap:0.6rem; min-height:220px; max-height:360px;">
+      <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:0.7rem 0.85rem; font-size:0.83rem; line-height:1.45; color:#0f172a;">
+        <strong>Akwaaba! 🇬🇭</strong> Ask me about any product, market stall, kilo prices, packaging, or delivery — or tap a quick question below:
+        <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:0.55rem;">
+          <button type="button" onclick="sendQuickAiPrompt('Fresh fish or tomatoes in kilos')" style="background:#f0fdf4; color:#156632; border:1px solid #bbf7d0; border-radius:999px; padding:3px 9px; font-size:0.72rem; font-weight:700; cursor:pointer;">🐟 Fish/Produce in Kilos</button>
+          <button type="button" onclick="sendQuickAiPrompt('White gari prices in Kaneshie')" style="background:#f0fdf4; color:#156632; border:1px solid #bbf7d0; border-radius:999px; padding:3px 9px; font-size:0.72rem; font-weight:700; cursor:pointer;">🌾 White Gari</button>
+          <button type="button" onclick="sendQuickAiPrompt('How do delivery and packaging work?')" style="background:#fffbeb; color:#92400e; border:1px solid #fde68a; border-radius:999px; padding:3px 9px; font-size:0.72rem; font-weight:700; cursor:pointer;">📦 Delivery &amp; Boxes</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="padding:0.65rem 0.8rem; background:#ffffff; border-top:1px solid #e2e8f0;">
+      <form id="glmAiChatForm" onsubmit="handleAiChatSubmit(event)" style="display:flex; gap:0.45rem;">
+        <input type="text" id="glmAiChatInput" placeholder="Ask about gari, tilapia, kente, kilos..." required
+          style="flex:1; padding:0.55rem 0.75rem; border-radius:10px; border:1.5px solid #cbd5e1; font-size:0.84rem;">
+        <button type="submit" id="glmAiChatSendBtn" style="background:#156632; color:#fff; border:none; border-radius:10px; padding:0 0.9rem; font-weight:800; font-size:0.84rem; cursor:pointer;">Send</button>
+      </form>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.45rem; gap:0.4rem;">
+        <a id="glmAiWhatsappContinue" href="https://wa.me/233204473577?text=Hello%20Ghana%20Local%20Markets%2C%20I%20would%20like%20help%20shopping%20for%20market%20products." target="_blank" rel="noopener" data-glm-logged="1"
+          style="font-size:0.74rem; font-weight:800; color:#15803d; text-decoration:none;">
+          💬 Continue this chat on WhatsApp &rarr;
+        </a>
+        <span style="font-size:0.68rem; color:#94a3b8;">Powered by Evolution API</span>
+      </div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <!-- Master JavaScript Application -->
-  <script src="app.js?v=2026.54"></script>
+  <script src="app.js?v=2026.55"></script>
 </body>
 
 </html>
