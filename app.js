@@ -2582,11 +2582,23 @@ function renderBusinessCard(v) {
           <i class="fa fa-clock"></i> 24 Hour Market
         </span>
   ` : '';
-  const featuredBadge = v.isFeatured ? `
+  const tier = String(v.boostTier || (v.isFeatured ? 'featured' : 'none')).toLowerCase();
+  const featuredBadge = tier === 'diamond' ? `
+        <span style="position:absolute; bottom:12px; left:12px; background:linear-gradient(135deg,#0284c7,#6366f1); color:#fff; padding:4px 10px; border-radius:8px; font-size:0.7rem; font-weight:900; letter-spacing:0.4px; box-shadow:0 2px 10px rgba(2,132,199,0.45); z-index:3;">
+          💎 DIAMOND STALL
+        </span>
+  ` : tier === 'vip-gold' ? `
+        <span style="position:absolute; bottom:12px; left:12px; background:linear-gradient(135deg,#b45309,#f59e0b); color:#fff; padding:4px 10px; border-radius:8px; font-size:0.7rem; font-weight:900; letter-spacing:0.4px; box-shadow:0 2px 8px rgba(180,83,9,0.4); z-index:3;">
+          👑 VIP GOLD
+        </span>
+  ` : (tier === 'featured' || v.isFeatured) ? `
         <span style="position:absolute; bottom:12px; left:12px; background:linear-gradient(135deg,#d97706,#f59e0b); color:#fff; padding:4px 10px; border-radius:8px; font-size:0.7rem; font-weight:800; letter-spacing:0.4px; box-shadow:0 2px 8px rgba(0,0,0,0.28); z-index:3;">
-          ⭐ TOP FEATURED
+          ⭐ FEATURED
         </span>
   ` : '';
+  const verifiedChip = v.isVerifiedBadge
+    ? `<span style="position:absolute; bottom:12px; right:12px; background:linear-gradient(135deg,#15803d,#22c55e); color:#fff; padding:4px 10px; border-radius:8px; font-size:0.7rem; font-weight:800; display:flex; align-items:center; gap:4px; z-index:2; box-shadow:0 2px 6px rgba(21,128,61,0.35);">✓ ID Verified Stall</span>`
+    : `<span style="position:absolute; bottom:12px; right:12px; background:rgba(41,176,84,0.92); color:#fff; padding:4px 10px; border-radius:8px; font-size:0.7rem; font-weight:700; display:flex; align-items:center; gap:4px; z-index:2;"><span style="width:6px; height:6px; background:#fff; border-radius:50%; display:inline-block;"></span> Verified</span>`;
   const isFoodOrPerishable = /^(produce|fish|grain|spices|oil|meat)$/i.test(v.category || '') ||
     /(fish|tilapia|koobi|meat|tomato|pepper|onion|plantain|yam|cassava|gari|rice|beans|ginger|honey|palm oil|coconut oil|fresh|produce|vegetable|fruit)/i.test(`${v.product || ''} ${v.categoryName || ''}`);
   const weightPickerHtml = isFoodOrPerishable ? `
@@ -2616,9 +2628,7 @@ function renderBusinessCard(v) {
         </span>
         ${nightBadge}
         ${featuredBadge}
-        <span style="position:absolute; bottom:12px; right:12px; background:rgba(41,176,84,0.92); color:#fff; padding:4px 10px; border-radius:8px; font-size:0.7rem; font-weight:700; display:flex; align-items:center; gap:4px; z-index:2;">
-          <span style="width:6px; height:6px; background:#fff; border-radius:50%; display:inline-block;"></span> Verified
-        </span>
+        ${verifiedChip}
       </div>
       <div class="product-card-body">
         <div style="display:flex; align-items:center; gap:0.65rem; margin-bottom:0.75rem;">
@@ -2685,6 +2695,14 @@ function renderAllMarketPlaces() {
       return (v.market || '').toLowerCase() === mKey.toLowerCase();
     });
 
+    const tierRank = (v) => {
+      const t = String(v.boostTier || (v.isFeatured ? 'featured' : 'none')).toLowerCase();
+      if (t === 'diamond') return 4;
+      if (t === 'vip-gold') return 3;
+      if (t === 'featured' || v.isFeatured) return 2;
+      if (v.isVerifiedBadge) return 1;
+      return 0;
+    };
     const filtered = marketVendors.filter(v => {
       // Category filter
       if (state.category !== 'all' && v.category.toLowerCase() !== state.category.toLowerCase()) {
@@ -2702,7 +2720,7 @@ function renderAllMarketPlaces() {
         }
       }
       return true;
-    });
+    }).sort((a, b) => tierRank(b) - tierRank(a));
 
     if (filtered.length === 0) {
       grid.innerHTML = `
@@ -4099,6 +4117,97 @@ window.handlePackagingTypeChange = function(isManual = false) {
     if (hint && pkgDef && pkgDef.description) hint.textContent = pkgDef.description;
   }
   updateDeliveryFee();
+};
+
+/* ==========================================================================
+   PHASE 1 REVENUE FLOWS: MARKET LIST CONCIERGE RUN & B2B / DIASPORA BULK DESK
+   ========================================================================== */
+window.submitMarketListRun = async function(ev) {
+  if (ev && ev.preventDefault) ev.preventDefault();
+  const btn = document.getElementById('runSubmitBtn');
+  const payload = {
+    market: document.getElementById('runMarket')?.value || 'Makola Market (Accra)',
+    estimatedBudget: Number(document.getElementById('runBudget')?.value || 200),
+    marketList: (document.getElementById('runListText')?.value || '').trim(),
+    customerName: (document.getElementById('runCustomerName')?.value || '').trim(),
+    customerPhone: (document.getElementById('runCustomerPhone')?.value || '').trim(),
+    deliveryCity: (document.getElementById('runDeliveryCity')?.value || '').trim(),
+    deliveryAddress: (document.getElementById('runDeliveryAddress')?.value || '').trim()
+  };
+  if (!payload.marketList || !payload.customerName || !payload.customerPhone) {
+    if (typeof showToast === 'function') showToast('Please enter your market list, name, and phone.', 'gold');
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = 'Dispatching Personal Runner...'; }
+  try {
+    const endpoints = typeof getMiddlewareApiEndpoints === 'function' ? getMiddlewareApiEndpoints('/api/market-runs') : ['/api/market-runs'];
+    let resJson = null;
+    for (const url of endpoints) {
+      try {
+        const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        resJson = await r.json();
+        if (r.ok && resJson && resJson.ok) break;
+      } catch (e) {}
+    }
+    if (!resJson || !resJson.ok) throw new Error(resJson?.error || 'Could not dispatch market run');
+    const ord = resJson.order;
+    closeModal('modal-market-run');
+    document.getElementById('marketRunForm')?.reset();
+    if (typeof showOrderConfirmationModal === 'function') {
+      showOrderConfirmationModal(ord, true);
+    } else if (typeof showToast === 'function') {
+      showToast(`✓ Market Run Dispatched! Code: ${ord.teamSyncCode} | PIN: ${ord.deliveryPin}`, 'green', 6000);
+    }
+  } catch (err) {
+    if (typeof showToast === 'function') showToast('Error: ' + err.message, 'gold');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🚀 Dispatch Personal Market Runner'; }
+  }
+};
+
+window.submitB2bBulkOrder = async function(ev) {
+  if (ev && ev.preventDefault) ev.preventDefault();
+  const btn = document.getElementById('b2bSubmitBtn');
+  const payload = {
+    buyerType: document.getElementById('b2bBuyerType')?.value || 'chop-bar',
+    frequency: document.getElementById('b2bFrequency')?.value || 'weekly',
+    businessName: (document.getElementById('b2bBusinessName')?.value || '').trim(),
+    contactPhone: (document.getElementById('b2bPhone')?.value || '').trim(),
+    market: document.getElementById('b2bMarket')?.value || 'Makola / Agbogbloshie Wholesale',
+    estimatedBudget: Number(document.getElementById('b2bBudget')?.value || 1500),
+    itemsText: (document.getElementById('b2bItemsText')?.value || '').trim(),
+    deliveryCity: (document.getElementById('b2bCity')?.value || '').trim(),
+    deliveryAddress: (document.getElementById('b2bAddress')?.value || '').trim()
+  };
+  if (!payload.businessName || !payload.contactPhone || !payload.itemsText) {
+    if (typeof showToast === 'function') showToast('Please enter business name, phone, and bulk items.', 'gold');
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = 'Submitting Bulk Order...'; }
+  try {
+    const endpoints = typeof getMiddlewareApiEndpoints === 'function' ? getMiddlewareApiEndpoints('/api/b2b-orders') : ['/api/b2b-orders'];
+    let resJson = null;
+    for (const url of endpoints) {
+      try {
+        const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        resJson = await r.json();
+        if (r.ok && resJson && resJson.ok) break;
+      } catch (e) {}
+    }
+    if (!resJson || !resJson.ok) throw new Error(resJson?.error || 'Could not submit B2B bulk order');
+    const ord = resJson.order;
+    closeModal('modal-b2b-desk');
+    document.getElementById('b2bDeskForm')?.reset();
+    if (typeof showOrderConfirmationModal === 'function') {
+      showOrderConfirmationModal(ord, true);
+    } else if (typeof showToast === 'function') {
+      showToast(`✓ B2B Bulk Order Logged! Code: ${ord.teamSyncCode} | Ref: ${ord.reference}`, 'green', 6000);
+    }
+  } catch (err) {
+    if (typeof showToast === 'function') showToast('Error: ' + err.message, 'gold');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '📦 Submit B2B / Diaspora Bulk Order'; }
+  }
 };
 
 /* ==========================================================================

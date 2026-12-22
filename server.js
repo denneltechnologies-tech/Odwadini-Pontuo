@@ -88,16 +88,27 @@ let contentWriteQueue = Promise.resolve();
 let settingsWriteQueue = Promise.resolve();
 
 const DEFAULT_PLATFORM_SETTINGS = {
-  buyerServiceChargePct: 10,
+  buyerServiceChargePct: 5,
+  escrowProtectionPct: 1.5,
+  sellerFeeMode: 'flat', // 'flat' | 'percent' | 'both'
+  sellerFlatFee: 5,
   sellerCommissionPct: 10,
+  marketRunFee: 20,
+  verifiedBadgeFee: 30,
+  b2bMarkupPct: 6,
+  boostTiers: {
+    featuredWeekly: 30,
+    vipGoldMonthly: 100,
+    diamondMonthly: 250
+  },
   cancellationFeeType: 'flat', // 'flat' | 'percent'
   cancellationFeeValue: 15,
   freeCancelBeforeStage: 'stall-notified',
-  topAdWeeklyFee: 50,
-  topAdMonthlyFee: 150,
+  topAdWeeklyFee: 30,
+  topAdMonthlyFee: 100,
   subscriptionPromoFree: true,
   subscriptionFreeLimit: 500,
-  subscriptionMonthlyFee: 30,
+  subscriptionMonthlyFee: 50,
   sellerPayoutTiming: 'at-pickup', // 'at-pickup' | 'same-day-qc' | 't+1' | 't+2' | 't+3' | 'custom'
   sellerPayoutCustomValue: 3,
   sellerPayoutCustomUnit: 'days', // 'hours' | 'days'
@@ -155,6 +166,7 @@ function mergeSettings(raw) {
     ...DEFAULT_PLATFORM_SETTINGS,
     ...src,
     deliveryRates: { ...DEFAULT_PLATFORM_SETTINGS.deliveryRates, ...(src.deliveryRates || {}) },
+    boostTiers: { ...DEFAULT_PLATFORM_SETTINGS.boostTiers, ...(src.boostTiers || {}) },
     packagingTypes: Array.isArray(src.packagingTypes) && src.packagingTypes.length
       ? src.packagingTypes.map(p => ({
           id: String(p.id || 'box_' + crypto.randomBytes(2).toString('hex')),
@@ -173,7 +185,14 @@ function getPublicSettings() {
   const s = platformSettings || DEFAULT_PLATFORM_SETTINGS;
   return {
     buyerServiceChargePct: Number(s.buyerServiceChargePct) || 0,
+    escrowProtectionPct: Number(s.escrowProtectionPct) || 0,
+    sellerFeeMode: ['flat', 'percent', 'both'].includes(s.sellerFeeMode) ? s.sellerFeeMode : 'flat',
+    sellerFlatFee: Number(s.sellerFlatFee) || 0,
     sellerCommissionPct: Number(s.sellerCommissionPct) || 0,
+    marketRunFee: Number(s.marketRunFee) || 20,
+    verifiedBadgeFee: Number(s.verifiedBadgeFee) || 30,
+    b2bMarkupPct: Number(s.b2bMarkupPct) || 6,
+    boostTiers: s.boostTiers || DEFAULT_PLATFORM_SETTINGS.boostTiers,
     cancellationFeeType: s.cancellationFeeType || 'flat',
     cancellationFeeValue: Number(s.cancellationFeeValue) || 0,
     freeCancelBeforeStage: s.freeCancelBeforeStage || 'stall-notified',
@@ -1391,6 +1410,9 @@ async function handleApi(req, res, pathname) {
       rating: 5.0,
       reviews: 1,
       verified: true,
+      isVerifiedBadge: d.verified_badge === 'yes' || d.verified_badge === true || d.isVerifiedBadge === true,
+      boostTier: ['featured', 'vip-gold', 'diamond'].includes(String(d.boost_tier || d.boostTier || '').toLowerCase()) ? String(d.boost_tier || d.boostTier).toLowerCase() : 'none',
+      isFeatured: ['featured', 'vip-gold', 'diamond'].includes(String(d.boost_tier || d.boostTier || '').toLowerCase()),
       isNightMarket: marketKey === 'night-market',
       logo: 'assets/images/logo.png',
       description: `Verified stall onboarded via Ghana Local Markets (${sub.reference}).`,
@@ -1603,9 +1625,13 @@ async function handleApi(req, res, pathname) {
     const computedSubtotal = enrichedItems.reduce((sum, it) => sum + (it.price * it.quantity), 0);
     const subtotal = roundMoney(body.subtotal != null ? body.subtotal : computedSubtotal);
 
-    const buyerServiceChargePct = Number(s.buyerServiceChargePct != null ? s.buyerServiceChargePct : 10);
+    const buyerServiceChargePct = Number(s.buyerServiceChargePct != null ? s.buyerServiceChargePct : 5);
     const buyerServiceCharge = roundMoney(
       body.buyerServiceCharge != null ? body.buyerServiceCharge : (subtotal * buyerServiceChargePct / 100)
+    );
+    const escrowProtectionPct = Number(s.escrowProtectionPct != null ? s.escrowProtectionPct : 1.5);
+    const escrowProtectionFee = roundMoney(
+      body.escrowProtectionFee != null ? body.escrowProtectionFee : (subtotal * escrowProtectionPct / 100)
     );
 
     const autoPkg = recommendPackagingForItems(enrichedItems, s.packagingTypes);
@@ -1618,11 +1644,20 @@ async function handleApi(req, res, pathname) {
 
     const deliveryFee = roundMoney(body.deliveryFee != null ? body.deliveryFee : 0);
     const totalAmount = roundMoney(
-      body.totalAmount != null ? body.totalAmount : (subtotal + buyerServiceCharge + packagingFee + deliveryFee)
+      body.totalAmount != null ? body.totalAmount : (subtotal + buyerServiceCharge + escrowProtectionFee + packagingFee + deliveryFee)
     );
 
+    const sellerFeeMode = ['flat', 'percent', 'both'].includes(s.sellerFeeMode) ? s.sellerFeeMode : 'flat';
+    const sellerFlatFee = Number(s.sellerFlatFee != null ? s.sellerFlatFee : 5);
     const sellerCommissionPct = Number(s.sellerCommissionPct != null ? s.sellerCommissionPct : 10);
-    const sellerCommissionAmount = roundMoney(subtotal * sellerCommissionPct / 100);
+    let sellerCommissionAmount = 0;
+    if (sellerFeeMode === 'flat') {
+      sellerCommissionAmount = roundMoney(Math.min(subtotal, sellerFlatFee));
+    } else if (sellerFeeMode === 'both') {
+      sellerCommissionAmount = roundMoney(Math.min(subtotal, sellerFlatFee + (subtotal * sellerCommissionPct / 100)));
+    } else {
+      sellerCommissionAmount = roundMoney(subtotal * sellerCommissionPct / 100);
+    }
     const sellerNetPayout = roundMoney(Math.max(0, subtotal - sellerCommissionAmount));
     const payoutTiming = s.sellerPayoutTiming || 'at-pickup';
     let payoutDelayMs = 0;
@@ -1709,11 +1744,15 @@ async function handleApi(req, res, pathname) {
       subtotal,
       buyerServiceChargePct,
       buyerServiceCharge,
+      escrowProtectionPct,
+      escrowProtectionFee,
       packagingType: pkgTypeId,
       packagingLabel,
       packagingFee,
       deliveryFee,
       totalAmount,
+      sellerFeeMode,
+      sellerFlatFee,
       sellerCommissionPct,
       sellerCommissionAmount,
       sellerNetPayout,
@@ -2664,6 +2703,9 @@ async function handleApi(req, res, pathname) {
       rating: 5.0,
       reviews: 1,
       verified: true,
+      isVerifiedBadge: d.verified_badge === 'yes' || d.verified_badge === true || d.isVerifiedBadge === true,
+      boostTier: ['featured', 'vip-gold', 'diamond'].includes(String(d.boost_tier || d.boostTier || '').toLowerCase()) ? String(d.boost_tier || d.boostTier).toLowerCase() : 'none',
+      isFeatured: ['featured', 'vip-gold', 'diamond'].includes(String(d.boost_tier || d.boostTier || '').toLowerCase()),
       isNightMarket: marketKey === 'night-market',
       logo: 'assets/images/logo.png',
       description: String(body.description || `Verified stall onboarded by Field Agent ${agent.name}.`).trim(),
@@ -2830,6 +2872,7 @@ async function handleApi(req, res, pathname) {
       ...prev,
       ...body,
       deliveryRates: { ...(prev.deliveryRates || {}), ...(body.deliveryRates || {}) },
+      boostTiers: { ...(prev.boostTiers || {}), ...(body.boostTiers || {}) },
       notifications: { ...(prev.notifications || {}), ...(body.notifications || {}) },
       ai: { ...(prev.ai || {}), ...(body.ai || {}) },
       packagingTypes: Array.isArray(body.packagingTypes) && body.packagingTypes.length ? body.packagingTypes : prev.packagingTypes
@@ -2839,6 +2882,195 @@ async function handleApi(req, res, pathname) {
     sendJson(res, 200, { ok: true, settings: platformSettings, publicSettings: getPublicSettings() });
     return;
   }
+
+    // Save new Market List Concierge Run ("Send Your Market List — We Shop For You")
+    if (method === 'POST' && pathname === '/api/market-runs') {
+      const body = await readBody(req, 128 * 1024);
+      const customerName = String(body.customerName || '').trim();
+      const customerPhone = String(body.customerPhone || '').trim();
+      const marketListText = String(body.marketList || '').trim();
+      if (!customerName || !customerPhone || !marketListText) {
+        sendJson(res, 400, { ok: false, error: 'Name, phone, and market list are required.' });
+        return;
+      }
+      const s = platformSettings || DEFAULT_PLATFORM_SETTINGS;
+      const estimatedBudget = Math.max(20, Number(body.estimatedBudget) || 150);
+      const marketName = String(body.market || 'Makola Market').trim();
+      const marketRunFee = Number(s.marketRunFee != null ? s.marketRunFee : 20);
+      const escrowProtectionPct = Number(s.escrowProtectionPct != null ? s.escrowProtectionPct : 1.5);
+      const escrowProtectionFee = roundMoney(estimatedBudget * escrowProtectionPct / 100);
+      const hasPerishable = /(fish|tilapia|meat|tomato|pepper|onion|plantain|yam|fresh|vegetable|fruit|kontomire|okro)/i.test(marketListText);
+      const pkgTypeId = hasPerishable ? 'cold' : 'medium';
+      const pkgDef = (s.packagingTypes || []).find(p => p.id === pkgTypeId) || { id: 'medium', name: 'Medium Branded Box', price: 10, transport: 'motorbike' };
+      const deliveryFee = roundMoney(Number(body.deliveryFee) || 25);
+      const totalAmount = roundMoney(estimatedBudget + marketRunFee + escrowProtectionFee + Number(pkgDef.price || 10) + deliveryFee);
+
+      const reference = `RUN-${Date.now().toString().slice(-6)}${crypto.randomInt(10, 99)}`;
+      const teamSyncCode = `GLM-${crypto.randomInt(1000, 9999)}`;
+      const deliveryPin = String(crypto.randomInt(1000, 9999));
+      const riderDeliveryToken = 'rdr_' + crypto.randomBytes(10).toString('hex');
+      const nowIso = new Date().toISOString();
+
+      const orderRecord = {
+        id: 'ord_' + crypto.randomBytes(8).toString('hex'),
+        reference,
+        teamSyncCode,
+        channel: 'market-list-run',
+        status: 'runner-assigned',
+        deliveryPin,
+        riderDeliveryToken,
+        routingQueue: 'general',
+        assignedAgent: { id: 'general', name: 'Personal Market Runner Desk', phone: (siteContent && siteContent.contact && siteContent.contact.whatsapp) || '0204473577' },
+        involvedAgents: [],
+        customer: {
+          name: customerName,
+          phone: customerPhone,
+          city: String(body.deliveryCity || 'Accra').trim(),
+          address: String(body.deliveryAddress || '').trim(),
+          notes: marketListText
+        },
+        items: [{
+          vendorId: 'concierge-run',
+          vendorName: `${marketName} Multi-Stall Concierge`,
+          vendorPhone: (siteContent && siteContent.contact && siteContent.contact.whatsapp) || '0204473577',
+          market: marketName,
+          stall: 'Multi-Stall Personal Shopper',
+          product: `Market List Run: ${marketListText.slice(0, 120)}`,
+          unit: 'Concierge List',
+          selectedUnit: 'Personal Market Run',
+          isPerishable: hasPerishable,
+          price: estimatedBudget,
+          quantity: 1,
+          lineTotal: estimatedBudget
+        }],
+        subtotal: estimatedBudget,
+        buyerServiceChargePct: 0,
+        buyerServiceCharge: marketRunFee,
+        marketRunFee,
+        escrowProtectionPct,
+        escrowProtectionFee,
+        packagingType: pkgDef.id,
+        packagingLabel: pkgDef.name,
+        packagingFee: Number(pkgDef.price || 10),
+        deliveryOption: pkgDef.transport || 'motorbike',
+        deliveryOptionLabel: 'Same-Day Market Runner',
+        deliverySpeed: 'Same-Day Express',
+        deliveryFee,
+        totalAmount,
+        sellerFeeMode: 'flat',
+        sellerFlatFee: Number(s.sellerFlatFee || 5),
+        sellerCommissionAmount: Number(s.sellerFlatFee || 5),
+        sellerNetPayout: roundMoney(Math.max(0, estimatedBudget - Number(s.sellerFlatFee || 5))),
+        payoutTiming: s.sellerPayoutTiming || 'at-pickup',
+        payoutStatus: 'pending',
+        paymentMethod: String(body.paymentMethod || 'Mobile Money (Escrow)').trim(),
+        paymentStatus: 'awaiting-confirmation',
+        notificationLog: [],
+        history: [{ status: 'runner-assigned', note: `Market List Concierge Run (${teamSyncCode}) submitted — GH₵ ${marketRunFee} shopper fee.`, at: nowIso }],
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
+
+      orders.unshift(orderRecord);
+      appendOrderJournalSync({ op: 'create', ts: nowIso, order: orderRecord });
+      await persistOrders();
+      dispatchOrderNotifications(orderRecord, 'market_run.created').catch(() => {});
+      sendJson(res, 201, { ok: true, order: orderRecord });
+      return;
+    }
+
+    // Save new B2B / Chop Bar / Restaurant & Diaspora Bulk Order
+    if (method === 'POST' && pathname === '/api/b2b-orders') {
+      const body = await readBody(req, 128 * 1024);
+      const businessName = String(body.businessName || '').trim();
+      const contactPhone = String(body.contactPhone || '').trim();
+      const itemsText = String(body.itemsText || '').trim();
+      if (!businessName || !contactPhone || !itemsText) {
+        sendJson(res, 400, { ok: false, error: 'Business/buyer name, phone, and bulk items list are required.' });
+        return;
+      }
+      const s = platformSettings || DEFAULT_PLATFORM_SETTINGS;
+      const estimatedBudget = Math.max(200, Number(body.estimatedBudget) || 1500);
+      const b2bMarkupPct = Number(s.b2bMarkupPct != null ? s.b2bMarkupPct : 6);
+      const b2bMarkupAmount = roundMoney(estimatedBudget * b2bMarkupPct / 100);
+      const buyerType = String(body.buyerType || 'chop-bar').trim();
+      const frequency = String(body.frequency || 'weekly').trim();
+      const pkgDef = (s.packagingTypes || []).find(p => p.id === 'large') || { id: 'large', name: 'Large / Bulk Box or Crate', price: 20, transport: 'car' };
+      const deliveryFee = roundMoney(Number(body.deliveryFee) || (buyerType === 'diaspora-uk-us' ? 180 : 65));
+      const totalAmount = roundMoney(estimatedBudget + b2bMarkupAmount + Number(pkgDef.price || 20) + deliveryFee);
+
+      const reference = `B2B-${Date.now().toString().slice(-6)}${crypto.randomInt(10, 99)}`;
+      const teamSyncCode = `GLM-${crypto.randomInt(1000, 9999)}`;
+      const deliveryPin = String(crypto.randomInt(1000, 9999));
+      const riderDeliveryToken = 'rdr_' + crypto.randomBytes(10).toString('hex');
+      const nowIso = new Date().toISOString();
+
+      const orderRecord = {
+        id: 'ord_' + crypto.randomBytes(8).toString('hex'),
+        reference,
+        teamSyncCode,
+        channel: 'b2b-bulk',
+        b2bMeta: { buyerType, frequency, market: String(body.market || 'Makola / Techiman Wholesale').trim() },
+        status: 'runner-assigned',
+        deliveryPin,
+        riderDeliveryToken,
+        routingQueue: 'general',
+        assignedAgent: { id: 'general', name: 'B2B Wholesale & Diaspora Desk', phone: (siteContent && siteContent.contact && siteContent.contact.whatsapp) || '0204473577' },
+        involvedAgents: [],
+        customer: {
+          name: businessName,
+          phone: contactPhone,
+          city: String(body.deliveryCity || 'Accra').trim(),
+          address: String(body.deliveryAddress || '').trim(),
+          notes: `[${buyerType} | ${frequency}] ${itemsText}`
+        },
+        items: [{
+          vendorId: 'b2b-wholesale',
+          vendorName: `${String(body.market || 'Wholesale Hub').trim()} Aggregation`,
+          vendorPhone: (siteContent && siteContent.contact && siteContent.contact.whatsapp) || '0204473577',
+          market: String(body.market || 'Makola / Techiman Wholesale').trim(),
+          stall: 'B2B Wholesale Desk',
+          product: `B2B Bulk (${frequency}): ${itemsText.slice(0, 120)}`,
+          unit: 'Bulk Sacks / Crates',
+          selectedUnit: 'Bulk Wholesale',
+          weightKg: 35,
+          isPerishable: true,
+          price: estimatedBudget,
+          quantity: 1,
+          lineTotal: estimatedBudget
+        }],
+        subtotal: estimatedBudget,
+        buyerServiceChargePct: b2bMarkupPct,
+        buyerServiceCharge: b2bMarkupAmount,
+        packagingType: pkgDef.id,
+        packagingLabel: pkgDef.name,
+        packagingFee: Number(pkgDef.price || 20),
+        deliveryOption: 'car',
+        deliveryOptionLabel: buyerType === 'diaspora-uk-us' ? 'Diaspora Export / DHL Packaging' : 'Car / Van Bulk Delivery',
+        deliverySpeed: frequency,
+        deliveryFee,
+        totalAmount,
+        sellerFeeMode: 'percent',
+        sellerCommissionPct: b2bMarkupPct,
+        sellerCommissionAmount: b2bMarkupAmount,
+        sellerNetPayout: estimatedBudget,
+        payoutTiming: s.sellerPayoutTiming || 'at-pickup',
+        payoutStatus: 'pending',
+        paymentMethod: String(body.paymentMethod || 'Invoice / Bank / MoMo').trim(),
+        paymentStatus: 'awaiting-confirmation',
+        notificationLog: [],
+        history: [{ status: 'runner-assigned', note: `B2B Bulk Order (${buyerType}, ${frequency}, ${teamSyncCode}) created — ${b2bMarkupPct}% aggregation margin.`, at: nowIso }],
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
+
+      orders.unshift(orderRecord);
+      appendOrderJournalSync({ op: 'create', ts: nowIso, order: orderRecord });
+      await persistOrders();
+      dispatchOrderNotifications(orderRecord, 'b2b_order.created').catch(() => {});
+      sendJson(res, 201, { ok: true, order: orderRecord });
+      return;
+    }
 
   // ==========================================
   // AI SHOPPING CHATBOT & EVOLUTION API WHATSAPP WEBHOOK
@@ -2922,6 +3154,25 @@ async function handleApi(req, res, pathname) {
       if (evoOut) sendResult = evoOut;
     }
     sendJson(res, 200, { ok: true, senderPhone, reply: aiRes.reply, productsCount: (aiRes.products || []).length, sendResult });
+    return;
+  }
+
+  // Admin 1-Click Vendor Verified Badge & Boost Tier Update
+  const vendorBoostMatch = pathname.match(/^\/api\/admin\/vendors\/([^/]+)\/boost$/);
+  if (method === 'POST' && vendorBoostMatch) {
+    if (!requireAdmin(req, res)) return;
+    const vid = decodeURIComponent(vendorBoostMatch[1]);
+    const v = vendors.find(item => item.id === vid);
+    if (!v) { sendJson(res, 404, { ok: false, error: 'Vendor not found' }); return; }
+    const body = await readBody(req);
+    if (typeof body.isVerifiedBadge === 'boolean') v.isVerifiedBadge = body.isVerifiedBadge;
+    if (body.boostTier !== undefined) {
+      const tier = String(body.boostTier || 'none').toLowerCase();
+      v.boostTier = ['none', 'featured', 'vip-gold', 'diamond'].includes(tier) ? tier : 'none';
+      v.isFeatured = v.boostTier !== 'none';
+    }
+    await persistVendors();
+    sendJson(res, 200, { ok: true, vendor: v });
     return;
   }
 

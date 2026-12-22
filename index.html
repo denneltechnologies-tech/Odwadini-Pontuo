@@ -253,6 +253,20 @@
           </button>
         </div>
 
+        <!-- Quick Revenue Action Bar: Concierge Market List Run & B2B / Diaspora Bulk Desk -->
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:0.65rem; margin-top:1.1rem;">
+          <button type="button" onclick="openModal('modal-market-run')"
+            style="display:inline-flex; align-items:center; gap:0.45rem; background:#ffffff; color:#156632; border:1.5px solid rgba(255,255,255,0.85); border-radius:999px; padding:0.55rem 1.05rem; font-size:0.82rem; font-weight:800; cursor:pointer; box-shadow:0 8px 20px rgba(0,0,0,0.16);">
+            <span>📝</span>
+            <span>Send Your Market List — We Shop For You (GH₵ 20)</span>
+          </button>
+          <button type="button" onclick="openModal('modal-b2b-desk')"
+            style="display:inline-flex; align-items:center; gap:0.45rem; background:linear-gradient(135deg,#f59e0b,#d97706); color:#111827; border:1.5px solid #fbbf24; border-radius:999px; padding:0.55rem 1.05rem; font-size:0.82rem; font-weight:800; cursor:pointer; box-shadow:0 8px 20px rgba(0,0,0,0.16);">
+            <span>🏢</span>
+            <span>B2B Wholesale / Chop Bars &amp; Diaspora Bulk</span>
+          </button>
+        </div>
+
         <!-- Popular Searches Buttons -->
         <div class="hero-popular-searches">
           <span class="popular-label">Popular Searches:</span>
@@ -4969,8 +4983,12 @@
                 <span id="checkoutModalSubtotal">GH₵ 0.00</span>
               </div>
               <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:0.25rem;">
-                <span id="checkoutModalServiceLabel">Platform Service Charge (10%):</span>
+                <span id="checkoutModalServiceLabel">Platform Service Charge (5%):</span>
                 <span id="checkoutModalServiceFee" style="font-weight:700;">GH₵ 0.00</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:0.25rem;">
+                <span id="checkoutModalEscrowLabel">🔐 Escrow Buyer Protection (1.5%):</span>
+                <span id="checkoutModalEscrowFee" style="font-weight:700; color:#156632;">GH₵ 0.00</span>
               </div>
               <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:0.25rem;">
                 <span id="checkoutModalPackagingLabel">Packaging Fee:</span>
@@ -5078,6 +5096,166 @@
     </div>
   </div>
 
+  <!-- MODAL: SEND YOUR MARKET LIST — WE SHOP FOR YOU (Concierge Market Run) -->
+  <div id="modal-market-run" class="modal-overlay" role="dialog" aria-modal="true" style="display:none; z-index:1005;">
+    <div class="modal-card" style="max-width:540px; width:94%;">
+      <div class="modal-header">
+        <div>
+          <h3 style="margin:0; font-size:1.1rem;">📝 Send Your Market List — We Shop For You</h3>
+          <p style="margin:3px 0 0; font-size:0.78rem; color:var(--color-ink-muted);">One runner shops multiple stalls in the same market &amp; packs everything in one branded box.</p>
+        </div>
+        <button class="modal-close" onclick="closeModal('modal-market-run')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="marketRunForm" onsubmit="submitMarketListRun(event)" style="display:flex; flex-direction:column; gap:0.75rem;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+            <div>
+              <label style="font-size:0.8rem; font-weight:700;">Preferred Market *</label>
+              <select id="runMarket" style="width:100%; padding:0.6rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:3px;">
+                <option value="Makola Market (Accra)">Makola Market (Accra)</option>
+                <option value="Kaneshie Market (Accra)">Kaneshie Market (Accra)</option>
+                <option value="Madina Market (Accra)">Madina Market (Accra)</option>
+                <option value="Agbogbloshie Market (Accra)">Agbogbloshie Market (Accra)</option>
+                <option value="Kejetia Market (Kumasi)">Kejetia Market (Kumasi)</option>
+                <option value="Takoradi Market Circle">Takoradi Market Circle</option>
+                <option value="Techiman Market">Techiman Market</option>
+                <option value="Tamale Central Market">Tamale Central Market</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.8rem; font-weight:700;">Est. Shopping Budget (GH₵) *</label>
+              <input type="number" id="runBudget" required min="20" step="10" value="200"
+                style="width:100%; padding:0.6rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:3px;">
+            </div>
+          </div>
+          <div>
+            <label style="font-size:0.8rem; font-weight:700;">Your Market Shopping List (Include kilos / quantities) *</label>
+            <textarea id="runListText" required rows="3" placeholder="e.g. 2kg fresh tilapia, 1 olonka white gari, 10 fingers ripe plantain, GH₵ 30 fresh tomatoes, kontomire..."
+              style="width:100%; padding:0.65rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:3px;"></textarea>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+            <div>
+              <label style="font-size:0.8rem; font-weight:700;">Your Full Name *</label>
+              <input type="text" id="runCustomerName" required placeholder="e.g. Abena Mensah"
+                style="width:100%; padding:0.6rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:3px;">
+            </div>
+            <div>
+              <label style="font-size:0.8rem; font-weight:700;">WhatsApp / MoMo Phone *</label>
+              <input type="tel" id="runCustomerPhone" required placeholder="024 XXX XXXX"
+                style="width:100%; padding:0.6rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:3px;">
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+            <div>
+              <label style="font-size:0.8rem; font-weight:700;">Delivery Area / City *</label>
+              <input type="text" id="runDeliveryCity" required placeholder="e.g. East Legon, Accra"
+                style="width:100%; padding:0.6rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:3px;">
+            </div>
+            <div>
+              <label style="font-size:0.8rem; font-weight:700;">House / Landmark *</label>
+              <input type="text" id="runDeliveryAddress" required placeholder="e.g. Near A&amp;C Mall"
+                style="width:100%; padding:0.6rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:3px;">
+            </div>
+          </div>
+          <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:0.65rem 0.85rem; font-size:0.78rem; color:#156632;">
+            <strong>Transparent Pricing:</strong> Personal Shopper Run Fee <strong id="runFeeDisplay">GH₵ 20</strong> + Auto-Box + Delivery + 1.5% Escrow Protection (PIN-verified handover).
+          </div>
+          <button type="submit" id="runSubmitBtn" class="btn btn-primary" style="width:100%; padding:0.8rem; font-weight:800;">
+            🚀 Dispatch Personal Market Runner
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: B2B WHOLESALE / CHOP BARS / RESTAURANTS & DIASPORA BULK DESK -->
+  <div id="modal-b2b-desk" class="modal-overlay" role="dialog" aria-modal="true" style="display:none; z-index:1005;">
+    <div class="modal-card" style="max-width:560px; width:94%;">
+      <div class="modal-header">
+        <div>
+          <h3 style="margin:0; font-size:1.1rem;">🏢 B2B Wholesale &amp; Diaspora Bulk Desk</h3>
+          <p style="margin:3px 0 0; font-size:0.78rem; color:var(--color-ink-muted);">Direct wholesale supply for chop bars, restaurants, hotels, schools, supermarkets &amp; UK/US diaspora foodstuff boxes.</p>
+        </div>
+        <button class="modal-close" onclick="closeModal('modal-b2b-desk')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="b2bDeskForm" onsubmit="submitB2bBulkOrder(event)" style="display:flex; flex-direction:column; gap:0.75rem;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+            <div>
+              <label style="font-size:0.8rem; font-weight:700;">Buyer Category *</label>
+              <select id="b2bBuyerType" style="width:100%; padding:0.6rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:3px;">
+                <option value="chop-bar">Chop Bar / Local Eatery</option>
+                <option value="restaurant-hotel">Restaurant / Hotel / Catering</option>
+                <option value="school-office">School / Hospital / Office Canteen</option>
+                <option value="supermarket">Supermarket / Wholesale Reseller</option>
+                <option value="diaspora-uk-us">UK / US / EU Diaspora Foodstuff Box</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.8rem; font-weight:700;">Supply Frequency *</label>
+              <select id="b2bFrequency" style="width:100%; padding:0.6rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:3px;">
+                <option value="weekly">Weekly Recurring Supply</option>
+                <option value="daily">Daily Morning Supply (5:30 AM)</option>
+                <option value="one-off">One-Off Bulk / Export Box</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+            <div>
+              <label style="font-size:0.8rem; font-weight:700;">Business / Buyer Name *</label>
+              <input type="text" id="b2bBusinessName" required placeholder="e.g. Mama Efua Chop Bar / London Box"
+                style="width:100%; padding:0.6rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:3px;">
+            </div>
+            <div>
+              <label style="font-size:0.8rem; font-weight:700;">WhatsApp / Phone *</label>
+              <input type="tel" id="b2bPhone" required placeholder="024 / +44 / +1..."
+                style="width:100%; padding:0.6rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:3px;">
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+            <div>
+              <label style="font-size:0.8rem; font-weight:700;">Source Hub</label>
+              <select id="b2bMarket" style="width:100%; padding:0.6rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:3px;">
+                <option value="Makola / Agbogbloshie Wholesale">Makola / Agbogbloshie Wholesale</option>
+                <option value="Techiman Bulk Farm Hub">Techiman Bulk Farm Hub (Yams/Grains)</option>
+                <option value="Kejetia Wholesale (Kumasi)">Kejetia Wholesale (Kumasi)</option>
+                <option value="Kaneshie / Madina Wholesale">Kaneshie / Madina Wholesale</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.8rem; font-weight:700;">Est. Bulk Budget (GH₵) *</label>
+              <input type="number" id="b2bBudget" required min="200" step="50" value="1500"
+                style="width:100%; padding:0.6rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:3px;">
+            </div>
+          </div>
+          <div>
+            <label style="font-size:0.8rem; font-weight:700;">Bulk Items Needed (Sacks, Crates, Kilos) *</label>
+            <textarea id="b2bItemsText" required rows="3" placeholder="e.g. 2x 50kg bags white gari, 3 crates fresh tomatoes, 50 tubers Techiman yam, 25L palm oil, smoked tilapia..."
+              style="width:100%; padding:0.65rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:3px;"></textarea>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+            <div>
+              <label style="font-size:0.8rem; font-weight:700;">Delivery City / Country *</label>
+              <input type="text" id="b2bCity" required placeholder="e.g. Osu, Accra or London, UK"
+                style="width:100%; padding:0.6rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:3px;">
+            </div>
+            <div>
+              <label style="font-size:0.8rem; font-weight:700;">Delivery Address / Notes</label>
+              <input type="text" id="b2bAddress" placeholder="Kitchen gate / DHL pickup details"
+                style="width:100%; padding:0.6rem; border-radius:10px; border:1px solid var(--border-medium); margin-top:3px;">
+            </div>
+          </div>
+          <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:0.65rem 0.85rem; font-size:0.78rem; color:#92400e;">
+            <strong>B2B Aggregation:</strong> Cleaned, graded &amp; bulk-crated via Car/Van (<strong id="b2bMarkupDisplay">6%</strong> wholesale aggregation margin). Generates unified <strong>GLM-XXXX</strong> tracking code.
+          </div>
+          <button type="submit" id="b2bSubmitBtn" class="btn btn-primary" style="width:100%; padding:0.8rem; font-weight:800; background:linear-gradient(135deg,#d97706,#b45309);">
+            📦 Submit B2B / Diaspora Bulk Order
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <div id="toastNotification" class="toast-notification"></div>
 
   <!-- FLOATING AI SHOPPING ASSISTANT CHATBOT (Synced with WhatsApp / Evolution API) -->
@@ -5127,7 +5305,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <!-- Master JavaScript Application -->
-  <script src="app.js?v=2026.55"></script>
+  <script src="app.js?v=2026.56"></script>
 </body>
 
 </html>

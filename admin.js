@@ -2625,8 +2625,14 @@ async function loadPlatformSettingsAdmin() {
     const dr = s.deliveryRates || {};
     const n = s.notifications || {};
 
-    if ($('setBuyerServicePct')) $('setBuyerServicePct').value = s.buyerServiceChargePct ?? 10;
+    if ($('setBuyerServicePct')) $('setBuyerServicePct').value = s.buyerServiceChargePct ?? 5;
+    if ($('setEscrowPct')) $('setEscrowPct').value = s.escrowProtectionPct ?? 1.5;
+    if ($('setSellerFeeMode')) $('setSellerFeeMode').value = s.sellerFeeMode || 'flat';
+    if ($('setSellerFlatFee')) $('setSellerFlatFee').value = s.sellerFlatFee ?? 5;
     if ($('setSellerCommissionPct')) $('setSellerCommissionPct').value = s.sellerCommissionPct ?? 10;
+    if ($('setMarketRunFee')) $('setMarketRunFee').value = s.marketRunFee ?? 20;
+    if ($('setVerifiedBadgeFee')) $('setVerifiedBadgeFee').value = s.verifiedBadgeFee ?? 30;
+    if ($('setB2bMarkupPct')) $('setB2bMarkupPct').value = s.b2bMarkupPct ?? 6;
     if ($('setSellerPayoutTiming')) $('setSellerPayoutTiming').value = s.sellerPayoutTiming || 'at-pickup';
     if ($('setCustomPayoutVal')) $('setCustomPayoutVal').value = s.sellerPayoutCustomValue ?? 3;
     if ($('setCustomPayoutUnit')) $('setCustomPayoutUnit').value = s.sellerPayoutCustomUnit || 'days';
@@ -2725,7 +2731,13 @@ async function savePlatformSettings() {
 
   const payload = {
     buyerServiceChargePct: Number($('setBuyerServicePct')?.value) || 0,
+    escrowProtectionPct: Number($('setEscrowPct')?.value) || 0,
+    sellerFeeMode: $('setSellerFeeMode')?.value || 'flat',
+    sellerFlatFee: Number($('setSellerFlatFee')?.value) || 0,
     sellerCommissionPct: Number($('setSellerCommissionPct')?.value) || 0,
+    marketRunFee: Number($('setMarketRunFee')?.value) || 20,
+    verifiedBadgeFee: Number($('setVerifiedBadgeFee')?.value) || 30,
+    b2bMarkupPct: Number($('setB2bMarkupPct')?.value) || 6,
     sellerPayoutTiming: $('setSellerPayoutTiming')?.value || 'at-pickup',
     sellerPayoutCustomValue: Number($('setCustomPayoutVal')?.value) || 0,
     sellerPayoutCustomUnit: $('setCustomPayoutUnit')?.value || 'days',

@@ -817,16 +817,50 @@
         </div>
 
         <div class="cms-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:1.1rem;">
-          <!-- 1. Service Charge & Seller Commission -->
+          <!-- 1. Phase 1 Revenue Engine: Switchable Seller Fee, Buyer Escrow & Concierge/B2B -->
           <div class="cms-card" style="background:#fff; padding:1.15rem; border-radius:14px; border:1px solid var(--border-hairline);">
-            <h3 style="margin:0 0 0.85rem; font-size:1rem; color:var(--green-deep);">💰 Service Charge &amp; Seller Commission</h3>
-            <div class="cms-field-group">
-              <label class="cms-label">Buyer Service Charge (% on every checkout)</label>
-              <input type="number" step="0.5" min="0" max="50" id="setBuyerServicePct" class="cms-input" value="10">
+            <h3 style="margin:0 0 0.85rem; font-size:1rem; color:var(--green-deep);">💰 Phase 1 Revenue Engine &amp; Seller Fees</h3>
+            <div class="form-row-2">
+              <div class="cms-field-group">
+                <label class="cms-label">Buyer Service Charge (%)</label>
+                <input type="number" step="0.5" min="0" max="50" id="setBuyerServicePct" class="cms-input" value="5">
+              </div>
+              <div class="cms-field-group">
+                <label class="cms-label">Escrow Protection (%)</label>
+                <input type="number" step="0.5" min="0" max="10" id="setEscrowPct" class="cms-input" value="1.5">
+              </div>
             </div>
             <div class="cms-field-group">
-              <label class="cms-label">Seller Sales Commission (% deducted on every sale)</label>
-              <input type="number" step="0.5" min="0" max="50" id="setSellerCommissionPct" class="cms-input" value="10">
+              <label class="cms-label">Seller Fee Mode (Switchable Anytime)</label>
+              <select id="setSellerFeeMode" class="cms-input">
+                <option value="flat">Flat Fee per Sale (GH₵ 5 — Recommended Month 1–6)</option>
+                <option value="percent">Percentage Commission (% — High Volume Phase)</option>
+                <option value="both">Hybrid (Flat Fee + % Commission)</option>
+              </select>
+            </div>
+            <div class="form-row-2">
+              <div class="cms-field-group">
+                <label class="cms-label">Seller Flat Fee (GH₵ / order)</label>
+                <input type="number" step="1" min="0" id="setSellerFlatFee" class="cms-input" value="5">
+              </div>
+              <div class="cms-field-group">
+                <label class="cms-label">Seller % Commission</label>
+                <input type="number" step="0.5" min="0" max="50" id="setSellerCommissionPct" class="cms-input" value="10">
+              </div>
+            </div>
+            <div class="form-row-3">
+              <div class="cms-field-group">
+                <label class="cms-label">Market Run Fee (GH₵)</label>
+                <input type="number" step="5" min="0" id="setMarketRunFee" class="cms-input" value="20">
+              </div>
+              <div class="cms-field-group">
+                <label class="cms-label">Verified Badge (GH₵)</label>
+                <input type="number" step="5" min="0" id="setVerifiedBadgeFee" class="cms-input" value="30">
+              </div>
+              <div class="cms-field-group">
+                <label class="cms-label">B2B Markup (%)</label>
+                <input type="number" step="0.5" min="0" max="30" id="setB2bMarkupPct" class="cms-input" value="6">
+              </div>
             </div>
             <div class="cms-field-group">
               <label class="cms-label">Market Women Payout Timing</label>
@@ -1504,6 +1538,6 @@
 
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="admin.js?v=2026.18"></script>
+  <script src="admin.js?v=2026.19"></script>
 </body>
 </html>
